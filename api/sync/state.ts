@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { verifyAdminRequest } from '../admin-auth';
+import { verifyAdminRequest } from '../admin-auth.js';
+import { fetchWithTimeout, safeParseJsonBody } from '../lib/http.js';
 
 const FIRESTORE_BASE_URL =
   'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents';
@@ -13,6 +14,7 @@ const ALLOWED_ORIGINS = new Set([
 
 let sharedDeletedProductIds: string[] = [];
 let sharedClockSettings: any = null;
+let sharedFestivalGreeting: any = null;
 let lastFirestoreSyncAt = 0;
 const SYNC_CACHE_TTL_MS = 15_000;
 
@@ -40,9 +42,10 @@ async function hydrateSharedFirestoreSettings() {
     return;
   }
   try {
-    const [delRes, clockRes] = await Promise.all([
-      fetch(`${FIRESTORE_BASE_URL}/settings/deleted_products`).catch(() => null),
-      fetch(`${FIRESTORE_BASE_URL}/settings/clock_settings`).catch(() => null),
+    const [delRes, clockRes, festRes] = await Promise.all([
+      fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/deleted_products`, {}, 2500).catch(() => null),
+      fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/clock_settings`, {}, 2500).catch(() => null),
+      fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/festival_greeting`, {}, 2500).catch(() => null),
     ]);
 
     if (delRes && delRes.ok) {
@@ -64,6 +67,14 @@ async function hydrateSharedFirestoreSettings() {
         sharedClockSettings = val;
       } else {
         sharedClockSettings = null;
+      }
+    }
+
+    if (festRes && festRes.ok) {
+      const festJson: any = await festRes.json();
+      const val = decodeFirestoreVal(festJson?.fields?.value) || null;
+      if (val && typeof val === 'object') {
+        sharedFestivalGreeting = val;
       }
     }
     lastFirestoreSyncAt = now;
@@ -110,6 +121,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         contactEmail: 'official.marketbd@gmail.com'
       },
       clockSettings: sharedClockSettings,
+      festivalGreeting: sharedFestivalGreeting,
       paymentPartners: null,
       branding: null,
       appRelease: null,
@@ -127,7 +139,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     }
 
     if (req.method === 'POST') {
-      const updates = req.body || {};
+      const updates = safeParseJsonBody(req);
       const keys = Object.keys(updates);
       const rawUserId = String(req?.headers?.['x-user-id'] || '').trim();
       const hasValidUser = Boolean(rawUserId && rawUserId !== 'user-me' && rawUserId !== 'guest' && rawUserId !== 'anonymous');
@@ -150,6 +162,11 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         sharedClockSettings = { ...incomingClock, clockVersion: 2 };
       }
 
+      const incomingFestival = updates.festivalGreeting || updates.festival_greeting;
+      if (incomingFestival && typeof incomingFestival === 'object') {
+        sharedFestivalGreeting = { ...incomingFestival, updatedAt: new Date().toISOString() };
+      }
+
       return res.status(200).json({
         success: true,
         message: 'Sync state received',
@@ -157,6 +174,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           ...responseState,
           ...updates,
           clockSettings: sharedClockSettings,
+          festivalGreeting: sharedFestivalGreeting,
           deletedProductIds: sharedDeletedProductIds
         }
       });

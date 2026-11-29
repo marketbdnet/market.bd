@@ -90,6 +90,60 @@
         "status": { "type": "string", "enum": ["pending_verification", "verified", "rejected"] }
       },
       "required": ["orderId", "paymentMethod", "transactionId", "status"]
+    },
+    "HelpSupportTicket": {
+      "title": "Customer Help & Support Ticket",
+      "description": "Isolated AI and Human Support Desk ticket exclusively inside Customer Help & Support Center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 30 },
+        "userEmail": { "type": "string", "maxLength": 150 },
+        "question": { "type": "string", "maxLength": 2000 },
+        "tier": { "type": "string", "enum": ["simple", "complex", "critical"] },
+        "status": { "type": "string", "enum": ["auto_replied", "pending_admin_approval", "admin_approved", "escalated_human", "resolved"] },
+        "aiDraftReply": { "type": "string", "maxLength": 4000 },
+        "finalReply": { "type": "string", "maxLength": 4000 },
+        "assignedAgent": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userName", "question", "tier", "status"]
+    },
+    "NotificationLog": {
+      "title": "Delivery Notification Log",
+      "description": "Audit log of SMS and Email notifications dispatched for Ad Live events and OTP fallback",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "adId": { "type": "string", "maxLength": 128 },
+        "purpose": { "type": "string", "enum": ["ad_live", "otp", "support"] },
+        "channel": { "type": "string", "enum": ["sms", "email"] },
+        "recipient": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["sent", "failed", "skipped"] },
+        "provider": { "type": "string", "maxLength": 100 },
+        "balanceChecked": { "type": "boolean" },
+        "smsBalance": { "type": "number" },
+        "error": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "purpose", "channel", "recipient", "status", "createdAt"]
+    },
+    "AdLiveNotification": {
+      "title": "Ad Live Notification Dedup Record",
+      "description": "Deduplication record preventing repeat SMS/Email triggers per approved Ad ID",
+      "type": "object",
+      "properties": {
+        "adId": { "type": "string", "maxLength": 128 },
+        "smsSent": { "type": "boolean" },
+        "emailSent": { "type": "boolean" },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 150 },
+        "sentAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["adId", "smsSent", "emailSent", "sentAt"]
     }
   },
   "firestore": {
@@ -120,6 +174,18 @@
     "/payments/{paymentId}": {
       "schema": "ManualPayment",
       "description": "Manual payment verification records"
+    },
+    "/help_support_tickets/{ticketId}": {
+      "schema": "HelpSupportTicket",
+      "description": "Customer Help & Support Center AI and Human Desk tickets"
+    },
+    "/notification_logs/{logId}": {
+      "schema": "NotificationLog",
+      "description": "SMS and Email delivery tracking logs"
+    },
+    "/ad_live_notifications/{docId}": {
+      "schema": "AdLiveNotification",
+      "description": "Per-ad Ad Live notification deduplication locks"
     }
   }
 }

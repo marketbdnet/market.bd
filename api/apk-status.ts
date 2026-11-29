@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
-import { getConfiguredExternalApkUrl } from './download/apk';
+import { getConfiguredExternalApkUrl } from './download/apk.js';
+import { fetchWithTimeout } from './lib/http.js';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -59,7 +60,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   if (host) {
     const proto = String(req?.headers?.['x-forwarded-proto'] || 'https').split(',')[0].trim();
     try {
-      const headResp = await fetch(`${proto}://${host}/MarketBD.apk`, { method: 'HEAD', redirect: 'manual' });
+      const headResp = await fetchWithTimeout(`${proto}://${host}/MarketBD.apk`, { method: 'HEAD', redirect: 'manual' }, 3000);
       const ct = (headResp.headers.get('content-type') || '').toLowerCase();
       if (headResp.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
         const lenHeader = headResp.headers.get('content-length');

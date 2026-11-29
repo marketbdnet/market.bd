@@ -1,4 +1,4 @@
-import { Product } from '../types';
+import { Product } from '../types/index.js';
 
 // Preserved real user-submitted ads from synchronized MarketBD catalog (never deleted)
 export const LIVE_SYNCED_ADS: Product[] = [

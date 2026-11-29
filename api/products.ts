@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { verifyAdminRequest } from './admin-auth';
-import { INITIAL_PRODUCTS } from '../src/data/mockProducts';
-import { LIVE_SYNCED_ADS } from '../src/data/liveSyncedAds';
-import { mergeAndDeduplicateProducts, filterPublicActiveProducts } from '../src/utils/productSyncCatalog';
+import { verifyAdminRequest } from './admin-auth.js';
+import { fetchWithTimeout, safeParseJsonBody } from './lib/http.js';
+import { INITIAL_PRODUCTS } from '../src/data/mockProducts.js';
+import { LIVE_SYNCED_ADS } from '../src/data/liveSyncedAds.js';
+import { mergeAndDeduplicateProducts, filterPublicActiveProducts } from '../src/utils/productSyncCatalog.js';
 
 const FIRESTORE_BASE_URL =
   'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents';
@@ -116,7 +117,7 @@ export async function fetchFirestoreProducts(): Promise<any[]> {
     return buildMerged([]);
   }
   try {
-    const delRes = await fetch(FIRESTORE_DELETED_PRODUCTS_URL).catch(() => null);
+    const delRes = await fetchWithTimeout(FIRESTORE_DELETED_PRODUCTS_URL, {}, 2500).catch(() => null);
     if (delRes && delRes.ok) {
       const delJson: any = await delRes.json();
       const ids = decodeFirestoreValue(delJson?.fields?.ids || delJson?.fields?.value?.mapValue?.fields?.ids);
@@ -133,7 +134,7 @@ export async function fetchFirestoreProducts(): Promise<any[]> {
       const pageUrl = nextPageToken
         ? `${FIRESTORE_PRODUCTS_URL}&pageToken=${encodeURIComponent(nextPageToken)}`
         : FIRESTORE_PRODUCTS_URL;
-      const prodRes = await fetch(pageUrl).catch(() => null);
+      const prodRes = await fetchWithTimeout(pageUrl, {}, 3500).catch(() => null);
       if (!prodRes || !prodRes.ok) break;
       const json: any = await prodRes.json();
       if (Array.isArray(json?.documents)) {
@@ -289,7 +290,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       if (!isAdmin && !caller.userId) {
         return res.status(401).json({ success: false, message: 'Authentication required to post an ad.' });
       }
-      const newAd = req.body;
+      const newAd = safeParseJsonBody(req);
       if (!newAd || !newAd.title) {
         return res.status(400).json({ success: false, message: 'Title is required for product' });
       }

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { safeParseJsonBody } from './lib/http.js';
 
 /**
  * Admin password check (server-side). The password is NOT in the website code;
@@ -62,32 +63,36 @@ export function verifyAdminRequest(req: any): boolean {
 export default function handler(req: VercelRequest | any, res: VercelResponse | any) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method === 'GET') {
-    const configured = Boolean(process.env.ADMIN_PASSWORD);
-    return res.status(200).json({
-      ok: true,
-      configured,
-      canClaim: !configured,
-      authenticated: verifyAdminRequest(req)
-    });
+  try {
+    if (req.method === 'GET') {
+      const configured = Boolean(process.env.ADMIN_PASSWORD);
+      return res.status(200).json({
+        ok: true,
+        configured,
+        canClaim: !configured,
+        authenticated: verifyAdminRequest(req)
+      });
+    }
+
+    if (req.method !== 'POST') return res.status(405).json({ ok: false });
+
+    const expected = process.env.ADMIN_PASSWORD;
+    if (!expected) return res.status(503).json({ ok: false, code: 'NOT_CONFIGURED' });
+
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+    const now = Date.now();
+    const recent = (attempts.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+    if (recent.length >= 8) return res.status(429).json({ ok: false, code: 'TOO_MANY' });
+    recent.push(now);
+    attempts.set(ip, recent);
+
+    const body = safeParseJsonBody(req);
+    const ok = safeCompareStrings(String(body.password || ''), expected);
+    if (!ok) {
+      return res.status(401).json({ ok: false });
+    }
+    return res.status(200).json({ ok: true, token: signAdminToken() });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Admin auth server error' });
   }
-
-  if (req.method !== 'POST') return res.status(405).json({ ok: false });
-
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected) return res.status(503).json({ ok: false, code: 'NOT_CONFIGURED' });
-
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  const now = Date.now();
-  const recent = (attempts.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
-  if (recent.length >= 8) return res.status(429).json({ ok: false, code: 'TOO_MANY' });
-  recent.push(now);
-  attempts.set(ip, recent);
-
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const ok = safeCompareStrings(String(body.password || ''), expected);
-  if (!ok) {
-    return res.status(401).json({ ok: false });
-  }
-  return res.status(200).json({ ok: true, token: signAdminToken() });
 }

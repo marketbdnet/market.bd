@@ -57,6 +57,7 @@ export type AdminTabType =
   | 'partners'
   | 'accounts'
   | 'notice'
+  | 'festival'
   | 'clock'
   | 'categories'
   | 'business'
@@ -401,8 +402,22 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
       badge: 'BILLING'
     },
     {
-      id: 'clock',
+      id: 'festival',
       indexNum: 21,
+      labelBn: '🎉 উৎসব ও জাতীয় দিবস শুভেচ্ছা ম্যানেজমেন্ট',
+      labelEn: '🎉 Festival & Greeting Management',
+      descBn: 'ঈদ, পূজা, বড়দিন, নববর্ষ ও জাতীয় দিবসে ব্যানার, ছবি ও Navbar Greeting সময়সূচীসহ নিয়ন্ত্রণ',
+      descEn: 'Schedule greeting messages, banners, images, and Navbar greetings for festivals & national days',
+      groupId: 'ADDITIONAL',
+      groupBn: 'অতিরিক্ত সিস্টেম টুলস',
+      groupEn: 'Additional Tools',
+      icon: Sparkles,
+      badge: 'FESTIVAL',
+      highlight: true
+    },
+    {
+      id: 'clock',
+      indexNum: 22,
       labelBn: '⏰ রানিং ঘড়ির সাইজ, ফন্ট ও কালার',
       labelEn: '⏰ Running Clock Customization',
       descBn: 'শীর্ষ ব্যানারের লাইভ ডিজিটাল ঘড়ির সাইজ, ব্যাকগ্রাউন্ড ও টেক্সট কালার নিয়ন্ত্রণ',

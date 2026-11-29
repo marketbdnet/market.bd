@@ -1,6 +1,6 @@
-import { Product } from '../types';
-import { isProductPublicActive } from './productStatus';
-import { KNOWN_JUNK_PRODUCT_IDS } from './knownJunkProductIds';
+import { Product } from '../types/index.js';
+import { isProductPublicActive } from './productStatus.js';
+import { KNOWN_JUNK_PRODUCT_IDS } from './knownJunkProductIds.js';
 
 export interface MergeCatalogParams {
   canonicalProducts?: Product[];

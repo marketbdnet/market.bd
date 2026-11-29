@@ -4,6 +4,7 @@ import { useMarket } from '../../context/MarketContext';
 import { OFFICIAL_SLOGAN } from '../../constants/branding';
 import { UserProfileModal } from '../Auth/UserProfileModal';
 import { LiveClockWidget } from '../Common/LiveClockWidget';
+import { FestivalGreetingDisplay } from './FestivalGreetingDisplay';
 import { isEffectiveLoggedIn, isEffectiveAdmin } from '../../utils/authOwnership';
 import officialMarketLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 import {
@@ -177,9 +178,10 @@ export const Navbar: React.FC = () => {
               </div>
             </button>
 
-            {/* Navbar Center: Live Clock and Date/Month Widget */}
-            <div className="flex-1 flex items-center justify-center px-1 sm:px-2 min-w-0">
+            {/* Navbar Center: Live Clock + Scheduled Festival Greeting */}
+            <div className="flex-1 flex items-center justify-center gap-2 px-1 sm:px-2 min-w-0">
               <LiveClockWidget />
+              <FestivalGreetingDisplay variant="navbar" />
             </div>
 
             {/* Controls: Theme, Lang, Log In/Out, Post Ad */}
@@ -485,6 +487,9 @@ export const Navbar: React.FC = () => {
 
       {/* ================= MOBILE & TABLET SECONDARY NAVIGATION ROWS (< lg) ================= */}
       <div className="block lg:hidden px-2 pt-1 pb-1.5 space-y-1.5 w-full bg-transparent text-white">
+        <div className="flex justify-center empty:hidden">
+          <FestivalGreetingDisplay variant="navbar" />
+        </div>
         {/* MOBILE ROW 2A: Quick Utilities (Theme, Lang, Login/Profile, Menu) - 4 Equal Columns */}
         <div className="grid grid-cols-4 gap-1.5 w-full items-center">
           {/* 1. Dark/Light Mode */}

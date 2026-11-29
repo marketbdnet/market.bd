@@ -2,7 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { timingSafeEqual } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { verifyAdminRequest } from './admin-auth';
+import { verifyAdminRequest } from './admin-auth.js';
+import { safeParseJsonBody } from './lib/http.js';
 
 const SECRETS_FILE = path.join(process.cwd(), '.gateway_secrets.json');
 
@@ -80,9 +81,10 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const action = String(body.action || '');
-  const current = readPaymentSecrets();
+  try {
+    const body = safeParseJsonBody(req);
+    const action = String(body.action || '');
+    const current = readPaymentSecrets();
 
   if (action === 'get_config') {
     return res.status(200).json({
@@ -166,5 +168,8 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     });
   }
 
-  return res.status(400).json({ ok: false, error: 'Unknown action' });
+    return res.status(400).json({ ok: false, error: 'Unknown action' });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Payment config error' });
+  }
 }

@@ -3,20 +3,20 @@ import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { verifyAdminRequest } from './admin-auth';
+import { verifyAdminRequest } from './admin-auth.js';
+import {
+  fetchWithTimeout,
+  isSyntheticPlaceholderEmail,
+  normalizeEmailAddress,
+  safeParseJsonBody,
+} from './lib/http.js';
+import { isEmailConfigured, sendTransactionalEmail } from './lib/mailer.js';
+import { recordDeliveryLog } from './lib/notifyEngine.js';
 
 /**
  * MarketBD.Net Unified SMS & OTP Endpoint (runs on the server, never exposes raw API keys to browser).
  *
- * Supports major Bangladesh SMS Provider Companies:
- *  - bulksmsdhaka (BulkSMS Dhaka - bulksmsdhaka.net)
- *  - bulksmsbd    (BulkSMS BD - bulksmsbd.net)
- *  - greenweb     (GreenWeb BD - greenweb.com.bd)
- *  - alphasms     (Alpha SMS - sms.net.bd)
- *  - sslwireless  (SSL Wireless - sslwireless.com)
- *  - elitbuzz     (Elitbuzz / MIMSMS - elitbuzz-bd.com)
- *  - muthofun     (MuthoFun - muthofun.com)
- *  - custom       (Custom Provider Company & HTTP API URL)
+ * Supports major Bangladesh SMS Provider Companies + Email OTP fallback when SMS balance is exhausted/unavailable.
  */
 
 export type SmsProviderId =
@@ -73,7 +73,7 @@ export const SMS_PROVIDER_PRESETS: Record<SmsProviderId, SmsProviderPreset> = {
     id: 'elitbuzz',
     companyName: 'Elitbuzz / MIMSMS (elitbuzz-bd.com)',
     defaultApiUrl: 'https://msg.elitbuzz-bd.com/smsapi',
-    supportsBalance: true,
+    supportsBalance: false,
   },
   muthofun: {
     id: 'muthofun',
@@ -126,7 +126,7 @@ function readJsonSafe(filePath: string): StoredGatewaySecrets {
   return {};
 }
 
-function readSecretsFile(): StoredGatewaySecrets {
+export function readSecretsFile(): StoredGatewaySecrets {
   const base = readJsonSafe(SECRETS_FILE);
   const tmp = TMP_SECRETS_FILE !== SECRETS_FILE ? readJsonSafe(TMP_SECRETS_FILE) : {};
   const baseSmsTs = Date.parse(base.sms?.updatedAt || '') || 0;
@@ -174,7 +174,7 @@ function maskSecret(secret?: string): string {
   return `${'•'.repeat(Math.min(10, trimmed.length - 4))}${trimmed.slice(-4)}`;
 }
 
-// Very small in-memory throttle (per server instance) to limit SMS abuse.
+// Very small in-memory throttle (per server instance) to limit SMS/OTP abuse.
 const hits = new Map<string, number[]>();
 function tooMany(key: string, max: number, windowMs: number): boolean {
   const now = Date.now();
@@ -184,11 +184,11 @@ function tooMany(key: string, max: number, windowMs: number): boolean {
   return arr.length > max;
 }
 
-function sign(secret: string, phone: string, code: string, exp: number): string {
-  return createHmac('sha256', secret).update(`${phone}|${code}|${exp}`).digest('hex');
+function sign(secret: string, targetKey: string, code: string, exp: number): string {
+  return createHmac('sha256', secret).update(`${targetKey}|${code}|${exp}`).digest('hex');
 }
 
-function normalizePhone(raw: string): string | null {
+export function normalizePhone(raw?: string | null): string | null {
   const digits = String(raw || '').replace(/\D/g, '');
   let local = digits;
   if (local.startsWith('880')) local = local.slice(2);
@@ -196,7 +196,7 @@ function normalizePhone(raw: string): string | null {
   return /^01[3-9]\d{8}$/.test(local) ? local : null;
 }
 
-function sanitizeCallerId(raw?: string): string {
+export function sanitizeCallerId(raw?: string): string {
   const t = String(raw || '').trim();
   if (!t) return '';
   const cleaned = t.replace(/\s*\(.*$/, '').trim();
@@ -208,7 +208,7 @@ export function isReplyablePhoneNumber(sender?: string): boolean {
   return /^(?:88)?01[3-9]\d{8}$/.test(cleaned);
 }
 
-function enforceOneWaySenderId(sender: string, masking: boolean, noReplyMode: boolean): string {
+export function enforceOneWaySenderId(sender: string, masking: boolean, noReplyMode: boolean): string {
   const cleaned = sanitizeCallerId(sender);
   if (!noReplyMode) return cleaned || (masking ? 'MarketBD.Net' : '1234');
   if (!cleaned || isReplyablePhoneNumber(cleaned)) {
@@ -262,6 +262,15 @@ export function formatOtpMessage(template: string, code: string, noReplyMode: bo
   return message;
 }
 
+function appendAndroidRetrieverHashIfConfigured(message: string): string {
+  const appHash = String(process.env.ANDROID_SMS_APP_HASH || '').trim();
+  if (!appHash || appHash.length !== 11) return message;
+  // Format required by Android Google SMS Retriever API: starts with <#> and ends with 11-char hash
+  const prefix = message.startsWith('<#>') ? '' : '<#> ';
+  const candidate = `${prefix}${message}\n${appHash}`;
+  return candidate.length <= 140 ? candidate : message;
+}
+
 function formatNoReplyTextSms(rawMessage: string, noReplyMode: boolean): string {
   const clean = String(rawMessage || '').trim();
   if (!noReplyMode || !clean) return clean;
@@ -286,7 +295,7 @@ async function readRemoteConfig(): Promise<{
   updatedAt?: string;
 }> {
   try {
-    const r = await fetch(FIRESTORE_CFG_URL);
+    const r = await fetchWithTimeout(FIRESTORE_CFG_URL, {}, 2500);
     if (!r.ok) return {};
     const j: any = await r.json();
     const f = j?.fields || {};
@@ -322,7 +331,7 @@ const GATEWAY_HINTS: Record<string, string> = {
   '1003': 'রিকোয়েস্ট ব্যর্থ হয়েছে।',
 };
 
-function hintFor(g: { json: any; raw: string; httpStatus: number }): string {
+export function hintFor(g: { json: any; raw: string; httpStatus: number }): string {
   const rawStr = String(g.raw || '');
   if (/not whitelisted|access denied/i.test(rawStr)) {
     return 'গেটওয়ে সার্ভারের IP ব্লক করেছে (IP Whitelist চালু আছে)। BulkSMS Dhaka ড্যাশবোর্ডে গিয়ে IP Whitelist বন্ধ (OFF) করুন।';
@@ -339,7 +348,7 @@ function hintFor(g: { json: any; raw: string; httpStatus: number }): string {
   return `গেটওয়ে অপ্রত্যাশিত উত্তর দিয়েছে (HTTP ${g.httpStatus}): ${rawStr.slice(0, 140)}`;
 }
 
-const isOk = (j: any, raw = '', httpStatus = 200): boolean => {
+export const isOk = (j: any, raw = '', httpStatus = 200): boolean => {
   if (j && typeof j === 'object') {
     if (String(j.Success).toLowerCase() === 'false' || j.success === false) return false;
     if (String(j.Success).toLowerCase() === 'true' || j.success === true || String(j.Status) === '1000') return true;
@@ -355,23 +364,47 @@ const isOk = (j: any, raw = '', httpStatus = 200): boolean => {
 };
 
 async function fetchGatewayUrl(url: string, init?: RequestInit) {
-  const r = await fetch(url, init);
-  const text = await r.text();
-  let json: any = null;
   try {
-    json = JSON.parse(text);
-  } catch {
-    // Keep raw text response
+    const r = await fetchWithTimeout(url, init || {}, 7000);
+    const text = await r.text();
+    let json: any = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // Keep raw text response
+    }
+    return { httpStatus: r.status, json, raw: text };
+  } catch (err: any) {
+    return {
+      httpStatus: 504,
+      json: { Success: 'false', Message: err?.name === 'AbortError' ? 'Gateway timeout' : (err?.message || 'Network error') },
+      raw: err?.message || 'Gateway request failed',
+    };
   }
-  return { httpStatus: r.status, json, raw: text };
 }
 
 function isFatalGatewayStop(g: { httpStatus: number; json: any; raw: string }): boolean {
-  if (g.httpStatus === 401) return true;
+  if (g.httpStatus === 401 || g.httpStatus === 504) return true;
   const code = String(g.json?.Status ?? g.json?.response_code ?? '');
   if (['1015', '1018', '1013', '2001', '1010', '1009', '1008'].includes(code)) return true;
   if (/not whitelisted|unauthenticated|invalid api key/i.test(String(g.raw || ''))) return true;
   return false;
+}
+
+export function isBalanceExhaustedResponse(g: { httpStatus?: number; json?: any; raw?: string }): boolean {
+  const code = String(g?.json?.Status ?? g?.json?.response_code ?? '');
+  if (['2001', '1013'].includes(code)) return true;
+  const msg = String(g?.json?.Message || g?.json?.error_message || g?.raw || '').toLowerCase();
+  return /insufficient balance|balance exhausted|balance validity|no balance|zero balance/.test(msg);
+}
+
+export function parseNumericBalance(rawBalance: any): number | null {
+  if (rawBalance === null || rawBalance === undefined || rawBalance === '') return null;
+  if (typeof rawBalance === 'number') return Number.isFinite(rawBalance) ? rawBalance : null;
+  const cleaned = String(rawBalance).replace(/[^0-9.-]/g, '');
+  if (!cleaned) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
 }
 
 export async function dispatchSmsByProvider(params: {
@@ -428,8 +461,7 @@ export async function dispatchSmsByProvider(params: {
       ? (noReplyMode ? `Your MarketBD.Net OTP is ${cleanOtpCode}. Do not reply.` : `Your MarketBD.Net OTP is ${cleanOtpCode}`)
       : singleLineCustom;
 
-    // 2) CRITICAL: If BulkSMS Dhaka otpsend rejects a custom template (e.g. code 1006 / multiline / Bengali text),
-    // try sendtext WITH THE USER'S EXACT CUSTOM MESSAGE (multiline preserved) before collapsing or falling back!
+    // 2) If BulkSMS Dhaka otpsend rejects a custom template, try sendtext WITH EXACT CUSTOM MESSAGE
     if (
       isOtp &&
       !isOk(g.json, g.raw, g.httpStatus) &&
@@ -462,7 +494,7 @@ export async function dispatchSmsByProvider(params: {
       usedEndpoint = 'sendtext';
     }
 
-    // 2b) If multiline was rejected with code 1006 on both endpoints, try collapsed single-line custom message before default text
+    // 2b) Collapsed single-line custom message on sendtext
     if (
       isOtp &&
       !isOk(g.json, g.raw, g.httpStatus) &&
@@ -483,7 +515,7 @@ export async function dispatchSmsByProvider(params: {
       }
     }
 
-    // 3) Last-resort OTP fallback ONLY if custom text failed on both otpsend and sendtext
+    // 3) Fallback otpsend with clean single-line OTP
     if (
       isOtp &&
       !isOk(g.json, g.raw, g.httpStatus) &&
@@ -497,7 +529,7 @@ export async function dispatchSmsByProvider(params: {
       usedEndpoint = 'otpsend';
     }
 
-    // 4) Final fallback to sendtext with clean single-line OTP if otpsend also fails
+    // 4) Final fallback to sendtext with clean single-line OTP
     if (isOtp && !isOk(g.json, g.raw, g.httpStatus) && !isFatalGatewayStop(g)) {
       const qs4 = new URLSearchParams({ apikey: apiKey, number: phone, message: cleanSingleLineOtp, callerID: '1234' }).toString();
       const g4 = await fetcher(`${base}/sendtext?${qs4}`);
@@ -519,7 +551,7 @@ export async function dispatchSmsByProvider(params: {
       senderid: senderId || '8809617613541',
       message,
     }).toString();
-    const g = await fetchGatewayUrl(`${url}?${qs}`);
+    const g = await fetcher(`${url}?${qs}`);
     return { g, usedCaller: senderId || 'default' };
   }
 
@@ -530,7 +562,7 @@ export async function dispatchSmsByProvider(params: {
       to: intlPhone,
       message,
     }).toString();
-    const g = await fetchGatewayUrl(`${url}?${qs}`);
+    const g = await fetcher(`${url}?${qs}`);
     return { g, usedCaller: senderId || 'GreenWeb' };
   }
 
@@ -543,13 +575,13 @@ export async function dispatchSmsByProvider(params: {
       to: intlPhone,
       ...(senderId && senderId !== '1234' ? { sender_id: senderId } : {}),
     }).toString();
-    const g = await fetchGatewayUrl(`${url}?${qs}`);
+    const g = await fetcher(`${url}?${qs}`);
     return { g, usedCaller: senderId || 'AlphaSMS' };
   }
 
   if (providerId === 'sslwireless') {
     const url = cleanBase || SMS_PROVIDER_PRESETS.sslwireless.defaultApiUrl;
-    const g = await fetchGatewayUrl(url, {
+    const g = await fetcher(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
@@ -572,13 +604,13 @@ export async function dispatchSmsByProvider(params: {
       senderid: senderId || '8809612440000',
       msg: message,
     }).toString();
-    const g = await fetchGatewayUrl(`${url}?${qs}`);
+    const g = await fetcher(`${url}?${qs}`);
     return { g, usedCaller: senderId || 'Elitbuzz' };
   }
 
   if (providerId === 'muthofun') {
     const url = cleanBase || SMS_PROVIDER_PRESETS.muthofun.defaultApiUrl;
-    const g = await fetchGatewayUrl(url, {
+    const g = await fetcher(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Token ${apiKey}` },
       body: JSON.stringify({
@@ -591,7 +623,7 @@ export async function dispatchSmsByProvider(params: {
     return { g, usedCaller: senderId || 'MuthoFun' };
   }
 
-  // Custom provider HTTP GET fallback supporting standard query conventions
+  // Custom provider HTTP GET fallback
   const qs = new URLSearchParams({
     apikey: apiKey,
     api_key: apiKey,
@@ -602,29 +634,30 @@ export async function dispatchSmsByProvider(params: {
     callerID: senderId || '1234',
   }).toString();
   const sep = cleanBase.includes('?') ? '&' : '?';
-  const g = await fetchGatewayUrl(`${cleanBase}${sep}${qs}`);
+  const g = await fetcher(`${cleanBase}${sep}${qs}`);
   return { g, usedCaller: senderId || 'Custom' };
 }
 
-async function fetchBalanceByProvider(providerId: SmsProviderId, apiUrl: string, apiKey: string) {
+export async function fetchBalanceByProvider(providerId: SmsProviderId, apiUrl: string, apiKey: string) {
   const cleanBase = apiUrl.replace(/\/+$/, '');
   if (providerId === 'bulksmsdhaka') {
     const base = cleanBase || SMS_PROVIDER_PRESETS.bulksmsdhaka.defaultApiUrl;
     const g = await fetchGatewayUrl(`${base}/getBalance?${new URLSearchParams({ apikey: apiKey })}`);
-    return { ok: isOk(g.json, g.raw, g.httpStatus), balance: g.json?.Balance ?? null, g };
+    return { ok: isOk(g.json, g.raw, g.httpStatus), supported: true, balance: g.json?.Balance ?? null, g };
   }
   if (providerId === 'bulksmsbd') {
     const base = (cleanBase || SMS_PROVIDER_PRESETS.bulksmsbd.defaultApiUrl).replace(/\/smsapi$/, '');
     const g = await fetchGatewayUrl(`${base}/getBalanceApi?${new URLSearchParams({ api_key: apiKey })}`);
-    return { ok: isOk(g.json, g.raw, g.httpStatus), balance: g.json?.balance ?? g.json?.Balance ?? null, g };
+    return { ok: isOk(g.json, g.raw, g.httpStatus), supported: true, balance: g.json?.balance ?? g.json?.Balance ?? null, g };
   }
   if (providerId === 'alphasms') {
     const base = (cleanBase || SMS_PROVIDER_PRESETS.alphasms.defaultApiUrl).replace(/\/sendsms$/, '');
     const g = await fetchGatewayUrl(`${base}/user/balance/?${new URLSearchParams({ api_key: apiKey })}`);
-    return { ok: isOk(g.json, g.raw, g.httpStatus), balance: g.json?.data?.balance ?? g.json?.balance ?? null, g };
+    return { ok: isOk(g.json, g.raw, g.httpStatus), supported: true, balance: g.json?.data?.balance ?? g.json?.balance ?? null, g };
   }
   return {
     ok: false,
+    supported: false,
     balance: null,
     g: {
       httpStatus: 200,
@@ -634,7 +667,173 @@ async function fetchBalanceByProvider(providerId: SmsProviderId, apiUrl: string,
   };
 }
 
-function isAdminAuthorized(req: any, configuredSecret: string | undefined): boolean {
+export async function resolveActiveSmsConfig() {
+  const stored = readSecretsFile();
+  const smsStored = stored.sms || {};
+  const effectiveApiKey = (
+    smsStored.apiKey ||
+    process.env.SMS_API_KEY ||
+    process.env.BULKSMS_API_KEY ||
+    process.env.SMS_TOKEN ||
+    ''
+  ).trim();
+  const effectiveAdminSecret = (process.env.SMS_ADMIN_SECRET || smsStored.adminSecret || '').trim() || undefined;
+  const otpSecret = (process.env.SMS_OTP_SECRET || effectiveApiKey || effectiveAdminSecret || 'marketbd_otp_fallback_key').trim();
+
+  const remote = await readRemoteConfig();
+  const storedTs = Date.parse(smsStored.updatedAt || '') || 0;
+  const remoteTs = Date.parse(remote.updatedAt || '') || 0;
+  const preferRemote = remoteTs > storedTs;
+
+  const envProviderRaw = (process.env.SMS_PROVIDER_ID || process.env.SMS_PROVIDER || '').trim() as SmsProviderId | '';
+  const envProviderId = envProviderRaw && SMS_PROVIDER_PRESETS[envProviderRaw] ? envProviderRaw : undefined;
+  const providerId: SmsProviderId =
+    (preferRemote ? remote.providerId : smsStored.providerId) ||
+    smsStored.providerId ||
+    remote.providerId ||
+    envProviderId ||
+    'bulksmsdhaka';
+  const preset = SMS_PROVIDER_PRESETS[providerId] || SMS_PROVIDER_PRESETS.custom;
+
+  const envApiUrl = (process.env.SMS_API_URL || '').trim();
+  const apiUrl =
+    (preferRemote ? remote.apiUrl : smsStored.apiUrl) ||
+    smsStored.apiUrl ||
+    remote.apiUrl ||
+    envApiUrl ||
+    preset.defaultApiUrl;
+
+  const envSenderId = sanitizeCallerId(process.env.SMS_SENDER_ID || process.env.SMS_CALLER_ID);
+  const storedSenderId = sanitizeCallerId(smsStored.senderId);
+  const remoteSenderId = sanitizeCallerId(remote.senderId);
+  const envMasking =
+    process.env.SMS_MASKING_ENABLED === 'false'
+      ? false
+      : process.env.SMS_MASKING_ENABLED === 'true'
+      ? true
+      : undefined;
+  const masking =
+    (preferRemote ? remote.masking : smsStored.maskingEnabled) ??
+    smsStored.maskingEnabled ??
+    remote.masking ??
+    envMasking ??
+    (envSenderId ? envSenderId !== '1234' : undefined) ??
+    false;
+
+  const envNoReply =
+    process.env.SMS_NO_REPLY === 'false'
+      ? false
+      : process.env.SMS_NO_REPLY === 'true'
+      ? true
+      : undefined;
+  const noReplyMode =
+    (preferRemote ? remote.noReplyMode : smsStored.noReplyMode) ??
+    smsStored.noReplyMode ??
+    remote.noReplyMode ??
+    envNoReply ??
+    true;
+
+  const nonMaskingSender =
+    (preferRemote && remoteSenderId && remoteSenderId !== 'MarketBD.Net' ? remoteSenderId : '') ||
+    (storedSenderId && storedSenderId !== 'MarketBD.Net' ? storedSenderId : '') ||
+    (remoteSenderId && remoteSenderId !== 'MarketBD.Net' ? remoteSenderId : '') ||
+    (envSenderId && envSenderId !== 'MarketBD.Net' ? envSenderId : '') ||
+    '1234';
+  const rawSenderId = masking
+    ? ((preferRemote ? remoteSenderId : storedSenderId) || storedSenderId || remoteSenderId || envSenderId || 'MarketBD.Net')
+    : nonMaskingSender;
+  const senderId = enforceOneWaySenderId(rawSenderId, masking, noReplyMode);
+
+  const envLive =
+    process.env.SMS_LIVE_MODE === 'false'
+      ? false
+      : process.env.SMS_LIVE_MODE === 'true'
+      ? true
+      : undefined;
+  const isLive =
+    (preferRemote ? remote.isLiveMode : smsStored.isLiveMode) ??
+    smsStored.isLiveMode ??
+    remote.isLiveMode ??
+    envLive ??
+    true;
+
+  // Saved admin template in Firestore (remote.template) or runtime secrets ALWAYS outranks static envTemplate
+  const envTemplate = normalizeOtpTemplateText((process.env.SMS_OTP_TEMPLATE || '').replace(/\\n/g, '\n'));
+  const otpTemplate = normalizeOtpTemplateText(
+    (preferRemote ? remote.template : smsStored.otpTemplate) ||
+      smsStored.otpTemplate ||
+      remote.template ||
+      envTemplate ||
+      DEFAULT_TEMPLATE
+  );
+  const sid = (smsStored.sid || process.env.SMS_SID || '').trim();
+  const updatedAt = (preferRemote ? remote.updatedAt : smsStored.updatedAt) || smsStored.updatedAt || remote.updatedAt || '';
+
+  return {
+    providerId,
+    preset,
+    providerName: (preferRemote ? remote.providerName : smsStored.providerName) || smsStored.providerName || remote.providerName || preset.companyName,
+    apiUrl,
+    senderId,
+    sid,
+    masking,
+    noReplyMode,
+    isLive,
+    otpTemplate,
+    updatedAt,
+    effectiveApiKey,
+    effectiveAdminSecret,
+    otpSecret,
+    smsStored,
+  };
+}
+
+export async function checkSmsAvailabilityAndBalance(cfg: {
+  providerId: SmsProviderId;
+  apiUrl: string;
+  isLive: boolean;
+  effectiveApiKey: string;
+}) {
+  if (!cfg.isLive) {
+    return { available: false, reason: 'SANDBOX_MODE', checked: true, numericBalance: null as number | null };
+  }
+  if (!cfg.effectiveApiKey) {
+    return { available: false, reason: 'NO_API_KEY', checked: true, numericBalance: null as number | null };
+  }
+  if (!SMS_PROVIDER_PRESETS[cfg.providerId]?.supportsBalance) {
+    return { available: true, reason: '', checked: false, numericBalance: null as number | null };
+  }
+  try {
+    const balRes = await fetchBalanceByProvider(cfg.providerId, cfg.apiUrl, cfg.effectiveApiKey);
+    const num = parseNumericBalance(balRes.balance);
+    if (isBalanceExhaustedResponse(balRes.g) || (num !== null && num <= 0)) {
+      return {
+        available: false,
+        reason: 'INSUFFICIENT_BALANCE',
+        checked: true,
+        numericBalance: num ?? 0,
+      };
+    }
+    if (balRes.ok && num !== null && num > 0) {
+      return {
+        available: true,
+        reason: '',
+        checked: true,
+        numericBalance: num,
+      };
+    }
+    return {
+      available: true,
+      reason: '',
+      checked: false,
+      numericBalance: num,
+    };
+  } catch {
+    return { available: true, reason: '', checked: false, numericBalance: null as number | null };
+  }
+}
+
+export function isAdminAuthorized(req: any, configuredSecret?: string): boolean {
   if (verifyAdminRequest(req)) return true;
   if (!configuredSecret) return false;
   const given = String(req.headers['x-admin-secret'] || '');
@@ -648,132 +847,15 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const action = String(body.action || '');
-  const stored = readSecretsFile();
-  const smsStored = stored.sms || {};
-
-  const effectiveApiKey = (
-    smsStored.apiKey ||
-    process.env.SMS_API_KEY ||
-    process.env.BULKSMS_API_KEY ||
-    process.env.SMS_TOKEN ||
-    ''
-  ).trim();
-  const effectiveAdminSecret = (process.env.SMS_ADMIN_SECRET || smsStored.adminSecret || '').trim() || undefined;
-  const otpSecret = (process.env.SMS_OTP_SECRET || effectiveApiKey || effectiveAdminSecret || 'marketbd_otp_fallback_key').trim();
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-
-  const resolveActiveConfig = async () => {
-    const remote = await readRemoteConfig();
-    const storedTs = Date.parse(smsStored.updatedAt || '') || 0;
-    const remoteTs = Date.parse(remote.updatedAt || '') || 0;
-    const preferRemote = remoteTs > storedTs;
-
-    const envProviderRaw = (process.env.SMS_PROVIDER_ID || process.env.SMS_PROVIDER || '').trim() as SmsProviderId | '';
-    const envProviderId = envProviderRaw && SMS_PROVIDER_PRESETS[envProviderRaw] ? envProviderRaw : undefined;
-    const providerId: SmsProviderId =
-      (preferRemote ? remote.providerId : smsStored.providerId) ||
-      smsStored.providerId ||
-      remote.providerId ||
-      envProviderId ||
-      'bulksmsdhaka';
-    const preset = SMS_PROVIDER_PRESETS[providerId] || SMS_PROVIDER_PRESETS.custom;
-
-    const envApiUrl = (process.env.SMS_API_URL || '').trim();
-    const apiUrl =
-      (preferRemote ? remote.apiUrl : smsStored.apiUrl) ||
-      smsStored.apiUrl ||
-      remote.apiUrl ||
-      envApiUrl ||
-      preset.defaultApiUrl;
-
-    const envSenderId = sanitizeCallerId(process.env.SMS_SENDER_ID || process.env.SMS_CALLER_ID);
-    const storedSenderId = sanitizeCallerId(smsStored.senderId);
-    const remoteSenderId = sanitizeCallerId(remote.senderId);
-    const envMasking =
-      process.env.SMS_MASKING_ENABLED === 'false'
-        ? false
-        : process.env.SMS_MASKING_ENABLED === 'true'
-        ? true
-        : undefined;
-    const masking =
-      (preferRemote ? remote.masking : smsStored.maskingEnabled) ??
-      smsStored.maskingEnabled ??
-      remote.masking ??
-      envMasking ??
-      (envSenderId ? envSenderId !== '1234' : undefined) ??
-      false;
-
-    const envNoReply =
-      process.env.SMS_NO_REPLY === 'false'
-        ? false
-        : process.env.SMS_NO_REPLY === 'true'
-        ? true
-        : undefined;
-    const noReplyMode =
-      (preferRemote ? remote.noReplyMode : smsStored.noReplyMode) ??
-      smsStored.noReplyMode ??
-      remote.noReplyMode ??
-      envNoReply ??
-      true;
-
-    const nonMaskingSender =
-      (preferRemote && remoteSenderId && remoteSenderId !== 'MarketBD.Net' ? remoteSenderId : '') ||
-      (storedSenderId && storedSenderId !== 'MarketBD.Net' ? storedSenderId : '') ||
-      (remoteSenderId && remoteSenderId !== 'MarketBD.Net' ? remoteSenderId : '') ||
-      (envSenderId && envSenderId !== 'MarketBD.Net' ? envSenderId : '') ||
-      '1234';
-    const rawSenderId = masking
-      ? ((preferRemote ? remoteSenderId : storedSenderId) || storedSenderId || remoteSenderId || envSenderId || 'MarketBD.Net')
-      : nonMaskingSender;
-    const senderId = enforceOneWaySenderId(rawSenderId, masking, noReplyMode);
-
-    const envLive =
-      process.env.SMS_LIVE_MODE === 'false'
-        ? false
-        : process.env.SMS_LIVE_MODE === 'true'
-        ? true
-        : undefined;
-    const isLive =
-      (preferRemote ? remote.isLiveMode : smsStored.isLiveMode) ??
-      smsStored.isLiveMode ??
-      remote.isLiveMode ??
-      envLive ??
-      true;
-
-    // Saved admin template in Firestore (remote.template) or runtime secrets ALWAYS outranks static envTemplate
-    const envTemplate = normalizeOtpTemplateText((process.env.SMS_OTP_TEMPLATE || '').replace(/\\n/g, '\n'));
-    const otpTemplate = normalizeOtpTemplateText(
-      (preferRemote ? remote.template : smsStored.otpTemplate) ||
-        smsStored.otpTemplate ||
-        remote.template ||
-        envTemplate ||
-        DEFAULT_TEMPLATE
-    );
-    const sid = (smsStored.sid || process.env.SMS_SID || '').trim();
-    const updatedAt = (preferRemote ? remote.updatedAt : smsStored.updatedAt) || smsStored.updatedAt || remote.updatedAt || '';
-
-    return {
-      providerId,
-      preset,
-      providerName: (preferRemote ? remote.providerName : smsStored.providerName) || smsStored.providerName || remote.providerName || preset.companyName,
-      apiUrl,
-      senderId,
-      sid,
-      masking,
-      noReplyMode,
-      isLive,
-      otpTemplate,
-      updatedAt,
-    };
-  };
-
   try {
+    const body = safeParseJsonBody(req);
+    const action = String(body.action || '');
+    const cfg = await resolveActiveSmsConfig();
+    const { effectiveApiKey, effectiveAdminSecret, otpSecret, smsStored } = cfg;
+    const ip = String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+
     // ---- 0a) Get non-secret SMS Gateway configuration -------------------
     if (action === 'get_config') {
-      const cfg = await resolveActiveConfig();
-
       return res.status(200).json({
         ok: true,
         config: {
@@ -790,6 +872,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           hasApiKey: effectiveApiKey.length > 0,
           maskedApiKey: maskSecret(effectiveApiKey),
           hasAdminSecret: Boolean(effectiveAdminSecret),
+          emailConfigured: isEmailConfigured(),
           presets: Object.values(SMS_PROVIDER_PRESETS),
         },
       });
@@ -880,87 +963,232 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       });
     }
 
-    // ---- 1) Send OTP to a customer -------------------------------------
+    // ---- 1) Send OTP (Balance Check -> SMS OR Email Fallback; NEVER Email if SMS succeeds) ----
     if (action === 'send_otp') {
       const phone = normalizePhone(body.phone);
-      if (!phone) return res.status(400).json({ ok: false, error: 'সঠিক মোবাইল নম্বর দিন।' });
-      if (tooMany(`ip:${ip}`, 15, 10 * 60 * 1000) || tooMany(`ph:${phone}`, 6, 10 * 60 * 1000)) {
+      const emailCandidate = normalizeEmailAddress(body.email);
+      const validEmail = emailCandidate && !isSyntheticPlaceholderEmail(emailCandidate) ? emailCandidate : null;
+
+      if (!phone && !validEmail) {
+        return res.status(400).json({ ok: false, error: 'সঠিক মোবাইল নম্বর বা ইমেইল দিন।' });
+      }
+
+      const targetKey = phone || `email:${validEmail}`;
+      if (tooMany(`ip:${ip}`, 15, 10 * 60 * 1000) || tooMany(`ph:${targetKey}`, 6, 10 * 60 * 1000)) {
         return res.status(429).json({ ok: false, error: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
       }
 
-      const cfg = await resolveActiveConfig();
       const code = String(randomInt(100000, 1000000));
-      const message = formatOtpMessage(cfg.otpTemplate, code, cfg.noReplyMode);
+      const baseOtpText = formatOtpMessage(cfg.otpTemplate, code, cfg.noReplyMode);
+      const message = body.androidRetriever ? appendAndroidRetrieverHashIfConfigured(baseOtpText) : baseOtpText;
+      const exp = Date.now() + OTP_TTL_MS;
+      const token = sign(otpSecret, targetKey, code, exp);
 
-      if (cfg.isLive && !effectiveApiKey) {
+      const preferEmailOnly = String(body.preferredChannel || '').toLowerCase() === 'email';
+
+      // Sandbox short-circuit only if live mode is explicitly disabled and neither SMS key nor Email is configured
+      if (!cfg.isLive && !effectiveApiKey && !(validEmail && isEmailConfigured())) {
+        return res.status(200).json({
+          ok: true,
+          channel: 'sandbox',
+          deliveryTarget: phone || validEmail,
+          smsSent: false,
+          emailSent: false,
+          token,
+          exp,
+          providerName: cfg.providerName,
+          usedCaller: cfg.senderId,
+          usedEndpoint: 'sandbox',
+          mode: 'sandbox',
+        });
+      }
+
+      let smsFailureReason = '';
+      let lastHint = '';
+      let usedCaller = cfg.senderId;
+      let usedEndpoint = 'otpsend';
+      let lastGateway: any = null;
+      let balanceChecked = false;
+      let smsBalance: number | null = null;
+
+      if (phone && !preferEmailOnly) {
+        const availability = await checkSmsAvailabilityAndBalance(cfg);
+        balanceChecked = availability.checked;
+        smsBalance = availability.numericBalance;
+
+        if (availability.available) {
+          const dispatched = await dispatchSmsByProvider({
+            providerId: cfg.providerId,
+            apiUrl: cfg.apiUrl,
+            apiKey: effectiveApiKey,
+            senderId: cfg.senderId,
+            sid: cfg.sid,
+            phone,
+            message,
+            isOtp: true,
+            otpCode: code,
+            noReplyMode: cfg.noReplyMode,
+          });
+          const g = dispatched.g;
+          usedCaller = dispatched.usedCaller;
+          usedEndpoint = (dispatched as any).usedEndpoint || 'otpsend';
+          lastGateway = g.json || g.raw;
+
+          if (isOk(g.json, g.raw, g.httpStatus)) {
+            await recordDeliveryLog({
+              purpose: 'otp',
+              channel: 'sms',
+              recipient: phone,
+              status: 'sent',
+              provider: cfg.providerName,
+              balanceChecked,
+              smsBalance,
+            });
+            // SMS succeeded -> NEVER send Email OTP!
+            return res.status(200).json({
+              ok: true,
+              channel: 'sms',
+              deliveryTarget: phone,
+              smsSent: true,
+              emailSent: false,
+              token,
+              exp,
+              providerName: cfg.providerName,
+              usedCaller,
+              usedEndpoint,
+              mode: 'live',
+            });
+          }
+
+          lastHint = hintFor(g);
+          smsFailureReason = isBalanceExhaustedResponse(g) ? 'INSUFFICIENT_BALANCE' : 'SMS_GATEWAY_FAILED';
+          console.error('SMS gateway failure (checking email fallback):', lastHint, g.raw);
+          await recordDeliveryLog({
+            purpose: 'otp',
+            channel: 'sms',
+            recipient: phone,
+            status: 'failed',
+            provider: cfg.providerName,
+            balanceChecked,
+            smsBalance,
+            error: lastHint,
+          });
+        } else {
+          smsFailureReason = availability.reason || 'SMS_UNAVAILABLE';
+          lastHint =
+            smsFailureReason === 'NO_API_KEY'
+              ? 'SMS API Key সেট করা নেই।'
+              : smsFailureReason === 'INSUFFICIENT_BALANCE'
+              ? 'SMS ব্যালেন্স শেষ (০)।'
+              : 'SMS সার্ভিস স্যান্ডবক্স/নিষ্ক্রিয় অবস্থায় আছে।';
+          await recordDeliveryLog({
+            purpose: 'otp',
+            channel: 'sms',
+            recipient: phone,
+            status: 'skipped',
+            provider: cfg.providerName,
+            balanceChecked,
+            smsBalance,
+            error: lastHint,
+          });
+        }
+      } else {
+        smsFailureReason = preferEmailOnly ? 'EMAIL_REQUESTED' : 'NO_PHONE_PROVIDED';
+      }
+
+      // ---- Email OTP Fallback (runs ONLY when SMS has no balance, is unconfigured, failed, or user selected Email) ----
+      if (validEmail && isEmailConfigured()) {
+        const emailSubject = 'Your MarketBD.Net OTP Verification Code';
+        const emailBody = [
+          'Dear Customer,',
+          `Your MarketBD.Net OTP Verification Code is: ${code}`,
+          'This code will expire in 5 minutes. Do not share or reply.',
+          'Thanks for using MarketBD',
+        ].join('\n');
+
+        const emailResult = await sendTransactionalEmail({
+          to: validEmail,
+          subject: emailSubject,
+          text: emailBody,
+        });
+
+        await recordDeliveryLog({
+          purpose: 'otp',
+          channel: 'email',
+          recipient: validEmail,
+          status: emailResult.ok ? 'sent' : 'failed',
+          provider: emailResult.provider,
+          balanceChecked,
+          smsBalance,
+          error: emailResult.error,
+        });
+
+        if (emailResult.ok) {
+          return res.status(200).json({
+            ok: true,
+            channel: 'email',
+            deliveryTarget: validEmail,
+            fallbackReason: smsFailureReason,
+            smsSent: false,
+            emailSent: true,
+            token,
+            exp,
+            providerName: `Email (${emailResult.provider})`,
+            mode: 'email_fallback',
+          });
+        }
+        lastHint = lastHint || emailResult.error || '';
+      }
+
+      if (!effectiveApiKey) {
         return res.status(503).json({
           ok: false,
           code: 'NOT_CONFIGURED',
-          error: 'SMS API Key সেট করা নেই। অ্যাডমিন প্যানেলের Gateways ট্যাব থেকে প্রোভাইডার ও API Key সেট করুন।',
+          error: 'SMS API Key বা Email প্রোভাইডার সেট করা নেই। অ্যাডমিন প্যানেল থেকে SMS/Email কনফিগার করুন।',
+          hint: lastHint || undefined,
         });
       }
 
-      let usedCaller = cfg.senderId;
-      let usedEndpoint = 'otpsend';
-
-      if (cfg.isLive) {
-        const dispatched = await dispatchSmsByProvider({
-          providerId: cfg.providerId,
-          apiUrl: cfg.apiUrl,
-          apiKey: effectiveApiKey,
-          senderId: cfg.senderId,
-          sid: cfg.sid,
-          phone,
-          message,
-          isOtp: true,
-          otpCode: code,
-          noReplyMode: cfg.noReplyMode,
-        });
-        const g = dispatched.g;
-        usedCaller = dispatched.usedCaller;
-        usedEndpoint = (dispatched as any).usedEndpoint || 'otpsend';
-
-        if (!isOk(g.json, g.raw, g.httpStatus)) {
-          const hint = hintFor(g);
-          console.error('SMS gateway failure:', hint, g.raw);
-          const statusCode = String(g.json?.Status ?? g.httpStatus ?? 'N/A');
-          return res.status(502).json({
-            ok: false,
-            error: `এসএমএস পাঠানো যায়নি (${hint || `কোড ${statusCode}`})।`,
-            hint,
-            usedCaller,
-            usedEndpoint,
-            gateway: g.json || g.raw,
-          });
-        }
-      }
-
-      const exp = Date.now() + OTP_TTL_MS;
-      return res.status(200).json({
-        ok: true,
-        token: sign(otpSecret, phone, code, exp),
-        exp,
-        providerName: cfg.providerName,
+      return res.status(502).json({
+        ok: false,
+        code: 'OTP_DELIVERY_FAILED',
+        fallbackReason: smsFailureReason,
+        error: `ওটিপি পাঠানো যায়নি (${lastHint || 'SMS/Email ব্যর্থ'})।`,
+        hint: lastHint,
         usedCaller,
         usedEndpoint,
-        mode: cfg.isLive ? 'live' : 'sandbox',
+        gateway: lastGateway,
       });
     }
 
-    // ---- 2) Verify the OTP typed by the customer ------------------------
+    // ---- 2) Verify the OTP typed by the customer (works for SMS OR Email fallback) ----
     if (action === 'verify_otp') {
       const phone = normalizePhone(body.phone);
+      const emailCandidate = normalizeEmailAddress(body.email);
+      const validEmail = emailCandidate && !isSyntheticPlaceholderEmail(emailCandidate) ? emailCandidate : null;
+      const candidateKeys = Array.from(
+        new Set([phone, validEmail ? `email:${validEmail}` : ''].filter(Boolean))
+      );
+
       const code = String(body.code || '').trim();
       const exp = Number(body.exp);
       const token = String(body.token || '');
-      if (!phone || !/^\d{6}$/.test(code) || !exp || !token) return res.status(400).json({ ok: false, error: 'অবৈধ অনুরোধ।' });
-      if (tooMany(`vf:${phone}`, 10, 10 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'অনেকবার ভুল চেষ্টা। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
-      if (Date.now() > exp) return res.status(400).json({ ok: false, expired: true, error: 'ওটিপির মেয়াদ শেষ। নতুন কোড নিন।' });
+      if (candidateKeys.length === 0 || !/^\d{6}$/.test(code) || !exp || !token) {
+        return res.status(400).json({ ok: false, error: 'অবৈধ অনুরোধ।' });
+      }
+      if (tooMany(`vf:${candidateKeys[0]}`, 10, 10 * 60 * 1000)) {
+        return res.status(429).json({ ok: false, error: 'অনেকবার ভুল চেষ্টা। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
+      }
+      if (Date.now() > exp) {
+        return res.status(400).json({ ok: false, expired: true, error: 'ওটিপির মেয়াদ শেষ। নতুন কোড নিন।' });
+      }
 
-      const expected = sign(otpSecret, phone, code, exp);
-      const a = Buffer.from(expected);
       const b = Buffer.from(token);
-      const valid = a.length === b.length && timingSafeEqual(a, b);
+      const valid = candidateKeys.some(key => {
+        const expected = sign(otpSecret, key, code, exp);
+        const a = Buffer.from(expected);
+        return a.length === b.length && timingSafeEqual(a, b);
+      });
       return res.status(valid ? 200 : 400).json({ ok: valid, error: valid ? undefined : 'ভুল ওটিপি কোড।' });
     }
 
@@ -972,7 +1200,6 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       const phone = normalizePhone(body.phone);
       if (!phone) return res.status(400).json({ ok: false, error: 'সঠিক মোবাইল নম্বর দিন।' });
 
-      const cfg = await resolveActiveConfig();
       const testKey = (typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : effectiveApiKey).trim();
       const testProviderId = (body.providerId as SmsProviderId) || cfg.providerId;
       const testPreset = SMS_PROVIDER_PRESETS[testProviderId] || SMS_PROVIDER_PRESETS.custom;
@@ -1050,8 +1277,6 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           error: 'SMS API Key সেট করা নেই। Vercel Settings → Environment Variables-এ SMS_API_KEY যোগ করুন।',
         });
       }
-
-      const cfg = await resolveActiveConfig();
 
       if (action === 'balance') {
         const resBal = await fetchBalanceByProvider(cfg.providerId, cfg.apiUrl, effectiveApiKey);

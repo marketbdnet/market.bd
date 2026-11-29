@@ -41,6 +41,7 @@ import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
@@ -67,6 +68,10 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.google.android.gms.auth.api.phone.SmsRetriever;
+import com.google.android.gms.common.api.CommonStatusCodes;
+import com.google.android.gms.common.api.Status;
+
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -76,6 +81,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -153,6 +160,54 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     };
+
+    private final BroadcastReceiver smsRetrieverReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null || !SmsRetriever.SMS_RETRIEVED_ACTION.equals(intent.getAction())) {
+                return;
+            }
+            Bundle extras = intent.getExtras();
+            if (extras == null) return;
+            Object statusObj = extras.get(SmsRetriever.EXTRA_STATUS);
+            if (!(statusObj instanceof Status)) return;
+            Status status = (Status) statusObj;
+            if (status.getStatusCode() == CommonStatusCodes.SUCCESS) {
+                String message = extras.getString(SmsRetriever.EXTRA_SMS_MESSAGE);
+                if (message != null) {
+                    Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(message);
+                    if (matcher.find()) {
+                        final String otp = matcher.group(1);
+                        if (otp != null) {
+                            mainHandler.post(() -> {
+                                if (webView != null) {
+                                    webView.evaluateJavascript(
+                                            "window.__onMarketBdAndroidOtp && window.__onMarketBdAndroidOtp('" + otp + "');",
+                                            null
+                                    );
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    private class SmsRetrieverBridge {
+        @JavascriptInterface
+        public void startSmsRetriever() {
+            try {
+                SmsRetriever.getClient(MainActivity.this).startSmsRetriever();
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public boolean isSupported() {
+            return true;
+        }
+    }
 
     // Modern AndroidX ActivityResultLauncher for Camera/Gallery file selection
     private final ActivityResultLauncher<Intent> fileChooserLauncher = registerForActivityResult(
@@ -291,6 +346,9 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
 
+        // Register Google SMS Retriever JS bridge for zero-permission OTP auto-fill
+        webView.addJavascriptInterface(new SmsRetrieverBridge(), "MarketBDSmsRetriever");
+
         // 4. Setup WebViewClient with fast error recovery and watchdog cancellation
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -411,6 +469,16 @@ public class MainActivity extends AppCompatActivity {
                 new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
                 ContextCompat.RECEIVER_EXPORTED
         );
+
+        try {
+            IntentFilter smsFilter = new IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(smsRetrieverReceiver, smsFilter, SmsRetriever.SEND_PERMISSION, null, Context.RECEIVER_EXPORTED);
+            } else {
+                registerReceiver(smsRetrieverReceiver, smsFilter, SmsRetriever.SEND_PERMISSION, null);
+            }
+        } catch (Exception ignored) {
+        }
 
         // 7. Modern AndroidX Back Navigation
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -1380,6 +1448,10 @@ public class MainActivity extends AppCompatActivity {
         }
         try {
             unregisterReceiver(apkDownloadReceiver);
+        } catch (Exception ignored) {
+        }
+        try {
+            unregisterReceiver(smsRetrieverReceiver);
         } catch (Exception ignored) {
         }
         if (webView != null) {

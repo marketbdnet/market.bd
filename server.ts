@@ -19,6 +19,10 @@ import smsHandler from './api/sms';
 import paymentGatewayHandler from './api/payment-gateway';
 import iosDownloadHandler from './api/download/ios';
 import apkDownloadHandler, { normalizeExternalApkUrl, getConfiguredExternalApkUrl } from './api/download/apk';
+import notifyHandler, { triggerAdLiveNotification } from './api/notify';
+import supportAiHandler from './api/support-ai';
+import supportTicketsHandler from './api/support-tickets';
+import { safeParseJsonBody } from './api/lib/http';
 
 try {
   setLogLevel('error');
@@ -736,6 +740,10 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
             sharedSyncState.appRelease = value;
             sharedSyncState.app_release = value;
           }
+          if (key === 'festival_greeting' || key === 'festivalGreeting') {
+            sharedSyncState.festivalGreeting = value;
+            sharedSyncState.festival_greeting = value;
+          }
           if (key === 'deletedProductIds' && Array.isArray(value)) {
             const merged = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
             value.forEach((id: any) => {
@@ -1032,6 +1040,16 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         sharedSyncState.products = currentList;
         sharedSyncState.updatedAt = new Date().toISOString();
         persistSyncState();
+
+        const wasLiveBefore = existing.status === 'active' || existing.status === 'approved' || existing.isApproved === true;
+        const isNowLive = targetProduct.status === 'active' || targetProduct.status === 'approved' || targetProduct.isApproved === true;
+        if (isAdmin && !wasLiveBefore && isNowLive && !targetProduct.liveNotificationSent) {
+          void triggerAdLiveNotification({
+            adId: id,
+            phone: targetProduct.seller?.phone || targetProduct.sellerPhone,
+            email: targetProduct.seller?.email || targetProduct.sellerEmail,
+          }).catch(() => {});
+        }
       } else {
         if (!isAdmin && !caller.userId) {
           return res.status(401).json({ success: false, message: 'Authentication required to create an ad.' });
@@ -1404,7 +1422,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     }
 
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const body = safeParseJsonBody(req);
     const password = String(body.password || '').trim();
 
     if (body.action === 'claim') {
@@ -1434,6 +1452,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
 
   app.all('/api/sms', (req, res) => smsHandler(req, res));
   app.all('/api/payment-gateway', (req, res) => paymentGatewayHandler(req, res));
+  app.all('/api/notify', (req, res) => notifyHandler(req, res));
+  app.all('/api/support-ai', (req, res) => supportAiHandler(req, res));
+  app.all('/api/support-tickets', (req, res) => supportTicketsHandler(req, res));
 
   // Health check
   app.get('/api/health', (_req, res) => {

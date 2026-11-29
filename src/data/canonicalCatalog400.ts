@@ -1,4 +1,4 @@
-import { Product } from '../types';
+import { Product } from '../types/index.js';
 
 export const CANONICAL_400_PRODUCTS: Product[] = [
   {

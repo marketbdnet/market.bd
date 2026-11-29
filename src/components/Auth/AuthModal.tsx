@@ -79,6 +79,9 @@ export const AuthModal: React.FC = () => {
   const [requireLoginOtp, setRequireLoginOtp] = useState<boolean>(true);
   const [pendingLoginProfile, setPendingLoginProfile] = useState<Partial<UserProfile> | null>(null);
   const [otpTargetPhone, setOtpTargetPhone] = useState('');
+  const [otpDeliveryTarget, setOtpDeliveryTarget] = useState('');
+  const [otpFallbackNotice, setOtpFallbackNotice] = useState('');
+  const [androidAutoFilled, setAndroidAutoFilled] = useState(false);
   const [adminPasswordVerified, setAdminPasswordVerified] = useState(false);
 
   // Step flow: 'form' -> 'otp'
@@ -313,6 +316,9 @@ export const AuthModal: React.FC = () => {
       setOtpError('');
       setEnteredOtp('');
       setOtpTargetPhone('');
+      setOtpDeliveryTarget('');
+      setOtpFallbackNotice('');
+      setAndroidAutoFilled(false);
       setAdminPasswordVerified(false);
       setPendingLoginProfile(null);
       setLoginMethod('password');
@@ -322,6 +328,51 @@ export const AuthModal: React.FC = () => {
       }
     }
   }, [isAuthModalOpen]);
+
+  // Android Google SMS Retriever API + Web OTP auto-fill bridge
+  useEffect(() => {
+    if (!isAuthModalOpen || authStep !== 'otp') return;
+    let active = true;
+
+    try {
+      (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
+    } catch {}
+
+    const prevHandler = (window as any).__onMarketBdAndroidOtp;
+    (window as any).__onMarketBdAndroidOtp = (otpCode: string) => {
+      if (!active) return;
+      const digits = String(otpCode || '').replace(/\D/g, '').slice(0, 6);
+      if (digits.length === 6) {
+        setEnteredOtp(digits);
+        setOtpError('');
+        setAndroidAutoFilled(true);
+      }
+      if (typeof prevHandler === 'function') prevHandler(otpCode);
+    };
+
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (typeof navigator !== 'undefined' && (navigator as any).credentials?.get && ac) {
+      (navigator as any).credentials
+        .get({ otp: { transport: ['sms'] }, signal: ac.signal })
+        .then((cred: any) => {
+          const digits = String(cred?.code || '').replace(/\D/g, '').slice(0, 6);
+          if (active && digits.length === 6) {
+            setEnteredOtp(digits);
+            setOtpError('');
+            setAndroidAutoFilled(true);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+      if (ac) ac.abort();
+      if ((window as any).__onMarketBdAndroidOtp) {
+        (window as any).__onMarketBdAndroidOtp = prevHandler;
+      }
+    };
+  }, [isAuthModalOpen, authStep]);
 
   // Countdown timer for OTP
   useEffect(() => {
@@ -371,46 +422,102 @@ export const AuthModal: React.FC = () => {
     return trimmed;
   };
 
-  const handleSendOtp = async (channelOverride?: 'sms' | 'email', phoneOverride?: string): Promise<boolean> => {
+  const resolveEmailForOtp = (rawPhoneOrEmail: string, explicitEmail?: string): string => {
+    const candidates = [
+      explicitEmail,
+      emailInput,
+      isValidEmail(rawPhoneOrEmail) ? rawPhoneOrEmail : '',
+    ]
+      .map(s => (s || '').trim())
+      .filter(s => s && isValidEmail(s) && !s.toLowerCase().endsWith('@marketbd.net'));
+    if (candidates.length > 0) return candidates[0];
+
+    const cleanPhoneNorm = normalizePhone(rawPhoneOrEmail);
+    const cleanEmailNorm = normalizeEmail(rawPhoneOrEmail);
+    if (cleanPhoneNorm === '1634025151' || cleanEmailNorm === 'official.marketsbd@gmail.com') {
+      return 'official.marketsbd@gmail.com';
+    }
+    const matched = getAllRegisteredUsers().find((u: any) => {
+      const uPhone = normalizePhone(u.phone);
+      return Boolean(cleanPhoneNorm && uPhone && (cleanPhoneNorm === uPhone || cleanPhoneNorm.endsWith(uPhone)));
+    });
+    if (matched?.email && isValidEmail(matched.email) && !matched.email.toLowerCase().endsWith('@marketbd.net')) {
+      return matched.email.trim();
+    }
+    return '';
+  };
+
+  const handleSendOtp = async (
+    channelOverride?: 'sms' | 'email',
+    phoneOverride?: string,
+    emailOverride?: string
+  ): Promise<boolean> => {
     const selectedChannel = channelOverride || otpChannel;
     setOtpChannel(selectedChannel);
     setErrorMsg('');
     setOtpError('');
+    setOtpFallbackNotice('');
+    setAndroidAutoFilled(false);
     setIsSendingOtp(true);
 
-    const targetPhone = resolveSmsPhoneTarget(phoneOverride || otpTargetPhone || phoneOrEmail);
-    setOtpTargetPhone(targetPhone);
+    const rawPhoneInput = phoneOverride || otpTargetPhone || phoneOrEmail;
+    const resolvedTargetPhone = resolveSmsPhoneTarget(rawPhoneInput);
+    const validPhoneForSms = isValidBDPhone(resolvedTargetPhone) ? resolvedTargetPhone : '';
+    const resolvedEmail = resolveEmailForOtp(rawPhoneInput, emailOverride);
+
+    setOtpTargetPhone(validPhoneForSms);
+    setOtpDeliveryTarget(selectedChannel === 'email' ? resolvedEmail : validPhoneForSms || resolvedEmail);
     setEnteredOtp('');
     setResendTimer(120);
+    setGeneratedOtp('');
+    setConfirmationResult(null);
 
-    if (selectedChannel === 'sms') {
-      // Unified secure SMS OTP endpoint (/api/sms) via smsService.
-      // The OTP code is created and checked on the server; it is never shown on screen.
-      setGeneratedOtp('');
-      setConfirmationResult(null);
-      const data = await sendUnifiedSmsOtp(targetPhone);
-      if (!data.ok || !data.token || !data.exp) {
-        setIsSendingOtp(false);
-        const detail = data.hint || data.error;
-        setErrorMsg(
-          data.code === 'NOT_CONFIGURED'
-            ? (language === 'bn'
-                ? '❌ এসএমএস গেটওয়ে API Key এই সার্ভারে সেট করা নেই (Vercel-এ SMS_API_KEY যোগ করুন)।'
-                : '❌ SMS gateway API Key is not configured on this server (set SMS_API_KEY on Vercel).')
-            : data.code === 'NETWORK_ERROR'
-            ? (language === 'bn' ? '❌ ইন্টারনেট সংযোগ সমস্যা। আবার চেষ্টা করুন।' : '❌ Network problem. Please try again.')
-            : `❌ ${detail || (language === 'bn' ? 'ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')}`
-        );
-        return false;
-      }
-      setSmsToken(data.token);
-      setSmsExp(data.exp);
-    } else {
-      // Email channel keeps the previous local-code behaviour.
-      const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedOtp(newOtp);
-      setSmsToken('');
-      setConfirmationResult(null);
+    if (selectedChannel === 'email' && !resolvedEmail) {
+      setIsSendingOtp(false);
+      setErrorMsg(
+        language === 'bn'
+          ? '❌ ইমেইল ওটিপি পাঠাতে আপনার সঠিক ইমেইল ঠিকানা লিখুন।'
+          : '❌ Please enter a valid email address to receive Email OTP.'
+      );
+      return false;
+    }
+
+    const data = await sendUnifiedSmsOtp({
+      phone: validPhoneForSms || undefined,
+      email: resolvedEmail || undefined,
+      preferredChannel: selectedChannel,
+      androidRetriever: true,
+    });
+
+    if (!data.ok || !data.token || !data.exp) {
+      setIsSendingOtp(false);
+      const detail = data.hint || data.error;
+      setErrorMsg(
+        data.code === 'NOT_CONFIGURED'
+          ? language === 'bn'
+            ? '❌ SMS বা Email OTP গেটওয়ে এই সার্ভারে কনফিগার করা নেই (অ্যাডমিন প্যানেল বা Vercel Env চেক করুন)।'
+            : '❌ Neither SMS nor Email OTP gateway is configured on this server.'
+          : data.code === 'NETWORK_ERROR'
+          ? language === 'bn'
+            ? '❌ ইন্টারনেট সংযোগ সমস্যা। আবার চেষ্টা করুন।'
+            : '❌ Network problem. Please try again.'
+          : `❌ ${detail || (language === 'bn' ? 'ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')}`
+      );
+      return false;
+    }
+
+    setSmsToken(data.token);
+    setSmsExp(data.exp);
+    const actualChannel = data.channel === 'email' ? 'email' : 'sms';
+    setOtpChannel(actualChannel);
+    setOtpDeliveryTarget(data.deliveryTarget || (actualChannel === 'email' ? resolvedEmail : validPhoneForSms));
+
+    if (selectedChannel === 'sms' && data.channel === 'email') {
+      setOtpFallbackNotice(
+        language === 'bn'
+          ? `⚠️ SMS ব্যালেন্স/সার্ভিস অনুপলব্ধ থাকায় আপনার ইমেইলে (${data.deliveryTarget || resolvedEmail}) ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।`
+          : `⚠️ SMS balance unavailable — your 6-digit OTP was sent to ${data.deliveryTarget || resolvedEmail}.`
+      );
     }
 
     setIsSendingOtp(false);
@@ -611,7 +718,7 @@ export const AuthModal: React.FC = () => {
           : (profileToLogin.phone && isValidBDPhone(profileToLogin.phone) ? profileToLogin.phone : '');
         if (requireLoginOtp && candidatePhone) {
           setPendingLoginProfile(profileToLogin);
-          const sent = await handleSendOtp('sms', candidatePhone);
+          const sent = await handleSendOtp('sms', candidatePhone, profileToLogin.email);
           if (!sent) {
             setPendingLoginProfile(null);
             if (typeof window !== 'undefined') {
@@ -807,7 +914,7 @@ export const AuthModal: React.FC = () => {
           : isValidBDPhone(cleanInput)
           ? cleanInput
           : matchedUser?.phone || cleanInput;
-      await handleSendOtp(otpChannel, resetSmsPhone);
+      await handleSendOtp(otpChannel, resetSmsPhone, matchedUser?.email);
     }
   };
 
@@ -825,17 +932,22 @@ export const AuthModal: React.FC = () => {
 
     let isOtpValid = false;
 
-    if (otpChannel === 'sms' && smsToken) {
-      const verifyTargetPhone = resolveSmsPhoneTarget(otpTargetPhone || phoneOrEmail);
+    if (smsToken) {
+      const verifyTargetPhone = otpTargetPhone || resolveSmsPhoneTarget(phoneOrEmail);
+      const verifyTargetEmail =
+        otpDeliveryTarget && otpDeliveryTarget.includes('@')
+          ? otpDeliveryTarget
+          : resolveEmailForOtp(phoneOrEmail);
       const data = await verifyUnifiedSmsOtp({
-        phone: verifyTargetPhone,
+        phone: isValidBDPhone(verifyTargetPhone) ? verifyTargetPhone : undefined,
+        email: verifyTargetEmail || undefined,
         code: cleanOtp,
         token: smsToken,
         exp: smsExp,
       });
       if (!data.ok) {
         setOtpError(
-          `❌ ${data.error || (language === 'bn' ? 'ভুল ওটিপি কোড! আপনার মোবাইলে আসা ৬ ডিজিটের সঠিক কোডটি লিখুন।' : 'Incorrect OTP code.')}`
+          `❌ ${data.error || (language === 'bn' ? 'ভুল ওটিপি কোড! আপনার প্রাপ্ত ৬ ডিজিটের সঠিক কোডটি লিখুন।' : 'Incorrect OTP code.')}`
         );
         return;
       }
@@ -1564,11 +1676,11 @@ export const AuthModal: React.FC = () => {
                     )
                   ) : language === 'bn' ? (
                     <>
-                      আপনার <span className="font-bold text-pink-400 font-mono">{emailInput || phoneOrEmail || 'user@example.com'}</span> ইমেইলে কোড পাঠানো হয়েছে।
+                      আপনার <span className="font-bold text-pink-400 font-mono">{otpDeliveryTarget || emailInput || phoneOrEmail || 'user@example.com'}</span> ইমেইলে কোড পাঠানো হয়েছে।
                     </>
                   ) : (
                     <>
-                      We sent a 6-digit email verification code to <span className="font-bold text-pink-400">{emailInput || phoneOrEmail || 'user@example.com'}</span>.
+                      We sent a 6-digit email verification code to <span className="font-bold text-pink-400">{otpDeliveryTarget || emailInput || phoneOrEmail || 'user@example.com'}</span>.
                     </>
                   )}
                 </p>
@@ -1576,47 +1688,34 @@ export const AuthModal: React.FC = () => {
 
               {/* OTP SENT NOTIFICATION BANNER */}
               {isOtpSentBannerVisible && (
-                <div className="p-3 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl text-xs text-emerald-200 font-medium space-y-2 animate-in slide-in-from-top duration-300">
+                <div className={`p-3 rounded-2xl text-xs font-medium space-y-2 animate-in slide-in-from-top duration-300 border ${
+                  otpFallbackNotice
+                    ? 'bg-amber-950/60 border-amber-500/50 text-amber-200'
+                    : 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+                }`}>
                   <div className="flex items-start gap-2.5">
-                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <div>
+                    <CheckCircle className={`w-4 h-4 shrink-0 mt-0.5 ${otpFallbackNotice ? 'text-amber-400' : 'text-emerald-400'}`} />
+                    <div className="space-y-1">
                       <p>
-                        {otpChannel === 'sms' ? (
+                        {otpFallbackNotice ? (
+                          otpFallbackNotice
+                        ) : otpChannel === 'sms' ? (
                           language === 'bn'
                             ? `আপনার নম্বর (${otpTargetPhone || phoneOrEmail || '01XXXXXXXXX'}) এ ওটিপি পাঠানো হয়েছে।`
                             : `An OTP has been sent to ${otpTargetPhone || phoneOrEmail || '01XXXXXXXXX'}.`
                         ) : (
                           language === 'bn'
-                            ? `আপনার ইমেইল ঠিকানায় (${emailInput || phoneOrEmail || 'user@example.com'}) ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।`
-                            : `A 6-digit Email OTP code has been dispatched to ${emailInput || phoneOrEmail || 'user@example.com'}.`
+                            ? `আপনার ইমেইল ঠিকানায় (${otpDeliveryTarget || emailInput || phoneOrEmail || 'user@example.com'}) ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।`
+                            : `A 6-digit Email OTP code has been dispatched to ${otpDeliveryTarget || emailInput || phoneOrEmail || 'user@example.com'}.`
                         )}
                       </p>
+                      {androidAutoFilled && (
+                        <p className="text-[11px] font-bold text-emerald-300">
+                          {language === 'bn' ? '⚡ SMS থেকে ওটিপি কোড স্বয়ংক্রিয়ভাবে পূরণ হয়েছে।' : '⚡ OTP auto-filled securely from SMS.'}
+                        </p>
+                      )}
                     </div>
                   </div>
-
-                  {/* Generated Test Code Display & Auto-fill button */}
-                  {generatedOtp && otpChannel !== 'sms' && (
-                    <div className="flex items-center justify-between bg-emerald-900/60 p-2 rounded-xl border border-emerald-500/40">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-emerald-200 font-bold">
-                          {language === 'bn' ? 'ওটিপি কোড:' : 'OTP Code:'}
-                        </span>
-                        <span className="text-sm font-black font-mono tracking-widest text-white bg-black/40 px-2 py-0.5 rounded border border-emerald-400/40">
-                          {generatedOtp}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEnteredOtp(generatedOtp);
-                          setOtpError('');
-                        }}
-                        className="text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-2.5 py-1 rounded-lg shadow-sm transition cursor-pointer"
-                      >
-                        {language === 'bn' ? '⚡ স্বয়ংক্রিয় বসান' : '⚡ Auto-fill'}
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -1643,6 +1742,8 @@ export const AuthModal: React.FC = () => {
                   <div className="relative max-w-xs mx-auto">
                     <input
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
                       maxLength={6}
                       value={enteredOtp}
                       onChange={e => {

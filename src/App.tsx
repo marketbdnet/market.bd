@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { MarketProvider, useMarket } from './context/MarketContext';
 import { Navbar } from './components/Navbar/Navbar';
 import { Live3DTickerBar } from './components/Navbar/Live3DTickerBar';
+import { FestivalGreetingDisplay } from './components/Navbar/FestivalGreetingDisplay';
 import { Footer } from './components/Footer/Footer';
 import { InAppNotificationBanner } from './components/Common/InAppNotificationBanner';
 import { OfflineModal } from './components/Common/OfflineModal';
@@ -224,6 +225,7 @@ const MainContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans selection:bg-emerald-500 selection:text-white transition-colors w-full max-w-full overflow-x-clip">
       <Navbar />
       <Live3DTickerBar />
+      <FestivalGreetingDisplay variant="banner" />
 
       {/* Admin Maintenance Mode Notice Bar */}
       {isMaintenanceActive && isAdmin && (

@@ -1,9 +1,9 @@
 import React from 'react';
 import { useMarket } from '../context/MarketContext';
-import { ShieldCheck, HelpCircle, FileText, CheckCircle2, Database, BellRing, CalendarX, AlertOctagon, Lock } from 'lucide-react';
+import { ShieldCheck, HelpCircle, FileText, CheckCircle2, Database, BellRing, CalendarX, AlertOctagon, Lock, Bot, Headphones } from 'lucide-react';
 
 export const HelpPage: React.FC = () => {
-  const { language } = useMarket();
+  const { language, openCustomerCare } = useMarket();
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 space-y-6 text-slate-900 dark:text-slate-100">
@@ -19,6 +19,35 @@ export const HelpPage: React.FC = () => {
         <p className="text-xs text-red-200 font-bold max-w-lg mx-auto">
           {language === 'bn' ? 'বাংলাদেশে নিরাপদে ব্যবহৃত জিনিসপত্র কেনাবেচার গাইডলাইন ও শর্তাবলী' : 'Official Guidelines & Terms of Service for Trading across Bangladesh'}
         </p>
+      </div>
+
+      {/* AI-Powered Customer Help & Support Center Desk */}
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border-2 border-emerald-500/70 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+            <Bot className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              {language === 'bn'
+                ? 'Customer Help & Support Center (AI অটো-রিপ্লাই ও Human Desk)'
+                : 'Customer Help & Support Center (AI Auto-Reply & Human Desk)'}
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {language === 'bn'
+                ? 'সাধারণ প্রশ্নে AI তাৎক্ষণিক উত্তর দেবে, জটিল সমস্যায় Admin Approval এবং জরুরি ক্ষেত্রে Human Support Desk এই হেল্প সেন্টার থেকেই সমাধান দেবে।'
+                : 'Simple queries receive instant AI replies, complex requests route to Admin Approval, and critical issues escalate to our Human Support Desk inside Help Center.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => openCustomerCare()}
+          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-sm flex items-center gap-2 shrink-0 cursor-pointer"
+        >
+          <Headphones className="w-4 h-4" />
+          <span>{language === 'bn' ? 'সাপোর্ট চ্যাট খুলুন' : 'Open Help Support'}</span>
+        </button>
       </div>
 
       {/* Safety & Selling Tips Grid */}

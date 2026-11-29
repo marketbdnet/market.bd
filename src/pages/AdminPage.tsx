@@ -48,6 +48,7 @@ import { GatewaysAdminPanel } from '../components/Admin/GatewaysAdminPanel';
 import { PaymentPartnersAdminPanel } from '../components/Admin/PaymentPartnersAdminPanel';
 import { PaymentAccountsAdminPanel } from '../components/Admin/PaymentAccountsAdminPanel';
 import { SystemNoticeAdminPanel } from '../components/Admin/SystemNoticeAdminPanel';
+import { FestivalGreetingAdminPanel } from '../components/Admin/FestivalGreetingAdminPanel';
 import { ClockSettingsAdminPanel } from '../components/Admin/ClockSettingsAdminPanel';
 import { CategoryAdminPanel } from '../components/Admin/CategoryAdminPanel';
 import { BusinessShopAdminPanel } from '../components/Admin/BusinessShopAdminPanel';
@@ -129,10 +130,35 @@ export const AdminPage: React.FC = () => {
     return () => clearInterval(timer);
   }, [showOtpStep, otpCountdown]);
 
+  React.useEffect(() => {
+    if (!showOtpStep) return;
+    try {
+      (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
+    } catch {}
+    const prevHook = (window as any).__onMarketBdAndroidOtp;
+    (window as any).__onMarketBdAndroidOtp = (otp: string) => {
+      const cleaned = String(otp || '').replace(/\D/g, '').slice(0, 6);
+      if (cleaned.length === 6) {
+        setEnteredOtp(cleaned);
+        setOtpErrorMsg('');
+      }
+      if (typeof prevHook === 'function') prevHook(otp);
+    };
+    return () => {
+      if ((window as any).__onMarketBdAndroidOtp) {
+        (window as any).__onMarketBdAndroidOtp = prevHook;
+      }
+    };
+  }, [showOtpStep]);
+
   const dispatchAdminRealOtp = async () => {
     setIsSendingAdminOtp(true);
     setOtpErrorMsg('');
-    const res = await sendUnifiedSmsOtp('01634025151');
+    const res = await sendUnifiedSmsOtp({
+      phone: '01634025151',
+      email: 'official.marketsbd@gmail.com',
+      androidRetriever: true,
+    });
     setIsSendingAdminOtp(false);
 
     if (res.ok && res.token && res.exp) {
@@ -140,7 +166,11 @@ export const AdminPage: React.FC = () => {
       setAdminSmsExp(res.exp);
       setGeneratedOtp('');
       setAdminSmsNotice(
-        language === 'bn'
+        res.channel === 'email'
+          ? language === 'bn'
+            ? `✅ SMS ব্যালেন্স/গেটওয়ে অনুপলব্ধ থাকায় আপনার এডমিন ইমেইল (${res.deliveryTarget || 'official.marketsbd@gmail.com'})-এ ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।`
+            : `✅ SMS unavailable — 6-digit OTP sent to admin email (${res.deliveryTarget || 'official.marketsbd@gmail.com'}).`
+          : language === 'bn'
           ? `✅ আপনার এডমিন মোবাইল নম্বর (01634025151)-এ আসল ৬ ডিজিটের SMS OTP পাঠানো হয়েছে (${res.providerName || 'BulkSMS Dhaka'})।`
           : `✅ Live 6-digit SMS OTP sent to admin phone 01634025151 (${res.providerName || 'BulkSMS Dhaka'}).`
       );
@@ -153,8 +183,8 @@ export const AdminPage: React.FC = () => {
       setGeneratedOtp('');
       setOtpErrorMsg(
         language === 'bn'
-          ? `❌ লাইভ SMS OTP পাঠানো যায়নি: ${res.hint || res.error || 'সার্ভার ত্রুটি'}। অনুগ্রহ করে আবার চেষ্টা করুন।`
-          : `❌ Live SMS OTP could not be sent: ${res.hint || res.error || 'Server error'}. Please retry.`
+          ? `❌ লাইভ OTP পাঠানো যায়নি: ${res.hint || res.error || 'সার্ভার ত্রুটি'}। অনুগ্রহ করে আবার চেষ্টা করুন।`
+          : `❌ Live OTP could not be sent: ${res.hint || res.error || 'Server error'}. Please retry.`
       );
       return;
     }
@@ -166,8 +196,8 @@ export const AdminPage: React.FC = () => {
     setGeneratedOtp(backupOtp);
     setAdminSmsNotice(
       language === 'bn'
-        ? `⚠️ লাইভ SMS OTP গেটওয়ে কনফিগার করা নেই (${res.hint || res.error || 'NOT_CONFIGURED'})। Gateways প্যানেল সেটআপ করতে নিচের জরুরি রিকভারি কোড ব্যবহার করুন।`
-        : `⚠️ Live SMS OTP gateway is not configured yet. Use the emergency setup recovery code below to enter Gateways settings.`
+        ? `⚠️ লাইভ SMS বা Email OTP গেটওয়ে কনফিগার করা নেই (${res.hint || res.error || 'NOT_CONFIGURED'})। Gateways প্যানেল সেটআপ করতে নিচের জরুরি রিকভারি কোড ব্যবহার করুন।`
+        : `⚠️ Live SMS/Email OTP gateway is not configured yet. Use the emergency setup recovery code below to enter Gateways settings.`
     );
   };
 
@@ -216,6 +246,7 @@ export const AdminPage: React.FC = () => {
     if (adminSmsToken && adminSmsExp) {
       const check = await verifyUnifiedSmsOtp({
         phone: '01634025151',
+        email: 'official.marketsbd@gmail.com',
         code: cleanOtp,
         token: adminSmsToken,
         exp: adminSmsExp,
@@ -365,6 +396,8 @@ export const AdminPage: React.FC = () => {
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 maxLength={6}
                 value={enteredOtp}
                 onChange={e => setEnteredOtp(e.target.value.replace(/\D/g, ''))}
@@ -1791,6 +1824,9 @@ export const AdminPage: React.FC = () => {
 
       {/* Website System Notice & Contact Info */}
       {adminTab === 'notice' && <SystemNoticeAdminPanel />}
+
+      {/* Scheduled Festival & National Day Greeting Manager */}
+      {adminTab === 'festival' && <FestivalGreetingAdminPanel />}
 
       {/* Live Clock Customization Panel */}
       {adminTab === 'clock' && <ClockSettingsAdminPanel />}

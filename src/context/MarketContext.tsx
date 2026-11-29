@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, Language, Location, FilterState, ChatThread, AppNotification, ChatMessage, AppReleaseInfo, PaymentPartnerItem, PaymentAccountsConfig, SystemNoticeConfig, ClockSettings, Category, AdminActiveSession, AdminActivityLog, AdminActionType } from '../types';
+import { Product, Language, Location, FilterState, ChatThread, AppNotification, ChatMessage, AppReleaseInfo, PaymentPartnerItem, PaymentAccountsConfig, SystemNoticeConfig, ClockSettings, FestivalGreetingConfig, Category, AdminActiveSession, AdminActivityLog, AdminActionType } from '../types';
 import { KNOWN_JUNK_PRODUCT_IDS } from '../utils/knownJunkProductIds';
 import { CATEGORIES } from '../data/bangladeshData';
 import officialMarketLogoImg from '../assets/images/marketbd_official_logo.jpg';
@@ -9,6 +9,8 @@ import { setGlobalCategoryImageOverrides, getSecondLevelImageUrl, getSubcategory
 import { checkAndExpireAds, renewExpiredAd } from '../utils/adExpiryEngine';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold, isProductExpired, makeApprovedProduct, makePendingProduct, makeRejectedProduct } from '../utils/productStatus';
 import { sendLocalBrowserPushNotification, requestWebPushPermission } from '../services/pushNotificationService';
+import { triggerAdLiveNotification } from '../services/smsService';
+import { DEFAULT_FESTIVAL_GREETING } from '../components/Navbar/FestivalGreetingDisplay';
 import { db, auth, safeFirestoreSetDoc, safeFirestoreDeleteDoc, onAuthStateChanged, signOut } from '../lib/firebase';
 import { doc, onSnapshot, collection, getDoc, query, where } from 'firebase/firestore';
 import { INITIAL_ADMIN_LOGS, saveAdminLogToFirestore, subscribeToFirestoreAdminLogs, fetchAllAdminLogsFromFirestore, formatAdminLogTimestamp } from '../services/adminLogService';
@@ -513,6 +515,10 @@ interface MarketContextType {
   // Running Live Clock Customization Settings
   clockSettings: ClockSettings;
   updateClockSettings: (settings: Partial<ClockSettings>) => void;
+
+  // Scheduled Festival & National Day Greeting Config
+  festivalGreeting: FestivalGreetingConfig;
+  updateFestivalGreeting: (config: Partial<FestivalGreetingConfig>) => void;
 
   // Browse Categories & Category Management (Add, Rename/Edit, Delete, Realtime Sync)
   categories: Category[];
@@ -1037,7 +1043,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         headers: getApiAuthHeaders(currentUserRef.current),
         body: JSON.stringify({
           [key]: safeData,
-          ...(key === 'site_maintenance' ? { siteMaintenance: safeData } : {})
+          ...(key === 'site_maintenance' ? { siteMaintenance: safeData } : {}),
+          ...(key === 'festival_greeting' ? { festivalGreeting: safeData } : {})
         })
       }).catch(() => {});
     } catch (e) {}
@@ -1104,6 +1111,14 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             setClockSettingsState(prev => {
               const merged = sanitizeIncomingClockSettings(incomingClock, prev);
               storage.setItem('marketbd_clock_settings_v1', JSON.stringify(merged));
+              return merged;
+            });
+          }
+          const incomingFestival = d.festivalGreeting || d.festival_greeting;
+          if (incomingFestival && typeof incomingFestival === 'object') {
+            setFestivalGreetingState(prev => {
+              const merged = { ...DEFAULT_FESTIVAL_GREETING, ...prev, ...incomingFestival };
+              storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
               return merged;
             });
           }
@@ -1266,6 +1281,20 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }, (err) => console.log('Clock listener notice:', err));
       unsubs.push(unsubClock);
+
+      const unsubFestival = onSnapshot(doc(db, 'settings', 'festival_greeting'), (snapshot) => {
+        if (snapshot.exists()) {
+          const val = snapshot.data()?.value || snapshot.data();
+          if (val && typeof val === 'object') {
+            setFestivalGreetingState(prev => {
+              const merged = { ...DEFAULT_FESTIVAL_GREETING, ...prev, ...val };
+              storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
+              return merged;
+            });
+          }
+        }
+      }, (err) => console.log('Festival greeting listener notice:', err));
+      unsubs.push(unsubFestival);
 
       const unsubPartners = onSnapshot(doc(db, 'settings', 'payment_partners'), (snapshot) => {
         if (snapshot.exists()) {
@@ -1886,7 +1915,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             type: 'approval'
           });
 
-          const approved = makeApprovedProduct(product, 'system.auto_approve@marketbd.net');
+          const approved = { ...makeApprovedProduct(product, 'system.auto_approve@marketbd.net'), liveNotificationSent: true };
           newlyApproved.push(approved);
           return approved;
         }
@@ -1913,6 +1942,12 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               method: 'PUT',
               headers: getApiAuthHeaders(currentUserRef.current),
               body: JSON.stringify(p)
+            }).catch(() => {});
+            triggerAdLiveNotification({
+              adId: p.id,
+              phone: p.seller?.phone || '',
+              email: p.seller?.email || '',
+              userId: currentUserRef.current?.id || 'admin-master',
             }).catch(() => {});
           });
         } catch (e) {
@@ -4374,6 +4409,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
         safeFirestoreSetDoc(doc(db, 'user_notifications', notifId), notifDoc, { merge: true }).catch(() => {});
       } catch (e) {}
+
+      // Dispatch exact Ad Live SMS (if balance available) + Email (or Email-only fallback) with Ad ID deduplication
+      if (!existingTarget.liveNotificationSent) {
+        triggerAdLiveNotification({
+          adId: approvedLiveProduct.id,
+          phone: approvedLiveProduct.seller?.phone || '',
+          email: approvedLiveProduct.seller?.email || '',
+          userId: currentUser?.id || 'admin-master',
+        }).catch(() => {});
+      }
     } else if (status === 'rejected') {
       const title = language === 'bn' ? 'বিজ্ঞাপন পর্যালোচনায় প্রত্যাখ্যাত হয়েছে' : 'Your advertisement was rejected.';
       const message = language === 'bn'
@@ -4829,6 +4874,34 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
+  // Festival & National Day Greeting State
+  const [festivalGreeting, setFestivalGreetingState] = useState<FestivalGreetingConfig>(() => {
+    try {
+      const saved = storage.getItem('marketbd_festival_greeting_v1');
+      if (saved) {
+        return { ...DEFAULT_FESTIVAL_GREETING, ...JSON.parse(saved) };
+      }
+    } catch (e) {
+      console.error('Error reading stored festival greeting:', e);
+    }
+    return DEFAULT_FESTIVAL_GREETING;
+  });
+
+  const updateFestivalGreeting = (config: Partial<FestivalGreetingConfig>) => {
+    setFestivalGreetingState(prev => {
+      const updated: FestivalGreetingConfig = {
+        ...DEFAULT_FESTIVAL_GREETING,
+        ...prev,
+        ...config,
+        updatedAt: config.updatedAt || new Date().toISOString(),
+        updatedBy: currentUserRef.current?.email || currentUserRef.current?.name || 'Admin',
+      };
+      storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(updated));
+      syncToCloud('festival_greeting', updated);
+      return updated;
+    });
+  };
+
   // Browse Categories State with LocalStorage & Firestore Sync
   const [categories, setCategoriesState] = useState<Category[]>(() => {
     try {
@@ -5126,6 +5199,10 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // Running Live Clock Customization
         clockSettings,
         updateClockSettings,
+
+        // Scheduled Festival & National Day Greeting
+        festivalGreeting,
+        updateFestivalGreeting,
 
         // Browse Categories Management
         categories,

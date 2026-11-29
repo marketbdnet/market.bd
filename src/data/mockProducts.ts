@@ -1,6 +1,6 @@
-import { Product } from '../types';
-import { CANONICAL_400_PRODUCTS } from './canonicalCatalog400';
-import { normalizeCategoryId } from '../utils/categoryMapping';
+import { Product } from '../types/index.js';
+import { CANONICAL_400_PRODUCTS } from './canonicalCatalog400.js';
+import { normalizeCategoryId } from '../utils/categoryMapping.js';
 
 // Pure data (no .jpg ES imports) so both Vite client and Node tsx server.ts import cleanly.
 const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [

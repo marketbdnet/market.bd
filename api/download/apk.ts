@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
+import { fetchWithTimeout } from '../lib/http.js';
 
 const FIRESTORE_APP_RELEASE_URL =
   'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents/settings/app_release';
@@ -92,9 +93,9 @@ export async function getConfiguredExternalApkUrl(): Promise<string | null> {
   if (envUrl) return envUrl;
 
   try {
-    const resp = await fetch(FIRESTORE_APP_RELEASE_URL, {
+    const resp = await fetchWithTimeout(FIRESTORE_APP_RELEASE_URL, {
       headers: { Accept: 'application/json' }
-    });
+    }, 2500);
     if (!resp.ok) return null;
 
     const json: any = await resp.json();
@@ -118,7 +119,7 @@ async function checkStaticApkExistsOnOrigin(req: VercelRequest | any): Promise<s
   const staticUrl = `${proto}://${host}/MarketBD.apk`;
 
   try {
-    const headResp = await fetch(staticUrl, { method: 'HEAD', redirect: 'manual' });
+    const headResp = await fetchWithTimeout(staticUrl, { method: 'HEAD', redirect: 'manual' }, 2500);
     const contentType = (headResp.headers.get('content-type') || '').toLowerCase();
     if (
       headResp.ok &&

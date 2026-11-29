@@ -57,6 +57,11 @@ export interface UnifiedSmsGatewayConfig {
 
 export interface UnifiedSmsOtpResult {
   ok: boolean;
+  channel?: 'sms' | 'email' | 'sandbox';
+  deliveryTarget?: string;
+  fallbackReason?: string;
+  smsSent?: boolean;
+  emailSent?: boolean;
   token?: string;
   exp?: number;
   code?: string;
@@ -199,20 +204,34 @@ export async function saveUnifiedSmsConfig(params: {
   }
 }
 
+export interface UnifiedOtpSendParams {
+  phone?: string;
+  email?: string;
+  preferredChannel?: 'sms' | 'email';
+  androidRetriever?: boolean;
+}
+
 /**
- * Single Unified Function: Send OTP SMS securely via /api/sms.
+ * Single Unified Function: Send OTP SMS (with automatic Email OTP fallback if SMS balance unavailable) securely via /api/sms.
  */
-export async function sendUnifiedSmsOtp(phone: string): Promise<UnifiedSmsOtpResult> {
+export async function sendUnifiedSmsOtp(input: string | UnifiedOtpSendParams): Promise<UnifiedSmsOtpResult> {
   try {
+    const params: UnifiedOtpSendParams = typeof input === 'string' ? { phone: input } : (input || {});
+    const isAndroidApp =
+      typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '');
     const { ok, data } = await postUnifiedSmsApi({
       action: 'send_otp',
-      phone: phone.trim(),
+      ...(params.phone ? { phone: params.phone.trim() } : {}),
+      ...(params.email ? { email: params.email.trim() } : {}),
+      ...(params.preferredChannel ? { preferredChannel: params.preferredChannel } : {}),
+      androidRetriever: params.androidRetriever !== undefined ? params.androidRetriever : isAndroidApp,
     });
     if (!ok) {
       return {
         ok: false,
         code: data?.code,
         hint: data?.hint,
+        fallbackReason: data?.fallbackReason,
         usedCaller: data?.usedCaller,
         usedEndpoint: data?.usedEndpoint,
         error: data?.error || 'Could not send OTP. Please try again.',
@@ -220,6 +239,11 @@ export async function sendUnifiedSmsOtp(phone: string): Promise<UnifiedSmsOtpRes
     }
     return {
       ok: true,
+      channel: data.channel || (data.mode === 'sandbox' ? 'sandbox' : 'sms'),
+      deliveryTarget: data.deliveryTarget,
+      fallbackReason: data.fallbackReason,
+      smsSent: Boolean(data.smsSent),
+      emailSent: Boolean(data.emailSent),
       token: data.token,
       exp: data.exp,
       providerName: data.providerName,
@@ -297,10 +321,11 @@ export async function testAdminSmsOtp(params: {
 }
 
 /**
- * Single Unified Function: Verify OTP SMS code securely via /api/sms.
+ * Single Unified Function: Verify OTP SMS/Email code securely via /api/sms.
  */
 export async function verifyUnifiedSmsOtp(params: {
-  phone: string;
+  phone?: string;
+  email?: string;
   code: string;
   token: string;
   exp: number;
@@ -308,7 +333,8 @@ export async function verifyUnifiedSmsOtp(params: {
   try {
     const { ok, data } = await postUnifiedSmsApi({
       action: 'verify_otp',
-      phone: params.phone.trim(),
+      ...(params.phone ? { phone: params.phone.trim() } : {}),
+      ...(params.email ? { email: params.email.trim() } : {}),
       code: params.code.trim(),
       token: params.token,
       exp: params.exp,
@@ -464,3 +490,72 @@ export async function sendEmailPasswordReset(email: string): Promise<{ success: 
     };
   }
 }
+
+export async function triggerAdLiveNotification(params: {
+  adId: string;
+  phone?: string;
+  email?: string;
+  userId?: string;
+}): Promise<{
+  ok: boolean;
+  deduplicated?: boolean;
+  smsSent?: boolean;
+  emailSent?: boolean;
+  smsAvailable?: boolean;
+  error?: string;
+}> {
+  try {
+    const adminToken = getAdminAuthToken();
+    const res = await fetch('/api/notify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        ...(params.userId ? { 'x-user-id': params.userId } : {}),
+      },
+      body: JSON.stringify({
+        action: 'ad_live',
+        adId: params.adId,
+        phone: params.phone || '',
+        email: params.email || '',
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: res.ok && Boolean(data?.ok),
+      deduplicated: Boolean(data?.deduplicated),
+      smsSent: Boolean(data?.smsSent),
+      emailSent: Boolean(data?.emailSent),
+      smsAvailable: Boolean(data?.smsAvailable),
+      error: data?.error,
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Notification request failed' };
+  }
+}
+
+export async function fetchNotificationDeliveryLogs(limit = 60): Promise<{
+  ok: boolean;
+  logs: any[];
+  error?: string;
+}> {
+  try {
+    const adminToken = getAdminAuthToken();
+    const res = await fetch(`/api/notify?limit=${encodeURIComponent(String(limit))}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: res.ok && Boolean(data?.ok),
+      logs: Array.isArray(data?.logs) ? data.logs : [],
+      error: data?.error,
+    };
+  } catch (err: any) {
+    return { ok: false, logs: [], error: err?.message || 'Failed to load logs' };
+  }
+}
+

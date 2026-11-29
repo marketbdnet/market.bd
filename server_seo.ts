@@ -17,6 +17,7 @@ export interface PageMetadata {
 
 const SITE_URL = 'https://marketbd.net';
 const DEFAULT_BANNER = `${SITE_URL}/marketbd-og-banner.jpg`;
+const DEFAULT_LOGO = `${SITE_URL}/marketbd_logo.png`;
 const SITE_NAME = 'MarketBD.Net';
 
 function formatLocation(loc: any, div?: any): string {
@@ -182,7 +183,7 @@ export function getPageMetadata(urlPath: string, products: any[]): PageMetadata 
         '@type': 'Organization',
         name: SITE_NAME,
         url: SITE_URL,
-        logo: DEFAULT_BANNER,
+        logo: DEFAULT_LOGO,
         telephone: '+8801723230230',
         email: 'official.marketbd@gmail.com',
         address: {
@@ -389,7 +390,7 @@ export function getPageMetadata(urlPath: string, products: any[]): PageMetadata 
       '@type': 'Organization',
       name: SITE_NAME,
       url: SITE_URL,
-      logo: DEFAULT_BANNER,
+      logo: DEFAULT_LOGO,
       telephone: '+8801723230230',
       email: 'official.marketbd@gmail.com',
       sameAs: [

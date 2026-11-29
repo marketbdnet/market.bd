@@ -98,6 +98,18 @@ export const SEOHelmet: React.FC<SEOHelmetProps> = ({
     if (seoData.jsonLd && seoData.jsonLd.length > 0) {
       scriptTag.textContent = JSON.stringify(seoData.jsonLd.length === 1 ? seoData.jsonLd[0] : seoData.jsonLd, null, 2);
     }
+
+    // 6. Keep official favicon links intact for tab/bookmark updates
+    const ensureLink = (selector: string, attrs: Record<string, string>) => {
+      let el = document.querySelector(selector) as HTMLLinkElement | null;
+      if (!el) {
+        el = document.createElement('link');
+        Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
+        document.head.appendChild(el);
+      }
+    };
+    ensureLink('link[rel="icon"][href^="/favicon.ico"]', { rel: 'icon', href: '/favicon.ico?v=11', sizes: 'any' });
+    ensureLink('link[rel="icon"][sizes="32x32"]', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=11' });
   }, [product, category, customTitle, customDescription, customImage, customUrl]);
 
   return null;

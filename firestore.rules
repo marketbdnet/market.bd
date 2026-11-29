@@ -150,5 +150,44 @@ service cloud.firestore {
         && request.resource.data.status == 'pending_verification';
       allow update, delete: if isValidId(paymentId) && isAdmin();
     }
+
+    function isValidHelpSupportTicket(data) {
+      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.userName is string && data.userName.size() <= 120
+        && data.question is string && data.question.size() > 0 && data.question.size() <= 2000
+        && data.tier in ['simple', 'complex', 'critical']
+        && data.status in ['auto_replied', 'pending_admin_approval', 'admin_approved', 'escalated_human', 'resolved']
+        && (!('aiDraftReply' in data) || (data.aiDraftReply is string && data.aiDraftReply.size() <= 4000))
+        && (!('finalReply' in data) || (data.finalReply is string && data.finalReply.size() <= 4000))
+        && (!('messages' in data) || (data.messages is list && data.messages.size() <= 100));
+    }
+
+    // Isolated Customer Help & Support Center Tickets (never mixed into customer Inbox)
+    match /help_support_tickets/{ticketId} {
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow get: if isValidId(ticketId) && isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(ticketId) && isSignedIn()
+        && isValidHelpSupportTicket(request.resource.data)
+        && (isAdmin() || request.resource.data.userId == request.auth.uid);
+      allow update: if isValidId(ticketId) && isSignedIn()
+        && isValidHelpSupportTicket(request.resource.data)
+        && (isAdmin() || (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt'])
+        ));
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    // SMS & Email Notification Delivery Logs (Admin only)
+    match /notification_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Ad Live Notification Deduplication Locks (Admin only)
+    match /ad_live_notifications/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && isAdmin();
+    }
   }
 }

@@ -359,7 +359,68 @@ export interface AdminActivityLog {
   metadata?: Record<string, any>;
 }
 
-export * from './payment';
-export * from './adminAuth';
+export interface FestivalGreetingConfig {
+  enabled: boolean;
+  presetId: 'eid_ul_fitr' | 'eid_ul_adha' | 'durga_puja' | 'christmas' | 'pohela_boishakh' | 'victory_day' | 'independence_day' | 'custom';
+  titleBn: string;
+  titleEn: string;
+  messageBn: string;
+  messageEn: string;
+  navbarGreetingEnabled: boolean;
+  navbarGreetingText: string;
+  bannerEnabled: boolean;
+  bannerImageUrl?: string;
+  accentColor?: string;
+  startAt?: string;
+  endAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export type SupportTier = 'simple' | 'complex' | 'critical';
+export type SupportTicketStatus = 'auto_replied' | 'pending_admin_approval' | 'admin_approved' | 'escalated_human' | 'resolved';
+
+export interface HelpSupportMessage {
+  id: string;
+  senderRole: 'customer' | 'ai' | 'admin' | 'human_desk' | 'system';
+  senderName: string;
+  text: string;
+  timestamp: string;
+  isDraft?: boolean;
+}
+
+export interface HelpSupportTicket {
+  id: string;
+  userId?: string;
+  userName: string;
+  userPhone?: string;
+  userEmail?: string;
+  question: string;
+  tier: SupportTier;
+  status: SupportTicketStatus;
+  aiDraftReply?: string;
+  finalReply?: string;
+  assignedAgent?: string;
+  messages: HelpSupportMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationDeliveryLog {
+  id: string;
+  adId?: string;
+  purpose: 'ad_live' | 'otp' | 'support';
+  channel: 'sms' | 'email';
+  recipient: string;
+  status: 'sent' | 'failed' | 'skipped';
+  provider?: string;
+  balanceChecked?: boolean;
+  smsBalance?: number | null;
+  error?: string;
+  createdAt: string;
+}
+
+export * from './payment.js';
+export * from './adminAuth.js';
 
 

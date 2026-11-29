@@ -15,7 +15,8 @@ import {
   EyeOff,
   KeyRound,
   Building2,
-  AlertTriangle
+  AlertTriangle,
+  Mail
 } from 'lucide-react';
 import { auth, db, doc, getDoc, safeFirestoreSetDoc, GoogleAuthProvider, signInWithPopup } from '../../lib/firebase';
 import { requestWebPushPermission, sendLocalBrowserPushNotification } from '../../services/pushNotificationService';
@@ -23,6 +24,7 @@ import { checkAndExpireAds } from '../../utils/adExpiryEngine';
 import {
   SMS_PROVIDER_OPTIONS,
   SmsProviderId,
+  fetchNotificationDeliveryLogs,
   fetchUnifiedSmsBalance,
   fetchUnifiedSmsConfig,
   saveUnifiedSmsConfig,
@@ -40,6 +42,20 @@ const DEFAULT_OTP_TEMPLATE = 'Your MarketBD.Net OTP is {otp}. Do not reply.';
 export const GatewaysAdminPanel: React.FC = () => {
   const { language, products } = useMarket();
   const bn = language === 'bn';
+
+  const [deliveryLogs, setDeliveryLogs] = useState<any[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+
+  const loadDeliveryLogs = async () => {
+    setLogsLoading(true);
+    const res = await fetchNotificationDeliveryLogs(40);
+    if (res.ok) setDeliveryLogs(res.logs || []);
+    setLogsLoading(false);
+  };
+
+  useEffect(() => {
+    loadDeliveryLogs();
+  }, []);
 
   // 1. Unified SMS Provider & OTP Gateway State
   const [providerId, setProviderId] = useState<SmsProviderId>(
@@ -1576,6 +1592,93 @@ export const GatewaysAdminPanel: React.FC = () => {
           )}
         </div>
 
+      </div>
+
+      {/* 5. SMS & Email Delivery Status Logs (Ad Live + OTP Fallback) */}
+      <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2.5 bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 rounded-2xl border border-sky-200 dark:border-sky-800">
+              <Mail className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                {bn ? '৫. SMS ও Email ডেলিভারি স্ট্যাটাস লগ (Ad Live & OTP Fallback)' : '5. SMS & Email Delivery Status Logs'}
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {bn
+                  ? 'বিজ্ঞাপন লাইভ হওয়া এবং OTP পাঠানোর সময় SMS ব্যালেন্স যাচাই ও Email ডেলিভারির রিয়েল-টাইম লগ'
+                  : 'Persisted delivery status logs for Ad Live notifications and OTP SMS/Email fallback'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={loadDeliveryLogs}
+            disabled={logsLoading}
+            className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${logsLoading ? 'animate-spin' : ''}`} />
+            <span>{bn ? 'রিফ্রেশ লগ' : 'Refresh Logs'}</span>
+          </button>
+        </div>
+
+        {deliveryLogs.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">
+            {bn ? 'এখনও কোনো SMS/Email ডেলিভারি লগ রেকর্ড হয়নি।' : 'No SMS/Email delivery logs recorded yet.'}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                  <th className="py-2 pr-3 font-black">{bn ? 'চ্যানেল' : 'Channel'}</th>
+                  <th className="py-2 pr-3 font-black">{bn ? 'ধরন' : 'Purpose'}</th>
+                  <th className="py-2 pr-3 font-black">{bn ? 'প্রাপক' : 'Recipient'}</th>
+                  <th className="py-2 pr-3 font-black">{bn ? 'স্ট্যাটাস' : 'Status'}</th>
+                  <th className="py-2 pr-3 font-black">{bn ? 'বিস্তারিত / ব্যালেন্স' : 'Details / Balance'}</th>
+                  <th className="py-2 font-black">{bn ? 'সময়' : 'Time'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {deliveryLogs.map((log: any) => (
+                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="py-2 pr-3 font-black uppercase">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+                        log.channel === 'email'
+                          ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
+                          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                      }`}>
+                        {log.channel}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-3 font-bold text-slate-700 dark:text-slate-300">{log.purpose}</td>
+                    <td className="py-2 pr-3 font-mono text-[11px]">{log.recipient}</td>
+                    <td className="py-2 pr-3">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                        log.status === 'sent'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          : log.status === 'skipped'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+                      }`}>
+                        {log.status}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-3 text-[11px] text-slate-600 dark:text-slate-300">
+                      {log.error || (log.provider ? `${log.provider}` : 'Delivered')}
+                      {log.smsBalance !== null && log.smsBalance !== undefined ? ` (Bal: ${log.smsBalance})` : ''}
+                    </td>
+                    <td className="py-2 text-[10px] text-slate-400 font-mono whitespace-nowrap">
+                      {log.createdAt ? new Date(log.createdAt).toLocaleString() : ''}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { Product } from '../types';
+import { Product } from '../types/index.js';
 
 /**
  * Checks if a product/advertisement is canonical and publicly active.

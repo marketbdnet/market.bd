@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { verifyAdminRequest } from '../admin-auth';
+import { verifyAdminRequest } from '../admin-auth.js';
+import { safeParseJsonBody } from '../lib/http.js';
 import {
   applySafeCors,
   extractCaller,
@@ -8,7 +9,7 @@ import {
   markProductDeletedInCache,
   sanitizeProductForPublic,
   upsertProductInCache,
-} from '../products';
+} from '../products.js';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   applySafeCors(req, res, 'GET, PUT, DELETE, OPTIONS');
@@ -46,7 +47,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       if (found && !isAdmin && !isProductOwner(found, caller)) {
         return res.status(403).json({ success: false, message: 'Forbidden: you do not own this ad.' });
       }
-      const updateData = { ...(req.body || {}) };
+      const updateData = { ...safeParseJsonBody(req) };
       if (!isAdmin && found) {
         const wasApproved = found.status === 'active' || found.status === 'approved' || found.isApproved === true;
         if (!wasApproved && (updateData.status === 'active' || updateData.status === 'approved' || updateData.isApproved === true)) {
