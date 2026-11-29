@@ -9,9 +9,9 @@ import {
   isSyntheticPlaceholderEmail,
   normalizeEmailAddress,
   safeParseJsonBody,
-} from './lib/http.js';
-import { isEmailConfigured, sendTransactionalEmail } from './lib/mailer.js';
-import { recordDeliveryLog } from './lib/notifyEngine.js';
+} from './_lib/http.js';
+import { isEmailConfigured, sendTransactionalEmail } from './_lib/mailer.js';
+import { recordDeliveryLog } from './_lib/notifyEngine.js';
 
 /**
  * MarketBD.Net Unified SMS & OTP Endpoint (runs on the server, never exposes raw API keys to browser).

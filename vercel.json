@@ -132,6 +132,10 @@
       "destination": "/api/download/ios"
     },
     {
+      "source": "/api/apk-status",
+      "destination": "/api/download/apk?mode=status"
+    },
+    {
       "source": "/((?!assets/|api/|MarketBD\\.apk|MarketBD\\.mobileconfig|favicon\\.ico|favicon\\.png|favicon\\.jpg|favicon-.*\\.png|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
       "destination": "/index.html"
     }

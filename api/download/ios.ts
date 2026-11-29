@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
-import { fetchWithTimeout } from '../lib/http.js';
+import { fetchWithTimeout } from '../_lib/http.js';
 
 const FIRESTORE_APP_RELEASE_URL =
   'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents/settings/app_release';

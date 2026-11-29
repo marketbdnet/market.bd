@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
-import { fetchWithTimeout } from '../lib/http.js';
+import { fetchWithTimeout } from '../_lib/http.js';
 
 const FIRESTORE_APP_RELEASE_URL =
   'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents/settings/app_release';
@@ -148,6 +148,9 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
   }
 
+  const queryMode = String(Array.isArray(req?.query?.mode) ? req.query.mode[0] : (req?.query?.mode || '')).toLowerCase();
+  const isStatusMode = queryMode === 'status' || String(req?.url || '').split('?')[0].endsWith('/apk-status');
+
   // 1. Check local filesystem APK (public/, downloads/, or /tmp/ fallback)
   const localCandidates = [
     path.join(process.cwd(), 'public', 'MarketBD.apk'),
@@ -162,6 +165,66 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       return false;
     }
   });
+
+  if (isStatusMode) {
+    res.setHeader('Cache-Control', 'no-store');
+    if (localApkPath) {
+      const stat = fs.statSync(localApkPath);
+      return res.status(200).json({
+        ok: true,
+        available: true,
+        source: 'local',
+        downloadUrl: '/MarketBD.apk',
+        fileName: 'MarketBD.apk',
+        sizeBytes: stat.size
+      });
+    }
+
+    const externalUrl = await getConfiguredExternalApkUrl();
+    if (externalUrl) {
+      return res.status(200).json({
+        ok: true,
+        available: true,
+        source: 'external',
+        downloadUrl: '/api/download/apk',
+        externalUrl,
+        fileName: 'MarketBD.apk',
+        sizeBytes: null
+      });
+    }
+
+    const host = req?.headers?.['x-forwarded-host'] || req?.headers?.host;
+    if (host) {
+      const proto = String(req?.headers?.['x-forwarded-proto'] || 'https').split(',')[0].trim();
+      try {
+        const headResp = await fetchWithTimeout(`${proto}://${host}/MarketBD.apk`, { method: 'HEAD', redirect: 'manual' }, 3000);
+        const ct = (headResp.headers.get('content-type') || '').toLowerCase();
+        if (headResp.ok && !ct.includes('text/html') && !ct.includes('application/json')) {
+          const lenHeader = headResp.headers.get('content-length');
+          const sizeBytes = lenHeader ? Number(lenHeader) : null;
+          return res.status(200).json({
+            ok: true,
+            available: true,
+            source: 'static',
+            downloadUrl: '/MarketBD.apk',
+            fileName: 'MarketBD.apk',
+            sizeBytes: Number.isFinite(sizeBytes) && (sizeBytes ?? 0) > 0 ? sizeBytes : null
+          });
+        }
+      } catch {
+        // Ignore network probe error
+      }
+    }
+
+    return res.status(200).json({
+      ok: true,
+      available: false,
+      source: 'none',
+      downloadUrl: null,
+      fileName: 'MarketBD.apk',
+      sizeBytes: null
+    });
+  }
 
   if (localApkPath) {
     const stat = fs.statSync(localApkPath);

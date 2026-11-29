@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyAdminRequest } from './admin-auth.js';
-import { isSyntheticPlaceholderEmail, normalizeEmailAddress, safeParseJsonBody } from './lib/http.js';
-import { sendTransactionalEmail } from './lib/mailer.js';
+import { isSyntheticPlaceholderEmail, normalizeEmailAddress, safeParseJsonBody } from './_lib/http.js';
+import { sendTransactionalEmail } from './_lib/mailer.js';
 import {
   AD_LIVE_EMAIL_BODY,
   AD_LIVE_EMAIL_SUBJECT,
@@ -10,7 +10,7 @@ import {
   markAdLiveSent,
   recordDeliveryLog,
   wasAdLiveAlreadySent,
-} from './lib/notifyEngine.js';
+} from './_lib/notifyEngine.js';
 import {
   checkSmsAvailabilityAndBalance,
   dispatchSmsByProvider,

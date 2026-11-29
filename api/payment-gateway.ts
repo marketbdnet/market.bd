@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { verifyAdminRequest } from './admin-auth.js';
-import { safeParseJsonBody } from './lib/http.js';
+import { safeParseJsonBody } from './_lib/http.js';
 
 const SECRETS_FILE = path.join(process.cwd(), '.gateway_secrets.json');
 

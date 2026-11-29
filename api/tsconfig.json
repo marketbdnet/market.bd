@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "noEmit": false,
+    "allowJs": true
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/data/mockProducts.ts",
+    "../src/data/canonicalCatalog400.ts",
+    "../src/data/liveSyncedAds.ts",
+    "../src/utils/categoryMapping.ts",
+    "../src/utils/productSyncCatalog.ts",
+    "../src/utils/productStatus.ts",
+    "../src/utils/knownJunkProductIds.ts",
+    "../src/types/index.ts",
+    "../src/types/payment.ts",
+    "../src/types/adminAuth.ts"
+  ]
+}

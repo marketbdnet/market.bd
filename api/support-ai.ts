@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { GoogleGenAI, Type } from '@google/genai';
-import { safeParseJsonBody } from './lib/http.js';
+import { safeParseJsonBody } from './_lib/http.js';
 import {
   HelpSupportMessage,
   HelpSupportTicket,
@@ -8,7 +7,7 @@ import {
   SupportTicketStatus,
   getSupportTicketById,
   saveSupportTicket,
-} from './lib/supportStore.js';
+} from './_lib/supportStore.js';
 
 /**
  * MarketBD.Net Customer Help & Support Center AI Endpoint.
@@ -62,6 +61,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
 
     if (apiKey) {
       try {
+        const { GoogleGenAI, Type } = await import('@google/genai');
         const ai = new GoogleGenAI({
           apiKey,
           httpOptions: {

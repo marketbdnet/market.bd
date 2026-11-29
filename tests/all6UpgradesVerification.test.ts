@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { safeParseJsonBody } from '../api/lib/http';
+import { safeParseJsonBody } from '../api/_lib/http';
 import {
   AD_LIVE_SMS_TEXT,
   AD_LIVE_EMAIL_SUBJECT,
   AD_LIVE_EMAIL_BODY,
   getDeliveryLogs,
   resetNotifyDedupForTest,
-} from '../api/lib/notifyEngine';
+} from '../api/_lib/notifyEngine';
 import { triggerAdLiveNotification } from '../api/notify';
 import smsHandler from '../api/sms';
 import { classifySupportRuleFallback } from '../api/support-ai';

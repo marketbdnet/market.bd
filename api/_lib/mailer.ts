@@ -1,4 +1,3 @@
-import nodemailer from 'nodemailer';
 import { fetchWithTimeout, getEnvTrimmed, isSyntheticPlaceholderEmail, normalizeEmailAddress } from './http.js';
 
 export interface SendEmailParams {
@@ -186,7 +185,9 @@ export async function sendTransactionalEmail(params: SendEmailParams): Promise<S
       return { ok: true, provider: 'webhook' };
     }
 
-    // SMTP via nodemailer
+    // SMTP via nodemailer (lazy-loaded only when SMTP is configured and invoked)
+    const nodemailerMod: any = await import('nodemailer');
+    const nodemailer = nodemailerMod.default || nodemailerMod;
     const host = getEnvTrimmed('SMTP_HOST');
     const port = Number(getEnvTrimmed('SMTP_PORT') || '587');
     const user = getEnvTrimmed('SMTP_USER');

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
-import { safeParseJsonBody } from './lib/http.js';
+import { safeParseJsonBody } from './_lib/http.js';
 
 /**
  * Admin password check (server-side). The password is NOT in the website code;

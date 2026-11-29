@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyAdminRequest } from '../admin-auth.js';
-import { safeParseJsonBody } from '../lib/http.js';
+import { safeParseJsonBody } from '../_lib/http.js';
 import {
   applySafeCors,
   extractCaller,
@@ -19,7 +19,12 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   }
 
   try {
-    const id = String(req.query?.id || '').trim();
+    const rawQueryId = Array.isArray(req.query?.id) ? req.query.id[0] : req.query?.id;
+    const urlFallbackId = String(req.url || '')
+      .split('?')[0]
+      .replace(/^\/+api\/products\/?/, '')
+      .replace(/\/+$/, '');
+    const id = String(rawQueryId || urlFallbackId || '').trim();
     if (!id) {
       return res.status(400).json({ success: false, message: 'Product ID is required' });
     }

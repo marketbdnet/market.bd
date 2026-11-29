@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyAdminRequest } from './admin-auth.js';
-import { safeParseJsonBody } from './lib/http.js';
+import { safeParseJsonBody } from './_lib/http.js';
 import {
   HelpSupportMessage,
   HelpSupportTicket,
   getSupportTicketById,
   listSupportTickets,
   saveSupportTicket,
-} from './lib/supportStore.js';
+} from './_lib/supportStore.js';
 
 /**
  * Isolated Help & Support Center Ticket Management API.

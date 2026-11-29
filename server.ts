@@ -22,7 +22,7 @@ import apkDownloadHandler, { normalizeExternalApkUrl, getConfiguredExternalApkUr
 import notifyHandler, { triggerAdLiveNotification } from './api/notify';
 import supportAiHandler from './api/support-ai';
 import supportTicketsHandler from './api/support-tickets';
-import { safeParseJsonBody } from './api/lib/http';
+import { safeParseJsonBody } from './api/_lib/http';
 
 try {
   setLogLevel('error');

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyAdminRequest } from './admin-auth.js';
-import { fetchWithTimeout, safeParseJsonBody } from './lib/http.js';
+import { fetchWithTimeout, safeParseJsonBody } from './_lib/http.js';
 import { INITIAL_PRODUCTS } from '../src/data/mockProducts.js';
 import { LIVE_SYNCED_ADS } from '../src/data/liveSyncedAds.js';
 import { mergeAndDeduplicateProducts, filterPublicActiveProducts } from '../src/utils/productSyncCatalog.js';
