@@ -37,7 +37,13 @@ import {
   Smartphone,
   ShieldCheck,
   Power,
-  Trash2
+  Trash2,
+  Bell,
+  Menu,
+  ChevronRight,
+  ChevronDown,
+  Shield,
+  CreditCard
 } from 'lucide-react';
 
 import { Product } from '../types';
@@ -65,6 +71,16 @@ import { SiteMaintenanceAdminPanel } from '../components/Admin/SiteMaintenanceAd
 import { AllAdsAdminPanel } from '../components/Admin/AllAdsAdminPanel';
 import { ActivityLoggingAdminPanel } from '../components/Admin/ActivityLoggingAdminPanel';
 import { AdminOptionsListView, AdminTabType } from '../components/Admin/AdminOptionsListView';
+import { AdminSidebar } from '../components/Admin/AdminSidebar';
+import { AdminOverviewHome } from '../components/Admin/AdminOverviewHome';
+import {
+  ADMIN_LOGICAL_GROUPS,
+  ALL_ADMIN_NAV_ITEMS,
+  AdminNavItem,
+  findAdminNavItemByTab
+} from '../components/Admin/adminNavigationConfig';
+import { useAdminEnterpriseTelemetry } from '../hooks/useAdminEnterpriseTelemetry';
+import { canAccessTab } from '../services/adminRbacService';
 import { OFFICIAL_SLOGAN } from '../constants/branding';
 import { PaymentRecord } from '../types/payment';
 import { fetchAllPayments } from '../services/paymentService';
@@ -88,6 +104,7 @@ export const AdminPage: React.FC = () => {
     isWatermarkEnabled,
     setIsWatermarkEnabled,
     onlineUsersCount,
+    onlineSessionTelemetry,
     dailyAnalytics,
     goBack,
     currentUser,
@@ -105,6 +122,7 @@ export const AdminPage: React.FC = () => {
   } = useMarket();
 
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+  const effectiveAdminRole = userRole === 'admin' ? 'Super Admin' : (currentUser?.role || 'Super Admin');
 
   // Admin Portal Login Form State
   const [adminIdInput, setAdminIdInput] = useState('');
@@ -280,9 +298,21 @@ export const AdminPage: React.FC = () => {
     }
   };
 
-  const [adminTab, setAdminTab] = useState<AdminTabType>('live');
+  const [adminTab, setAdminTab] = useState<AdminTabType>('overview');
+  const [activeNavKey, setActiveNavKey] = useState<string>('overview');
+  const [allAdsPreset, setAllAdsPreset] = useState<'all' | 'sold'>('all');
+  const [categoryLevelPreset, setCategoryLevelPreset] = useState<'all' | 'main' | 'sub' | 'second_level'>('all');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState<string>('');
+  const [globalSearchFocused, setGlobalSearchFocused] = useState<boolean>(false);
+  const [globalSearchUnlocked, setGlobalSearchUnlocked] = useState<boolean>(false);
+  const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
+
   const [logoInput, setLogoInput] = useState<string>(customLogoUrl);
   const [logoSuccessMsg, setLogoSuccessMsg] = useState<boolean>(false);
+  const [logoErrorMsg, setLogoErrorMsg] = useState<string>('');
   const logoFileInputRef = useRef<HTMLInputElement>(null);
 
   // Activity filter & search state (prevents page reload)
@@ -295,10 +325,16 @@ export const AdminPage: React.FC = () => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert(language === 'bn' ? 'অনুগ্রহ করে শুধুমাত্র ছবি ফাইল (PNG, JPG, WebP) নির্বাচন করুন।' : 'Please select an image file (PNG, JPG, WebP).');
+      setLogoErrorMsg(
+        language === 'bn'
+          ? 'অনুগ্রহ করে শুধুমাত্র ছবি ফাইল (PNG, JPG, WebP) নির্বাচন করুন।'
+          : 'Please select a valid image file (PNG, JPG, WebP).'
+      );
+      setTimeout(() => setLogoErrorMsg(''), 4000);
       return;
     }
 
+    setLogoErrorMsg('');
     const reader = new FileReader();
     reader.onload = () => {
       const base64Data = reader.result as string;
@@ -318,6 +354,8 @@ export const AdminPage: React.FC = () => {
   const [reportFeedback, setReportFeedback] = useState<string>('');
   const [verifiedPayments, setVerifiedPayments] = useState<PaymentRecord[]>([]);
 
+  const telemetry = useAdminEnterpriseTelemetry(isAdmin);
+
   React.useEffect(() => {
     if (!isAdmin) return;
     let active = true;
@@ -331,9 +369,31 @@ export const AdminPage: React.FC = () => {
     };
   }, [isAdmin, products.length]);
 
+  const navigateAdmin = React.useCallback(
+    (tab: AdminTabType, navItem?: AdminNavItem) => {
+      if (!canAccessTab(effectiveAdminRole, tab)) return;
+      const resolvedItem = navItem || findAdminNavItemByTab(tab);
+      setAdminTab(tab);
+      setActiveNavKey(resolvedItem.key);
+      if (tab === 'all-ads') {
+        setAllAdsPreset(resolvedItem.allAdsPreset || 'all');
+      }
+      if (tab === 'categories') {
+        setCategoryLevelPreset(resolvedItem.categoryLevelPreset || 'all');
+      }
+      setMobileSidebarOpen(false);
+      setGlobalSearchFocused(false);
+      setNotificationsOpen(false);
+      setProfileMenuOpen(false);
+    },
+    [effectiveAdminRole]
+  );
+
   const activeAdsCount = products.filter(p => isProductPublicActive(p)).length;
   const pendingAds = products.filter(p => isProductPending(p));
   const rejectedAds = products.filter(p => isProductRejected(p));
+  const pendingPaymentsCount = verifiedPayments.filter(p => p.status === 'pending_verification').length;
+  const totalNotificationsCount = pendingAds.length + chatReports.length + pendingPaymentsCount;
   const totalPromotionRevenue = calculateRealVerifiedRevenue(products, verifiedPayments);
 
   if (!isAdmin) {
@@ -532,488 +592,538 @@ export const AdminPage: React.FC = () => {
     );
   }
 
+  const currentNavItem =
+    ALL_ADMIN_NAV_ITEMS.find(i => i.key === activeNavKey) ||
+    findAdminNavItemByTab(adminTab, allAdsPreset, categoryLevelPreset);
+  const currentGroup = ADMIN_LOGICAL_GROUPS.find(g => g.id === currentNavItem.groupId) || ADMIN_LOGICAL_GROUPS[0];
+
+  const globalSearchResults = React.useMemo(() => {
+    const q = globalSearchQuery.trim().toLowerCase();
+    if (!q) return { modules: [] as AdminNavItem[], ads: [] as Product[], users: [] as typeof registeredUsers };
+
+    const modules = ALL_ADMIN_NAV_ITEMS.filter(
+      item =>
+        canAccessTab(effectiveAdminRole, item.tab) &&
+        (item.labelBn.toLowerCase().includes(q) ||
+          item.labelEn.toLowerCase().includes(q) ||
+          item.descBn.toLowerCase().includes(q) ||
+          item.descEn.toLowerCase().includes(q) ||
+          item.keywords.some(k => k.toLowerCase().includes(q)))
+    ).slice(0, 6);
+
+    const ads = products
+      .filter(
+        p =>
+          p.title?.toLowerCase().includes(q) ||
+          p.id?.toLowerCase().includes(q) ||
+          p.seller?.name?.toLowerCase().includes(q) ||
+          p.seller?.phone?.includes(q)
+      )
+      .slice(0, 4);
+
+    const users = registeredUsers
+      .filter(
+        u =>
+          u.name?.toLowerCase().includes(q) ||
+          u.phone?.includes(q) ||
+          u.email?.toLowerCase().includes(q)
+      )
+      .slice(0, 4);
+
+    return { modules, ads, users };
+  }, [globalSearchQuery, effectiveAdminRole, products, registeredUsers]);
+
+  const bn = language === 'bn';
+
   return (
-    <div className="py-6 space-y-6">
-      {/* Admin Header */}
-      <div className="bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white p-6 rounded-3xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="bg-white text-red-700 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase shadow-xs">
-              Admin Portal
-            </span>
-            <h2 className="text-xl font-bold">
-              <span className="text-white font-black"><span className="text-red-300">M</span>arketBD.<span className="text-red-300">Net</span></span> Enterprise Management
-            </h2>
-          </div>
-          <p className="text-xs text-red-100 mt-1">
-            মডারেশন, অ্যাড এপ্রুভাল, সেলার ভেরিফিকেশন, ইউজার কর্মকাণ্ড ও অ্যাড রেভিনিউ কন্ট্রোল প্যানেল
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs flex-wrap">
-          <button
-            onClick={() => setAdminTab('all-ads')}
-            className="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-xl text-center border border-white/30 backdrop-blur-xs cursor-pointer transition shadow-xs"
-            title={language === 'bn' ? 'সকল বিজ্ঞাপন তালিকা ও ডিলিট করুন' : 'All Ads & Delete Control'}
-          >
-            <span className="block text-red-100 text-[10px] font-bold">📦 Total Ads / মুছুন</span>
-            <strong className="text-lg text-white font-black">{products.length}</strong>
-          </button>
-          <button
-            onClick={() => setAdminTab('pending')}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-900 px-3 py-2 rounded-xl text-center border-2 border-amber-300 cursor-pointer transition shadow-xs"
-          >
-            <span className="block text-slate-900 text-[10px] font-black">⏳ Pending Ads</span>
-            <strong className="text-lg text-slate-950 font-black">{pendingAds.length}</strong>
-          </button>
-          <button
-            onClick={() => setAdminTab('users')}
-            className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3.5 py-2 rounded-xl text-center border-2 border-emerald-300 cursor-pointer transition shadow-xs font-black"
-            title="সকল নিবন্ধিত কাস্টমার তালিকা"
-          >
-            <span className="block text-slate-950 text-[10px] font-black">👥 কাস্টমার লিস্ট</span>
-            <strong className="text-lg text-slate-950 font-black">{registeredUsers.length} জন</strong>
-          </button>
-          <button
-            onClick={() => setAdminTab('maintenance')}
-            className={`px-3.5 py-2 rounded-xl text-center border-2 cursor-pointer transition shadow-xs font-black flex items-center gap-1.5 ${
-              siteMaintenance.isMasterLockdown
-                ? 'bg-red-600 hover:bg-red-700 text-white border-red-300 animate-pulse'
-                : siteMaintenance.isMaintenance
-                ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 border-amber-300'
-                : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 border-emerald-200'
-            }`}
-            title={language === 'bn' ? 'সাধারণ সুইচ ও মাস্টার সুইচ কন্ট্রোল' : 'Dual Switches Control'}
-          >
-            <Power className="w-4 h-4 shrink-0" />
-            <div className="text-left">
-              <span className="block text-[9px] uppercase tracking-wider opacity-90">Site Switch</span>
-              <span className="text-xs font-black">
-                {siteMaintenance.isMasterLockdown
-                  ? '🔴 MASTER LOCK'
-                  : siteMaintenance.isMaintenance
-                  ? '🟡 MAINT (ADMIN ON)'
-                  : '🟢 LIVE'}
-              </span>
-            </div>
-          </button>
-          <div className="bg-white/20 px-3 py-2 rounded-xl text-center border border-white/30 backdrop-blur-xs">
-            <span className="block text-red-100 text-[10px]">Boost Revenue</span>
-            <strong className="text-lg text-white font-black">৳{totalPromotionRevenue.toLocaleString('bn-BD')}</strong>
-          </div>
-          <button
-            onClick={() => {
-              logout();
-              setActiveTab('home');
-            }}
-            className="bg-slate-900 hover:bg-black text-white font-extrabold px-3 py-2.5 rounded-xl border border-slate-800 cursor-pointer transition flex items-center gap-1.5 shadow-sm"
-            title="Log Out from Admin Portal"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>{language === 'bn' ? 'লগআউট' : 'Exit Admin'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Website Maintenance Active Warning Banner */}
-      {(siteMaintenance.isMaintenance || siteMaintenance.isMasterLockdown) && (
-        <div
-          className={`p-4 text-white rounded-2xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3 border-2 ${
-            siteMaintenance.isMasterLockdown
-              ? 'bg-gradient-to-r from-red-700 via-black to-red-700 border-red-400 animate-pulse'
-              : 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-600 border-amber-300'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white text-slate-950 rounded-xl font-black shrink-0 text-base">
-              {siteMaintenance.isMasterLockdown ? '🚨' : '🛠️'}
-            </div>
-            <div className="text-xs">
-              <strong className="block text-sm font-black">
-                {siteMaintenance.isMasterLockdown
-                  ? (language === 'bn' ? '🚨 জরুরি সতর্কতা: ২য় সুইচ (মাস্টার লকডাউন) সক্রিয় রয়েছে!' : 'EMERGENCY: Master Lockdown is Active!')
-                  : (language === 'bn' ? '⚠️ সতর্কতা: ১ম সুইচ (সাধারণ মেইনটেন্যান্স) সক্রিয় রয়েছে!' : 'NOTICE: Standard Maintenance Mode is Active!')}
-              </strong>
-              <span className="text-white/90">
-                {siteMaintenance.isMasterLockdown
-                  ? (language === 'bn'
-                      ? 'এডমিন এবং সাধারণ ভিজিটর সহ কারও জন্যই ওয়েবসাইট উন্মুক্ত নয়। মাস্টার আনলক পিন দিয়ে এটি চালু করতে পারবেন।'
-                      : 'The site is completely closed for everyone including admins. Restore using Master PIN.')
-                  : (language === 'bn'
-                      ? 'সাধারণ গ্রাহকদের জন্য সাইট অফ (আন্ডার মেইনটেন্যান্স), কিন্তু এডমিন হিসেবে পরিবর্তন বা আপডেট করার জন্য পুরো ওয়েবসাইট আপনার জন্য উন্মুক্ত রয়েছে।'
-                      : 'Site is offline for visitors. Admin has full access to browse, edit, and update the entire site.')}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                toggleSiteMaintenance(false);
-              }}
-              className="px-4 py-2 bg-white text-slate-950 hover:bg-slate-100 font-black text-xs rounded-xl shadow-md transition cursor-pointer"
-            >
-              {language === 'bn' ? '🚀 সাইট লাইভ করুন' : '🚀 Go Live Now'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdminTab('maintenance')}
-              className="px-3 py-2 bg-black/40 hover:bg-black/60 text-white font-bold text-xs rounded-xl transition cursor-pointer border border-white/40"
-            >
-              {language === 'bn' ? 'সুইচ কন্ট্রোল ➔' : 'Switch Control ➔'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Prominent Pending Ads Alert Banner */}
-      {pendingAds.length > 0 && (
-        <div className="p-4 bg-amber-500/10 border-2 border-amber-500/50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-900 dark:text-slate-100 shadow-md animate-pulse">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-amber-500 text-slate-950 rounded-2xl shrink-0 font-black">
-              <Clock className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-extrabold text-sm text-amber-700 dark:text-amber-300 flex items-center gap-2">
-                <span>{language === 'bn' ? `⚠️ বর্তমানে ${pendingAds.length} টি নতুন বিজ্ঞাপন পেন্ডিং (অপেক্ষমাণ) অবস্থায় আছে!` : `⚠️ ${pendingAds.length} Pending Ads waiting for review!`}</span>
-              </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                {language === 'bn' ? 'ইউজারদের পোস্টকৃত নতুন বিজ্ঞাপনগুলো এপ্রুভ বা রিজেক্ট করতে "পেন্ডিং এডস" অপশনে প্রবেশ করুন।' : 'Review and approve/reject newly submitted user ads.'}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setAdminTab('pending')}
-            className="bg-amber-600 hover:bg-amber-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs transition cursor-pointer shrink-0 shadow-md flex items-center gap-1.5"
-          >
-            <span>{language === 'bn' ? 'পেনন্ডিং এডস লিস্ট দেখুন ➔' : 'View Pending Ads Queue ➔'}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Admin Options List View */}
-      <AdminOptionsListView
-        adminTab={adminTab}
-        setAdminTab={setAdminTab}
+    <div className="my-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-sm overflow-hidden flex min-h-[calc(100vh-145px)]">
+      {/* Navy Collapsible Enterprise Sidebar */}
+      <AdminSidebar
         language={language}
+        customLogoUrl={customLogoUrl}
+        activeTab={adminTab}
+        activeNavKey={activeNavKey}
+        onSelectNavItem={item => navigateAdmin(item.tab, item)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
+        mobileOpen={mobileSidebarOpen}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
+        adminRole={effectiveAdminRole}
+        siteMaintenance={siteMaintenance}
+        onLogout={() => {
+          logout();
+          setActiveTab('home');
+        }}
         counts={{
           pendingAds: pendingAds.length,
           rejectedAds: rejectedAds.length,
           activeAds: activeAdsCount,
-          activities: activityLogs.length,
+          totalAds: products.length,
           reports: chatReports.length,
-          registeredUsers: registeredUsers.length
+          pendingPayments: pendingPaymentsCount,
+          registeredUsers: registeredUsers.length,
         }}
       />
 
-      {/* Summary Overview Tab */}
-      {adminTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-            {/* Card 1: Active Ads */}
-            <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 font-bold uppercase">{language === 'bn' ? 'সক্রিয় বিজ্ঞাপন' : 'Active Ads'}</span>
-                <div className="p-2 bg-emerald-100 text-emerald-700 rounded-2xl">
-                  <Package className="w-5 h-5" />
-                </div>
-              </div>
-              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-2">{activeAdsCount}</h3>
-              <p className="text-[10px] text-emerald-600 font-bold mt-1">
-                {language === 'bn' ? `মোট ${products.length}টি বিজ্ঞাপন` : `Out of ${products.length} total`}
-              </p>
-            </div>
-
-            {/* Card 2: PENDING ADS */}
-            <div
-              onClick={(e) => { e.preventDefault(); setAdminTab('pending'); }}
-              className="p-5 bg-amber-50 dark:bg-amber-950/40 rounded-3xl border-2 border-amber-500 shadow-sm cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-950/70 transition group"
+      {/* Right Main Enterprise Workspace */}
+      <div className="flex-1 flex flex-col min-w-0 bg-slate-50/70 dark:bg-slate-950">
+        {/* Clean White Enterprise Top Header */}
+        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
+          {/* Left: Hamburger + Official Logo (compact) + Breadcrumb */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer shrink-0"
+              aria-label="Open admin sidebar"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-amber-700 dark:text-amber-300 font-black uppercase flex items-center gap-1">
-                  <Clock className="w-4 h-4 text-amber-500" />
-                  <span>{language === 'bn' ? 'পেন্ডিং এডস' : 'Pending Ads'}</span>
-                </span>
-                <div className="p-2 bg-amber-500 text-slate-950 rounded-2xl font-bold group-hover:scale-110 transition">
-                  <Clock className="w-5 h-5" />
-                </div>
-              </div>
-              <h3 className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-2">{pendingAds.length}</h3>
-              <p className="text-[10px] text-amber-700 dark:text-amber-300 font-bold mt-1 underline">
-                {language === 'bn' ? 'এপ্রুভ বা রিজেক্ট করতে ক্লিক করুন ➔' : 'Click to review queue ➔'}
-              </p>
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <div className="lg:hidden flex items-center gap-2 shrink-0">
+              <img
+                src={customLogoUrl || marketBdLogoImg}
+                alt="MarketBD.Net Official Logo"
+                className="w-8 h-8 rounded-lg object-cover border border-red-500"
+                onError={e => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = marketBdLogoImg;
+                }}
+              />
             </div>
 
-            {/* Card 3: REGISTERED CUSTOMERS (Clickable) */}
-            <div
-              onClick={(e) => { e.preventDefault(); setAdminTab('users'); }}
-              className="p-5 bg-emerald-50/60 dark:bg-emerald-950/40 rounded-3xl border-2 border-emerald-500 shadow-sm cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-emerald-700 dark:text-emerald-300 font-black uppercase flex items-center gap-1">
-                  <Users className="w-4 h-4 text-emerald-600" />
-                  <span>{language === 'bn' ? 'নিবন্ধিত কাস্টমার' : 'Registered Users'}</span>
-                </span>
-                <div className="p-2 bg-emerald-600 text-white rounded-2xl font-bold group-hover:scale-110 transition shadow-xs">
-                  <Users className="w-5 h-5" />
-                </div>
+            <div className="min-w-0 hidden sm:block">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                <span>Admin</span>
+                <ChevronRight className="w-3 h-3" />
+                <span className="truncate">{bn ? currentGroup.titleBn : currentGroup.titleEn}</span>
               </div>
-              <h3 className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-2">{registeredUsers.length} জন</h3>
-              <p className="text-[10px] text-emerald-600 font-bold mt-1 underline">
-                {language === 'bn' ? 'কাস্টমার লিস্ট ও আইডি নিয়ন্ত্রণ ➔' : 'View customer directory ➔'}
-              </p>
-            </div>
-
-            {/* Card 4: User Actions (Clickable) */}
-            <div
-              onClick={(e) => { e.preventDefault(); setAdminTab('activities'); }}
-              className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200 dark:border-slate-800 shadow-2xs cursor-pointer hover:border-pink-500 hover:bg-pink-50/20 dark:hover:bg-pink-950/30 transition group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 font-bold uppercase">{language === 'bn' ? 'মোট ইউজার অ্যাকশন' : 'Total User Actions'}</span>
-                <div className="p-2 bg-pink-100 text-pink-700 rounded-2xl group-hover:scale-110 transition">
-                  <Activity className="w-5 h-5" />
-                </div>
+              <div className="text-sm font-black text-slate-900 dark:text-white truncate">
+                {bn ? currentNavItem.shortLabelBn : currentNavItem.shortLabelEn}
               </div>
-              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-2">{activityLogs.length}</h3>
-              <p className="text-[10px] text-pink-600 font-bold mt-1 underline">
-                {language === 'bn' ? 'সকল অ্যাক্টিভিটি দেখতে ক্লিক করুন ➔' : 'Click to view log stream ➔'}
-              </p>
-            </div>
-
-            {/* Card 5: Promoted / Paid Ads */}
-            <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 font-bold uppercase">{language === 'bn' ? 'প্রমোটেড আয়' : 'Promotion Revenue'}</span>
-                <div className="p-2 bg-amber-100 text-amber-700 rounded-2xl">
-                  <DollarSign className="w-5 h-5" />
-                </div>
-              </div>
-              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-2">
-                ৳{totalPromotionRevenue.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}
-              </h3>
-              <p className="text-[10px] text-amber-600 font-bold mt-1">
-                {language === 'bn' ? 'রিয়েল ভেরিফাইড ব্যালেন্স' : 'Real verified balance'}
-              </p>
-            </div>
-
-            {/* Card 6: Abuse Reports */}
-            <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 font-bold uppercase">{language === 'bn' ? 'রিপোর্ট / ফ্ল্যাগড' : 'Abuse Reports'}</span>
-                <div className="p-2 bg-red-100 text-red-700 rounded-2xl">
-                  <AlertOctagon className="w-5 h-5" />
-                </div>
-              </div>
-              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-2">{chatReports.length}</h3>
-              <p className="text-[10px] text-red-600 font-bold mt-1">দ্রুত সমাধান প্রয়োজন</p>
             </div>
           </div>
 
-          {/* Live Online Users & Date-wise Analytics Block */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-gray-200 dark:border-slate-800 shadow-2xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
-                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                    {language === 'bn' ? 'রিয়েল-টাইম ট্রাফিক ও অ্যাক্টিভ মেট্রিক্স' : 'Real-time Active Traffic Metrics'}
-                  </span>
-                </div>
-                <h3 className="font-black text-slate-900 dark:text-slate-100 text-lg mt-1 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-emerald-600" />
-                  <span>{language === 'bn' ? 'তারিখ অনুযায়ী ভিজিটর ও অনলাইন ব্যবহারকারীর হিসাব' : 'Date-Wise Visitors & Live Online User Traffic'}</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {language === 'bn' ? 'তারিখ ভিত্তিক কতজন লোক সাইটে ঢুকেছে, কতজন পণ্য দেখেছে এবং বর্তমানে কতজন অনলাইনে লাইভ আছেন।' : 'Track date-by-date site visitors, product page impressions, and active live users.'}
-                </p>
-              </div>
+          {/* Center: Global Search */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              name="marketbd_enterprise_global_search"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              readOnly={!globalSearchUnlocked}
+              onFocus={() => {
+                setGlobalSearchUnlocked(true);
+                setGlobalSearchFocused(true);
+              }}
+              onBlur={() => setTimeout(() => setGlobalSearchFocused(false), 180)}
+              value={globalSearchQuery}
+              onChange={e => setGlobalSearchQuery(e.target.value)}
+              placeholder={
+                bn
+                  ? 'মডিউল, বিজ্ঞাপন বা কাস্টমার খুঁজুন...'
+                  : 'Global search: modules, ads, customers...'
+              }
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:bg-white dark:focus:bg-slate-900 transition"
+            />
 
-              {/* Live Online Badge */}
-              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border-2 border-emerald-500 rounded-2xl flex items-center gap-3 shrink-0">
-                <div className="relative">
-                  <div className="w-4 h-4 rounded-full bg-emerald-500 animate-ping absolute"></div>
-                  <div className="w-4 h-4 rounded-full bg-emerald-600 relative flex items-center justify-center">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold block">
-                    {language === 'bn' ? 'বর্তমানে অনলাইনে সক্রিয় আছেন' : 'Live Online Users Right Now'}
-                  </span>
-                  <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300">
-                    {onlineUsersCount} {language === 'bn' ? 'জন লোক' : 'Active'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Daily Traffic Breakdown Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-black uppercase text-[11px] bg-slate-50 dark:bg-slate-800/50">
-                    <th className="p-3.5 rounded-l-xl">{language === 'bn' ? 'তারিখ (Date)' : 'Date'}</th>
-                    <th className="p-3.5 text-center">{language === 'bn' ? 'সাইটে ঢুকেছে (Visitors)' : 'Site Visitors'}</th>
-                    <th className="p-3.5 text-center">{language === 'bn' ? 'পণ্য দেখেছে (Product Views)' : 'Product Views'}</th>
-                    <th className="p-3.5 text-center">{language === 'bn' ? 'ফোন নম্বর দেখা (Phone Reveals)' : 'Phone Reveals'}</th>
-                    <th className="p-3.5 text-center">{language === 'bn' ? 'চ্যাট শুরু (Chats Started)' : 'Chats Started'}</th>
-                    <th className="p-3.5 text-right rounded-r-xl">{language === 'bn' ? 'এনগেজমেন্ট লেভেল' : 'Status'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-semibold">
-                  {dailyAnalytics.map((item, idx) => (
-                    <tr key={item.date} className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${idx === 0 ? 'bg-amber-50/40 dark:bg-amber-950/20 font-bold' : ''}`}>
-                      <td className="p-3.5 flex items-center gap-2">
-                        {idx === 0 && (
-                          <span className="px-2 py-0.5 bg-red-600 text-white text-[10px] font-black rounded-md">
-                            {language === 'bn' ? 'আজ' : 'TODAY'}
-                          </span>
-                        )}
-                        <span className="text-slate-900 dark:text-slate-100 font-extrabold">
-                          {language === 'bn' ? item.dateFormattedBn : item.dateFormattedEn}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-center">
-                        <span className="px-2.5 py-1 bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-black rounded-lg border border-sky-200 dark:border-sky-800">
-                          {item.visitors.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {language === 'bn' ? 'জন' : ''}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-center">
-                        <span className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-black rounded-lg border border-amber-200 dark:border-amber-800">
-                          {item.productViews.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {language === 'bn' ? 'বার' : ''}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-center">
-                        <span className="px-2.5 py-1 bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold rounded-lg">
-                          {item.phoneReveals.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {language === 'bn' ? 'বার' : ''}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-center">
-                        <span className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold rounded-lg">
-                          {item.chatsStarted.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {language === 'bn' ? 'টি' : ''}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-right">
-                        <span className="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-black rounded-full uppercase tracking-wider">
-                          {item.productViews + item.chatsStarted > 0 ? (language === 'bn' ? 'সক্রিয়' : 'ACTIVE') : (language === 'bn' ? 'স্বাভাবিক' : 'NORMAL')}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Quick Pending Ads Action Widget directly inside Overview */}
-          {pendingAds.length > 0 && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border-2 border-amber-500/60 shadow-md space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-amber-500" />
-                  <span>{language === 'bn' ? 'পেন্ডিং এডস দ্রুত পর্যালোচনা (Quick Pending Review)' : 'Quick Pending Ads Review'}</span>
-                </h3>
-                <button
-                  onClick={() => setAdminTab('pending')}
-                  className="text-xs text-amber-600 dark:text-amber-400 font-black hover:underline"
-                >
-                  {language === 'bn' ? 'সবগুলো দেখুন ➔' : 'View All ➔'}
-                </button>
-              </div>
-
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {pendingAds.slice(0, 3).map(ad => {
-                  const adImg = (Array.isArray(ad.images) && ad.images.length > 0 && ad.images[0])
-                    ? ad.images[0]
-                    : ((ad as any).image || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80');
-                  const adPrice = typeof ad.price === 'number' ? ad.price.toLocaleString() : (ad.price || '0');
-
-                  return (
-                    <div key={ad.id} className="py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-3">
-                        <WatermarkedImage src={adImg} alt="" watermarkSize="sm" className="w-12 h-12 rounded-xl overflow-hidden shrink-0" />
-                        <div>
-                          <h4 className="font-bold text-slate-900 dark:text-white">{ad.title || 'Untitled'}</h4>
-                          <p className="text-emerald-600 font-extrabold">৳{adPrice} • {ad.seller?.name}</p>
+            {globalSearchFocused && globalSearchQuery.trim() !== '' && (
+              <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2 z-40 max-h-80 overflow-y-auto space-y-2">
+                {globalSearchResults.modules.length === 0 &&
+                globalSearchResults.ads.length === 0 &&
+                globalSearchResults.users.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-4">
+                    {bn ? 'কোনো মিল পাওয়া যায়নি' : 'No matching modules, ads, or customers'}
+                  </p>
+                ) : (
+                  <>
+                    {globalSearchResults.modules.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                          {bn ? 'এডমিন মডিউল' : 'Admin Modules'}
                         </div>
+                        {globalSearchResults.modules.map(m => {
+                          const Icon = m.icon;
+                          return (
+                            <button
+                              key={m.key}
+                              type="button"
+                              onMouseDown={e => {
+                                e.preventDefault();
+                                navigateAdmin(m.tab, m);
+                                setGlobalSearchQuery('');
+                              }}
+                              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-left text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+                            >
+                              <Icon className="w-4 h-4 text-red-600 shrink-0" />
+                              <span className="truncate">{bn ? m.labelBn : m.labelEn}</span>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          onClick={() => updateProductStatus(ad.id, 'active')}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer"
-                        >
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          <span>{language === 'bn' ? 'এপ্রুভ' : 'Approve'}</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            setRejectingProduct(ad);
-                            setSelectedPresetReason('ছবি অস্পষ্ট বা অনুপযুক্ত');
-                            setCustomReasonText('');
-                          }}
-                          className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>{language === 'bn' ? 'রিজেক্ট' : 'Reject'}</span>
-                        </button>
-                        <button
-                          onClick={() => openDeleteModal(ad)}
-                          className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer shadow-xs"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{language === 'bn' ? 'মুছে ফেলুন' : 'Delete'}</span>
-                        </button>
+                    )}
+
+                    {globalSearchResults.ads.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                          {bn ? 'বিজ্ঞাপন' : 'Listings'}
+                        </div>
+                        {globalSearchResults.ads.map(ad => (
+                          <button
+                            key={ad.id}
+                            type="button"
+                            onMouseDown={e => {
+                              e.preventDefault();
+                              navigateAdmin('all-ads');
+                              setGlobalSearchQuery('');
+                            }}
+                            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-left text-xs cursor-pointer"
+                          >
+                            <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {ad.title}
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                              {ad.status}
+                            </span>
+                          </button>
+                        ))}
                       </div>
+                    )}
+
+                    {globalSearchResults.users.length > 0 && (
+                      <div>
+                        <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                          {bn ? 'কাস্টমার' : 'Customers'}
+                        </div>
+                        {globalSearchResults.users.map(u => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onMouseDown={e => {
+                              e.preventDefault();
+                              navigateAdmin('users');
+                              setGlobalSearchQuery('');
+                            }}
+                            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-left text-xs cursor-pointer"
+                          >
+                            <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {u.name}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                              {u.phone || u.email}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Site Switch, Notifications & Admin Profile */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Site Status Chip */}
+            <button
+              type="button"
+              onClick={() => navigateAdmin('maintenance')}
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-black cursor-pointer transition ${
+                siteMaintenance.isMasterLockdown
+                  ? 'border-red-300 bg-red-50 text-red-700'
+                  : siteMaintenance.isMaintenance
+                  ? 'border-amber-300 bg-amber-50 text-amber-800'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              }`}
+              title={bn ? 'সাইট সুইচ কন্ট্রোল' : 'Site Maintenance Control'}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  siteMaintenance.isMasterLockdown
+                    ? 'bg-red-600'
+                    : siteMaintenance.isMaintenance
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                }`}
+              />
+              <span>
+                {siteMaintenance.isMasterLockdown
+                  ? 'MASTER LOCK'
+                  : siteMaintenance.isMaintenance
+                  ? 'MAINT'
+                  : 'LIVE'}
+              </span>
+            </button>
+
+            {/* Notifications Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen(prev => !prev);
+                  setProfileMenuOpen(false);
+                }}
+                className="relative p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer transition"
+                aria-label="Admin notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {totalNotificationsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center tabular-nums">
+                    {totalNotificationsCount > 99 ? '99+' : totalNotificationsCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-3 z-40 space-y-2">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <span className="text-xs font-black text-slate-900 dark:text-white">
+                      {bn ? 'অ্যাকশন নোটিফিকেশন' : 'Action Notifications'}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                      {totalNotificationsCount} {bn ? 'টি' : 'alerts'}
+                    </span>
+                  </div>
+
+                  {totalNotificationsCount === 0 ? (
+                    <p className="text-xs text-slate-400 py-3 text-center">
+                      {bn ? 'সবকিছু হালনাগাদ আছে (০ পেন্ডিং)' : 'All caught up — 0 pending alerts'}
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 text-xs">
+                      {pendingAds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => navigateAdmin('pending')}
+                          className="w-full flex items-center justify-between p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold hover:bg-amber-100 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Clock className="w-3.5 h-3.5" />
+                            {bn ? 'পেন্ডিং বিজ্ঞাপন' : 'Pending Ads Queue'}
+                          </span>
+                          <span className="tabular-nums font-black">{pendingAds.length}</span>
+                        </button>
+                      )}
+                      {pendingPaymentsCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => navigateAdmin('payment-verification')}
+                          className="w-full flex items-center justify-between p-2 rounded-xl bg-sky-50 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 font-bold hover:bg-sky-100 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <CreditCard className="w-3.5 h-3.5" />
+                            {bn ? 'পেমেন্ট ভেরিফিকেশন' : 'Payments To Verify'}
+                          </span>
+                          <span className="tabular-nums font-black">{pendingPaymentsCount}</span>
+                        </button>
+                      )}
+                      {chatReports.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => navigateAdmin('reports')}
+                          className="w-full flex items-center justify-between p-2 rounded-xl bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 font-bold hover:bg-red-100 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <AlertOctagon className="w-3.5 h-3.5" />
+                            {bn ? 'এবিউজ রিপোর্ট' : 'Abuse Reports'}
+                          </span>
+                          <span className="tabular-nums font-black">{chatReports.length}</span>
+                        </button>
+                      )}
                     </div>
-                  );
-                })}
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Admin Profile Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(prev => !prev);
+                  setNotificationsOpen(false);
+                }}
+                className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-500 bg-white dark:bg-slate-900 cursor-pointer transition"
+              >
+                <div className="w-7 h-7 rounded-lg bg-[#0B1739] text-white text-xs font-black flex items-center justify-center shrink-0">
+                  {(currentUser?.name || 'M').charAt(0).toUpperCase()}
+                </div>
+                <div className="hidden md:block text-left leading-tight">
+                  <div className="text-xs font-black text-slate-900 dark:text-white max-w-[120px] truncate">
+                    {currentUser?.name || 'MarketBD Admin'}
+                  </div>
+                  <div className="text-[10px] font-bold text-red-600">{effectiveAdminRole}</div>
+                </div>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-3 z-40 space-y-2 text-xs">
+                  <div className="border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <div className="font-black text-slate-900 dark:text-white truncate">
+                      {currentUser?.name || 'MarketBD.Net Admin'}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {currentUser?.email || 'official.marketsbd@gmail.com'}
+                    </div>
+                    <div className="text-[10px] font-bold text-red-600 mt-0.5 flex items-center gap-1">
+                      <Shield className="w-3 h-3" />
+                      {effectiveAdminRole}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setActiveTab('home');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    <Globe className="w-4 h-4 text-slate-500" />
+                    <span>{bn ? 'মার্কেটপ্লেস সাইটে যান' : 'View Live Marketplace'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      logout();
+                      setActiveTab('home');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-black cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>{bn ? 'এডমিন লগআউট' : 'Exit Admin Portal'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Main Workspace Content */}
+        <div className="p-4 sm:p-6 space-y-5 flex-1 min-w-0">
+          {/* Website Maintenance Active Warning Banner */}
+          {(siteMaintenance.isMaintenance || siteMaintenance.isMasterLockdown) && (
+            <div
+              className={`p-4 text-white rounded-2xl shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 border ${
+                siteMaintenance.isMasterLockdown
+                  ? 'bg-red-700 border-red-400'
+                  : 'bg-amber-600 border-amber-300'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white text-slate-950 rounded-xl font-black shrink-0 text-sm">
+                  {siteMaintenance.isMasterLockdown ? 'LOCK' : 'MAINT'}
+                </div>
+                <div className="text-xs">
+                  <strong className="block text-sm font-black">
+                    {siteMaintenance.isMasterLockdown
+                      ? bn
+                        ? 'জরুরি সতর্কতা: ২য় সুইচ (মাস্টার লকডাউন) সক্রিয় রয়েছে!'
+                        : 'EMERGENCY: Master Lockdown is Active!'
+                      : bn
+                      ? 'সতর্কতা: ১ম সুইচ (সাধারণ মেইনটেন্যান্স) সক্রিয় রয়েছে!'
+                      : 'NOTICE: Standard Maintenance Mode is Active!'}
+                  </strong>
+                  <span className="text-white/90">
+                    {siteMaintenance.isMasterLockdown
+                      ? bn
+                        ? 'এডমিন এবং সাধারণ ভিজিটর কারও জন্যই সাইট উন্মুক্ত নয়। মাস্টার পিন দিয়ে চালু করুন।'
+                        : 'Site is completely offline for everyone. Restore using Master PIN.'
+                      : bn
+                      ? 'সাধারণ গ্রাহকদের জন্য সাইট অফ, কিন্তু এডমিন হিসেবে পুরো ওয়েবসাইট উন্মুক্ত রয়েছে।'
+                      : 'Site is offline for visitors. Admin has full access.'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleSiteMaintenance(false)}
+                  className="px-3.5 py-2 bg-white text-slate-950 hover:bg-slate-100 font-black text-xs rounded-xl transition cursor-pointer"
+                >
+                  {bn ? 'সাইট লাইভ করুন' : 'Go Live Now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateAdmin('maintenance')}
+                  className="px-3 py-2 bg-black/30 hover:bg-black/50 text-white font-bold text-xs rounded-xl transition cursor-pointer border border-white/30"
+                >
+                  {bn ? 'সুইচ কন্ট্রোল ➔' : 'Switch Control ➔'}
+                </button>
               </div>
             </div>
           )}
 
-          {/* Quick Activity Preview */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-gray-200 dark:border-slate-800 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2">
-                <Activity className="w-5 h-5 text-red-600" />
-                <span>{language === 'bn' ? 'সাম্প্রতিক ইউজার অ্যাক্টিভিটি স্ট্রিম' : 'Recent User Activity Stream'}</span>
-              </h3>
-              <button
-                type="button"
-                onClick={(e) => { e.preventDefault(); setAdminTab('activities'); }}
-                className="text-xs text-pink-600 dark:text-pink-400 font-black hover:underline cursor-pointer"
-              >
-                {language === 'bn' ? 'সব কর্মকাণ্ড দেখুন ➔' : 'View All Activities ➔'}
-              </button>
+          {/* Contextual Back Bar on Sub-Tabs */}
+          {adminTab !== 'overview' && (
+            <div className="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2.5 rounded-2xl shadow-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => navigateAdmin('overview')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B1739] hover:bg-red-600 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{bn ? 'ড্যাশবোর্ড হোম' : 'Dashboard Home'}</span>
+                </button>
+                <div className="truncate">
+                  <span className="text-xs font-black text-slate-900 dark:text-white truncate block">
+                    {bn ? currentNavItem.labelBn : currentNavItem.labelEn}
+                  </span>
+                </div>
+              </div>
+              <span className="text-[11px] font-bold text-slate-400 hidden sm:inline">
+                {bn ? currentGroup.titleBn : currentGroup.titleEn}
+              </span>
             </div>
+          )}
 
-            <div className="space-y-2">
-              {activityLogs.length > 0 ? (
-                activityLogs.slice(0, 5).map(log => {
-                  const userDisplay = log.user || log.userName || 'User';
-                  const targetDisplay = log.target || log.adTitle || 'Item';
-                  return (
-                    <div key={log.id} className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl text-xs flex items-center justify-between gap-3 border border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <strong className="text-slate-900 dark:text-slate-100">{userDisplay}:</strong>
-                        <span className="text-slate-600 dark:text-slate-300 font-medium">{log.action}</span>
-                        <span className="text-pink-600 dark:text-pink-400 font-bold">"{targetDisplay}"</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-mono">{log.timestamp}</span>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="text-xs text-slate-400 text-center py-4">
-                  {language === 'bn' ? 'এখনো কোনো ইউজার অ্যাক্টিভিটি রেকর্ড হয়নি।' : 'No user activity logged yet.'}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+          {/* 6 Logical Groups Collapsible Module Directory */}
+          <AdminOptionsListView
+            adminTab={adminTab}
+            activeNavKey={activeNavKey}
+            setAdminTab={(tab, navItem) => navigateAdmin(tab, navItem)}
+            language={language}
+            adminRole={effectiveAdminRole}
+            counts={{
+              pendingAds: pendingAds.length,
+              rejectedAds: rejectedAds.length,
+              activeAds: activeAdsCount,
+              activities: activityLogs.length,
+              reports: chatReports.length,
+              registeredUsers: registeredUsers.length,
+            }}
+          />
+
+          {/* Dashboard Home (overview) */}
+          {adminTab === 'overview' && (
+            <AdminOverviewHome
+              language={language}
+              products={products}
+              registeredUsersCount={registeredUsers.length}
+              verifiedPayments={verifiedPayments}
+              totalPromotionRevenue={totalPromotionRevenue}
+              activityLogs={activityLogs}
+              chatReportsCount={chatReports.length}
+              dailyAnalytics={dailyAnalytics}
+              onlineSessionTelemetry={onlineSessionTelemetry}
+              siteMaintenance={siteMaintenance}
+              telemetry={telemetry}
+              onNavigate={(tab, navItem) => navigateAdmin(tab, navItem)}
+              onApproveAd={id => updateProductStatus(id, 'active')}
+              onRejectAd={ad => {
+                setRejectingProduct(ad);
+                setSelectedPresetReason('ছবি অস্পষ্ট বা অনুপযুক্ত');
+                setCustomReasonText('');
+              }}
+              onDeleteAd={ad => openDeleteModal(ad)}
+            />
+          )}
 
       {/* User & Admin Activity Logs Full View */}
       {adminTab === 'activities' && (
@@ -1563,6 +1673,12 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
 
+          {logoErrorMsg && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 rounded-xl text-xs font-bold border border-red-200 dark:border-red-800">
+              {logoErrorMsg}
+            </div>
+          )}
+
           {logoSuccessMsg && (
             <div className="p-3 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2 border border-emerald-300 dark:border-emerald-800">
               <Check className="w-4 h-4 text-emerald-600" />
@@ -1832,7 +1948,7 @@ export const AdminPage: React.FC = () => {
       {adminTab === 'clock' && <ClockSettingsAdminPanel />}
 
       {/* Category, Subcategory, Brands & Models Manager */}
-      {adminTab === 'categories' && <CategoryAdminPanel />}
+      {adminTab === 'categories' && <CategoryAdminPanel initialLevelFilter={categoryLevelPreset} />}
 
       {/* Business Seller & Shop Accounts Manager */}
       {adminTab === 'business' && <BusinessShopAdminPanel />}
@@ -1865,7 +1981,9 @@ export const AdminPage: React.FC = () => {
       {adminTab === 'maintenance' && <SiteMaintenanceAdminPanel />}
 
       {/* All Advertisements Inventory & Delete Controls Panel */}
-      {adminTab === 'all-ads' && <AllAdsAdminPanel />}
+      {adminTab === 'all-ads' && <AllAdsAdminPanel initialStatusFilter={allAdsPreset} />}
+        </div>
+      </div>
     </div>
   );
 };

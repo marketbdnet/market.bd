@@ -47,7 +47,11 @@ interface CatalogItem {
   isCustom: boolean;
 }
 
-export const CategoryAdminPanel: React.FC = () => {
+export interface CategoryAdminPanelProps {
+  initialLevelFilter?: 'all' | 'main' | 'sub' | 'second_level' | 'custom';
+}
+
+export const CategoryAdminPanel: React.FC<CategoryAdminPanelProps> = ({ initialLevelFilter }) => {
   const {
     language,
     categoryImageOverrides,
@@ -60,8 +64,17 @@ export const CategoryAdminPanel: React.FC = () => {
 
   // Images Manager States
   const [imageSearchQuery, setImageSearchQuery] = useState('');
-  const [levelFilter, setLevelFilter] = useState<'all' | 'main' | 'sub' | 'second_level' | 'custom'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | 'main' | 'sub' | 'second_level' | 'custom'>(
+    initialLevelFilter || 'all'
+  );
   const [selectedParentFilter, setSelectedParentFilter] = useState<string>('all');
+
+  React.useEffect(() => {
+    if (initialLevelFilter) {
+      setLevelFilter(initialLevelFilter);
+      setActiveTab('images');
+    }
+  }, [initialLevelFilter]);
   
   // Modal for Image Upload / Edit
   const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);

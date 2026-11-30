@@ -23,7 +23,11 @@ import {
   ChevronDown
 } from 'lucide-react';
 
-export const AllAdsAdminPanel: React.FC = () => {
+export interface AllAdsAdminPanelProps {
+  initialStatusFilter?: 'all' | 'active' | 'pending' | 'rejected' | 'sold';
+}
+
+export const AllAdsAdminPanel: React.FC<AllAdsAdminPanelProps> = ({ initialStatusFilter }) => {
   const {
     language,
     products,
@@ -36,10 +40,19 @@ export const AllAdsAdminPanel: React.FC = () => {
   } = useMarket();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'rejected' | 'sold'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'rejected' | 'sold'>(
+    initialStatusFilter || 'all'
+  );
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedAdIds, setSelectedAdIds] = useState<string[]>([]);
   const [showBulkConfirm, setShowBulkConfirm] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState('');
+
+  React.useEffect(() => {
+    if (initialStatusFilter) {
+      setStatusFilter(initialStatusFilter);
+    }
+  }, [initialStatusFilter]);
 
   // Filter ads based on search and filters
   const filteredAds = useMemo(() => {
@@ -92,9 +105,11 @@ export const AllAdsAdminPanel: React.FC = () => {
   };
 
   const handleBulkApprove = () => {
+    const count = selectedAdIds.length;
     selectedAdIds.forEach(id => updateProductStatus(id, 'active'));
     setSelectedAdIds([]);
-    alert(language === 'bn' ? `✓ ${selectedAdIds.length} টি বিজ্ঞাপন সফলভাবে এপ্রুভ করা হয়েছে!` : `✓ ${selectedAdIds.length} ads approved!`);
+    setBulkNotice(language === 'bn' ? `✓ ${count} টি বিজ্ঞাপন সফলভাবে এপ্রুভ করা হয়েছে!` : `✓ ${count} ads approved!`);
+    setTimeout(() => setBulkNotice(''), 3500);
   };
 
   const handleBulkDelete = () => {
@@ -116,6 +131,11 @@ export const AllAdsAdminPanel: React.FC = () => {
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-6 text-slate-900 dark:text-white">
+      {bulkNotice && (
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-bold">
+          {bulkNotice}
+        </div>
+      )}
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
         <div className="flex items-center gap-3">

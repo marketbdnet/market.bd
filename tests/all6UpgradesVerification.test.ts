@@ -136,7 +136,8 @@ describe('All 6 Production Upgrades Verification', () => {
     ).toBe(false);
 
     const adminOptions = fs.readFileSync(path.join(ROOT, 'src/components/Admin/AdminOptionsListView.tsx'), 'utf-8');
-    expect(adminOptions).toContain("'festival'");
+    const adminNavConfig = fs.readFileSync(path.join(ROOT, 'src/components/Admin/adminNavigationConfig.ts'), 'utf-8');
+    expect(adminOptions + adminNavConfig).toContain("'festival'");
     const navbar = fs.readFileSync(path.join(ROOT, 'src/components/Navbar/Navbar.tsx'), 'utf-8');
     expect(navbar).toContain('FestivalGreetingDisplay');
     const appTsx = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf-8');

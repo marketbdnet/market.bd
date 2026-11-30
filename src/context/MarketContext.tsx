@@ -466,6 +466,16 @@ interface MarketContextType {
 
   // Live Traffic & Date-wise Analytics
   onlineUsersCount: number;
+  onlineSessionTelemetry: {
+    status: 'connected' | 'unavailable';
+    customerOnlineCount: number;
+    totalOnlineCount: number;
+    adminOnlineCount: number;
+    webOnlineCount: number;
+    androidOnlineCount: number;
+    trackingSource: string;
+    lastSyncedAt: string | null;
+  };
   dailyAnalytics: DailyAnalytics[];
 
   // Custom Logo & Watermark Options for Admin
@@ -2497,27 +2507,104 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch (e) {}
   };
 
-  // Real Active Users Count from server (no fake random jitter)
-  const [onlineUsersCount, setOnlineUsersCount] = useState<number>(1);
+  // Real-Time Active Customer Session Count via /api/presence heartbeat (zero fake baseline)
+  const [onlineUsersCount, setOnlineUsersCount] = useState<number>(0);
+  const [onlineSessionTelemetry, setOnlineSessionTelemetry] = useState<{
+    status: 'connected' | 'unavailable';
+    customerOnlineCount: number;
+    totalOnlineCount: number;
+    adminOnlineCount: number;
+    webOnlineCount: number;
+    androidOnlineCount: number;
+    trackingSource: string;
+    lastSyncedAt: string | null;
+  }>({
+    status: 'unavailable',
+    customerOnlineCount: 0,
+    totalOnlineCount: 0,
+    adminOnlineCount: 0,
+    webOnlineCount: 0,
+    androidOnlineCount: 0,
+    trackingSource: 'realtime_session_heartbeat',
+    lastSyncedAt: null,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let cancelled = false;
-    const syncActiveCount = () => {
-      fetch('/api/health')
+    const isAndroidApp =
+      typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '');
+
+    const sendHeartbeat = () => {
+      const activeRole = userRoleRef.current || 'buyer';
+      const activeUserId = currentUserRef.current?.id || '';
+      const isCustomerSession = activeRole !== 'admin';
+
+      fetch('/api/presence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'heartbeat',
+          sessionId: THIS_DEVICE_SESSION_ID,
+          userId: activeUserId,
+          role: activeRole,
+          isCustomer: isCustomerSession,
+          platform: isAndroidApp ? 'android' : 'web',
+        }),
+      })
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
-          if (!cancelled && data && typeof data.activeConnections === 'number') {
-            setOnlineUsersCount(Math.max(1, data.activeConnections));
+          if (cancelled) return;
+          if (data && data.ok && typeof data.customerOnlineCount === 'number') {
+            setOnlineUsersCount(data.customerOnlineCount);
+            setOnlineSessionTelemetry({
+              status: 'connected',
+              customerOnlineCount: data.customerOnlineCount,
+              totalOnlineCount: typeof data.totalOnline === 'number' ? data.totalOnline : data.customerOnlineCount,
+              adminOnlineCount: typeof data.adminOnlineCount === 'number' ? data.adminOnlineCount : 0,
+              webOnlineCount: typeof data.webOnlineCount === 'number' ? data.webOnlineCount : 0,
+              androidOnlineCount: typeof data.androidOnlineCount === 'number' ? data.androidOnlineCount : 0,
+              trackingSource: data.trackingSource || 'realtime_session_heartbeat',
+              lastSyncedAt: data.updatedAt || new Date().toISOString(),
+            });
+          } else {
+            setOnlineSessionTelemetry(prev => ({ ...prev, status: 'unavailable' }));
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!cancelled) {
+            setOnlineSessionTelemetry(prev => ({ ...prev, status: 'unavailable' }));
+          }
+        });
     };
-    syncActiveCount();
-    const interval = setInterval(syncActiveCount, 30000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat();
+      }
+    };
+
+    const handlePageHide = () => {
+      try {
+        const payload = JSON.stringify({ action: 'leave', sessionId: THIS_DEVICE_SESSION_ID });
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon('/api/presence', new Blob([payload], { type: 'application/json' }));
+        }
+      } catch {
+        // Ignore unload failures
+      }
+    };
+
+    sendHeartbeat();
+    const interval = setInterval(sendHeartbeat, 40000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+
     return () => {
       cancelled = true;
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
     };
   }, []);
 
@@ -5150,6 +5237,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         // Live Traffic & Date-wise Analytics
         onlineUsersCount,
+        onlineSessionTelemetry,
         dailyAnalytics,
 
         // Custom Logo & Watermark Options for Admin

@@ -22,6 +22,7 @@ import apkDownloadHandler, { normalizeExternalApkUrl, getConfiguredExternalApkUr
 import notifyHandler, { triggerAdLiveNotification } from './api/notify';
 import supportAiHandler from './api/support-ai';
 import supportTicketsHandler from './api/support-tickets';
+import presenceHandler, { computePresenceStats } from './api/presence';
 import { safeParseJsonBody } from './api/_lib/http';
 
 try {
@@ -1455,13 +1456,16 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   app.all('/api/notify', (req, res) => notifyHandler(req, res));
   app.all('/api/support-ai', (req, res) => supportAiHandler(req, res));
   app.all('/api/support-tickets', (req, res) => supportTicketsHandler(req, res));
+  app.all('/api/presence', (req, res) => presenceHandler(req, res));
 
   // Health check
   app.get('/api/health', (_req, res) => {
+    const presence = computePresenceStats();
     res.json({
       status: 'ok',
       name: 'MarketBD.Net Enterprise API',
-      activeConnections: Math.max(1, chatSseClients.size)
+      activeConnections: chatSseClients.size,
+      ...presence
     });
   });
 

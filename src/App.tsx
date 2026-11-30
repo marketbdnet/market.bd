@@ -260,7 +260,13 @@ const MainContent: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 pb-24 md:pb-4">
+      <main
+        className={
+          activeTab === 'admin' && isAdmin
+            ? 'flex-1 max-w-[1600px] w-full mx-auto px-2 sm:px-4 py-3 pb-24 md:pb-4'
+            : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 pb-24 md:pb-4'
+        }
+      >
         {/* Universal Sticky Top Navigation Bar for Back & Next */}
         {(canGoBack || canGoForward) && (
           <div className="mb-3 sticky top-[calc(54px+max(8px,env(safe-area-inset-top,0px)))] sm:top-[calc(58px+max(8px,env(safe-area-inset-top,0px)))] z-30 flex items-center justify-between bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border-2 border-emerald-500 shadow-md transition-all">
