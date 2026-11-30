@@ -16,12 +16,10 @@
     "../src/data/mockProducts.ts",
     "../src/data/canonicalCatalog400.ts",
     "../src/data/liveSyncedAds.ts",
-    "../src/utils/categoryMapping.ts",
     "../src/utils/productSyncCatalog.ts",
     "../src/utils/productStatus.ts",
     "../src/utils/knownJunkProductIds.ts",
-    "../src/types/index.ts",
-    "../src/types/payment.ts",
-    "../src/types/adminAuth.ts"
+    "../src/utils/categoryMapping.ts",
+    "../src/types/**/*.ts"
   ]
 }
