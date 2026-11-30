@@ -74,6 +74,19 @@
       ]
     },
     {
+      "source": "/firebase-messaging-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
       "source": "/(favicon\\.ico|favicon\\.png|favicon-.*\\.png|favicon\\.jpg|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json)",
       "headers": [
         {

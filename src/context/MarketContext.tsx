@@ -8,7 +8,7 @@ import { validateBangladeshiPhone, isPhoneVisibleToBuyers } from '../utils/phone
 import { setGlobalCategoryImageOverrides, getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl, getCategoryDualImages } from '../utils/categoryImages';
 import { checkAndExpireAds, renewExpiredAd } from '../utils/adExpiryEngine';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold, isProductExpired, makeApprovedProduct, makePendingProduct, makeRejectedProduct } from '../utils/productStatus';
-import { sendLocalBrowserPushNotification, requestWebPushPermission } from '../services/pushNotificationService';
+import { sendLocalBrowserPushNotification, requestWebPushPermission, registerAndSyncDeviceToken, connectPushStream, dispatchFreePushEvent, parseNotificationRoute, PushEventCategory } from '../services/pushNotificationService';
 import { triggerAdLiveNotification } from '../services/smsService';
 import { DEFAULT_FESTIVAL_GREETING } from '../components/Navbar/FestivalGreetingDisplay';
 import { db, auth, safeFirestoreSetDoc, safeFirestoreDeleteDoc, onAuthStateChanged, signOut } from '../lib/firebase';
@@ -370,6 +370,7 @@ interface MarketContextType {
   isSellerTyping: boolean;
   notifications: AppNotification[];
   markNotificationRead: (id: string) => void;
+  navigateByNotificationUrl: (url?: string) => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   goBack: (fromPopstate?: boolean) => void;
@@ -392,7 +393,7 @@ interface MarketContextType {
   userRole: 'buyer' | 'seller' | 'admin';
   setUserRole: (role: 'buyer' | 'seller' | 'admin') => void;
   addNewAd: (adData: Partial<Product>) => Product;
-  updateProductStatus: (id: string, status: 'active' | 'approved' | 'pending' | 'sold' | 'rejected', reason?: string) => void;
+  updateProductStatus: (id: string, status: 'active' | 'approved' | 'pending' | 'sold' | 'rejected' | 'expired', reason?: string) => void;
   updateExistingAd: (id: string, adData: Partial<Product>) => void;
   editingAd: Product | null;
   setEditingAd: (ad: Product | null) => void;
@@ -1588,6 +1589,37 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let isMounted = true;
     let unsubUserDoc: (() => void) | null = null;
     let unsubScopedNotifications: (() => void) | null = null;
+    let unsubBroadcastNotifications: (() => void) | null = null;
+
+    const handleIncomingFirestoreNotif = (docId: string, data: any) => {
+      if (!data) return;
+      const resolvedLink = data.link || (data.targetProductId ? `#/product/${data.targetProductId}` : '#/home');
+      setNotifications(prev => {
+        if (prev.some(n => n.id === docId)) return prev;
+        return [
+          {
+            id: docId,
+            title: data.title || 'বিজ্ঞাপন আপডেট',
+            message: data.message || '',
+            time: 'Just now',
+            isRead: Boolean(data.isRead),
+            type: data.type || 'approval',
+            link: resolvedLink
+          },
+          ...prev
+        ];
+      });
+      if (!data.isRead && !storage.getItem('marketbd_notif_seen_' + docId)) {
+        storage.setItem('marketbd_notif_seen_' + docId, 'true');
+        sendLocalBrowserPushNotification({
+          title: data.title || 'বিজ্ঞাপন আপডেট',
+          body: data.message || '',
+          url: resolvedLink,
+          category: data.category,
+          dedupKey: data.dedupKey || docId
+        });
+      }
+    };
 
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
       if (!isMounted) return;
@@ -1603,6 +1635,10 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             unsubScopedNotifications();
             unsubScopedNotifications = null;
           }
+          if (unsubBroadcastNotifications) {
+            unsubBroadcastNotifications();
+            unsubBroadcastNotifications = null;
+          }
 
           unsubScopedNotifications = onSnapshot(
             query(collection(db, 'user_notifications'), where('userId', '==', fbUser.uid)),
@@ -1611,30 +1647,22 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               try {
                 snapshot.docChanges().forEach(change => {
                   if (change.type === 'added' || change.type === 'modified') {
-                    const data = change.doc.data();
-                    if (!data) return;
-                    if (!storage.getItem('marketbd_notif_seen_' + change.doc.id)) {
-                      storage.setItem('marketbd_notif_seen_' + change.doc.id, 'true');
-                      setNotifications(prev => {
-                        if (prev.some(n => n.id === change.doc.id)) return prev;
-                        return [
-                          {
-                            id: change.doc.id,
-                            title: data.title || 'বিজ্ঞাপন আপডেট',
-                            message: data.message || '',
-                            time: 'Just now',
-                            isRead: false,
-                            type: data.type || 'approval'
-                          },
-                          ...prev
-                        ];
-                      });
-                      sendLocalBrowserPushNotification({
-                        title: data.title || 'বিজ্ঞাপন আপডেট',
-                        body: data.message || '',
-                        url: data.targetProductId ? `#/product/${data.targetProductId}` : '/'
-                      });
-                    }
+                    handleIncomingFirestoreNotif(change.doc.id, change.doc.data());
+                  }
+                });
+              } catch {}
+            },
+            () => {}
+          );
+
+          unsubBroadcastNotifications = onSnapshot(
+            query(collection(db, 'user_notifications'), where('userId', '==', 'all')),
+            (snapshot) => {
+              if (!isMounted) return;
+              try {
+                snapshot.docChanges().forEach(change => {
+                  if (change.type === 'added') {
+                    handleIncomingFirestoreNotif(change.doc.id, change.doc.data());
                   }
                 });
               } catch {}
@@ -1726,6 +1754,10 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           unsubScopedNotifications();
           unsubScopedNotifications = null;
         }
+        if (unsubBroadcastNotifications) {
+          unsubBroadcastNotifications();
+          unsubBroadcastNotifications = null;
+        }
 
         // Maintain persistent login session across page refreshes only if both login flag and valid user record exist
         const savedAuth = storage.getItem('marketbd_auth_user');
@@ -1763,6 +1795,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       unsubAuth();
       if (unsubUserDoc) unsubUserDoc();
       if (unsubScopedNotifications) unsubScopedNotifications();
+      if (unsubBroadcastNotifications) unsubBroadcastNotifications();
+    };
     };
   }, []);
 
@@ -1853,7 +1887,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 message: notifMsg,
                 time: 'Just now',
                 isRead: false,
-                type: 'approval'
+                type: 'approval',
+                link: `#/product/${product.id}`
               });
 
               const approvedItem: Product = makeApprovedProduct(product, 'system.auto_approve@marketbd.net');
@@ -1866,28 +1901,78 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         if (hasChanges) {
           if (autoApprovedNotifs.length > 0) {
-            setNotifications(prev => {
-              const freshNotifs = autoApprovedNotifs.filter(n => !prev.some(p => p.id === n.id));
-              if (freshNotifs.length === 0) return prev;
-              return [...freshNotifs, ...prev];
+            const meId = currentUserRef.current?.id;
+            const myNotifs = autoApprovedNotifs.filter((n, idx) => {
+              const p = newlyApprovedProducts[idx];
+              const sellerId = p?.sellerId || p?.seller?.id;
+              return meId && sellerId === meId;
             });
-            autoApprovedNotifs.forEach(n => {
-              sendLocalBrowserPushNotification({
-                title: n.title,
-                body: n.message
+            if (myNotifs.length > 0) {
+              setNotifications(prev => {
+                const freshNotifs = myNotifs.filter(n => !prev.some(p => p.id === n.id));
+                if (freshNotifs.length === 0) return prev;
+                return [...freshNotifs, ...prev];
               });
-            });
+              myNotifs.forEach(n => {
+                sendLocalBrowserPushNotification({
+                  title: n.title,
+                  body: n.message,
+                  url: n.link,
+                  category: 'ad_live',
+                  dedupKey: n.id
+                });
+              });
+            }
           }
           try {
             persistCompactProductsCache(updated);
-            // Safely sync ONLY newly approved ads to Firestore and REST API
+            // Safely sync ONLY newly approved ads to Firestore and REST API + dispatch seller push
             newlyApprovedProducts.forEach(p => {
+              const sellerId = p.sellerId || p.seller?.id;
+              const notifId = `notif_live_${p.id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+              const title = language === 'bn' ? '🎉 বিজ্ঞাপন এখন লাইভ!' : '🎉 Your advertisement is now live!';
+              const message = language === 'bn'
+                ? `আপনার "${p.title}" বিজ্ঞাপনটি এখন লাইভ হয়েছে।`
+                : `Your advertisement "${p.title}" is now live.`;
+
               safeFirestoreSetDoc(doc(db, 'products', p.id), p, { merge: true }).catch(() => {});
               fetch('/api/products/' + p.id, {
                 method: 'PUT',
                 headers: getApiAuthHeaders(currentUserRef.current),
                 body: JSON.stringify(p)
               }).catch(() => {});
+
+              if (sellerId) {
+                dispatchFreePushEvent({
+                  category: 'ad_live',
+                  targetUserId: sellerId,
+                  targetPhone: p.seller?.phone,
+                  targetEmail: p.seller?.email,
+                  title,
+                  body: message,
+                  route: `#/product/${p.id}`,
+                  entityId: p.id,
+                  dedupKey: `ad_live_${p.id}`
+                }).catch(() => {});
+
+                safeFirestoreSetDoc(
+                  doc(db, 'user_notifications', notifId),
+                  {
+                    id: notifId,
+                    userId: sellerId,
+                    category: 'ad_live',
+                    type: 'approval',
+                    title,
+                    message,
+                    link: `#/product/${p.id}`,
+                    targetProductId: p.id,
+                    dedupKey: `ad_live_${p.id}`,
+                    isRead: false,
+                    time: new Date().toISOString()
+                  },
+                  { merge: true }
+                ).catch(() => {});
+              }
             });
           } catch (e) {
             console.error('Error saving auto-approved products:', e);
@@ -1922,7 +2007,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             message: notifMsg,
             time: 'Just now',
             isRead: false,
-            type: 'approval'
+            type: 'approval',
+            link: `#/product/${product.id}`
           });
 
           const approved = { ...makeApprovedProduct(product, 'system.auto_approve@marketbd.net'), liveNotificationSent: true };
@@ -1933,31 +2019,60 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
 
       if (liveNotifs.length > 0) {
-        setNotifications(prev => {
-          const freshNotifs = liveNotifs.filter(n => !prev.some(p => p.id === n.id));
-          if (freshNotifs.length === 0) return prev;
-          return [...freshNotifs, ...prev];
-        });
-        liveNotifs.forEach(n => {
-          sendLocalBrowserPushNotification({
-            title: n.title,
-            body: n.message
-          });
-        });
         try {
           persistCompactProductsCache(updated);
           newlyApproved.forEach(p => {
+            const sellerId = p.sellerId || p.seller?.id;
+            const notifId = `notif_live_${p.id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+            const title = language === 'bn' ? '🎉 বিজ্ঞাপন এখন লাইভ!' : '🎉 Your advertisement is now live!';
+            const message = language === 'bn'
+              ? `আপনার "${p.title}" বিজ্ঞাপনটি এখন লাইভ হয়েছে।`
+              : `Your advertisement "${p.title}" is now live.`;
+
             safeFirestoreSetDoc(doc(db, 'products', p.id), p, { merge: true }).catch(() => {});
             fetch('/api/products/' + p.id, {
               method: 'PUT',
               headers: getApiAuthHeaders(currentUserRef.current),
               body: JSON.stringify(p)
             }).catch(() => {});
+
+            if (sellerId) {
+              dispatchFreePushEvent({
+                category: 'ad_live',
+                targetUserId: sellerId,
+                targetPhone: p.seller?.phone,
+                targetEmail: p.seller?.email,
+                title,
+                body: message,
+                route: `#/product/${p.id}`,
+                entityId: p.id,
+                dedupKey: `ad_live_${p.id}`
+              }).catch(() => {});
+
+              safeFirestoreSetDoc(
+                doc(db, 'user_notifications', notifId),
+                {
+                  id: notifId,
+                  userId: sellerId,
+                  category: 'ad_live',
+                  type: 'approval',
+                  title,
+                  message,
+                  link: `#/product/${p.id}`,
+                  targetProductId: p.id,
+                  dedupKey: `ad_live_${p.id}`,
+                  isRead: false,
+                  time: new Date().toISOString()
+                },
+                { merge: true }
+              ).catch(() => {});
+            }
+
             triggerAdLiveNotification({
               adId: p.id,
               phone: p.seller?.phone || '',
               email: p.seller?.email || '',
-              userId: currentUserRef.current?.id || 'admin-master',
+              userId: sellerId || currentUserRef.current?.id || 'admin-master',
             }).catch(() => {});
           });
         } catch (e) {
@@ -1980,7 +2095,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return;
     }
 
-    let renewedTitle = 'বিজ্ঞাপন';
+    let renewedTitle = targetAd.title || 'বিজ্ঞাপন';
     setProducts(prev => prev.map(p => {
       if (p.id === productId) {
         renewedTitle = p.title;
@@ -1993,23 +2108,45 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const renewMsg = language === 'bn'
       ? `আপনার "${renewedTitle}" বিজ্ঞাপনটি সফলভাবে রিনিউ করা হয়েছে এবং পরবর্তী ৬০ দিনের জন্য সচল করা হলো!`
       : `Your ad "${renewedTitle}" has been renewed successfully for another 60 days!`;
+    const sellerId = targetAd.sellerId || targetAd.seller?.id || currentUserRef.current?.id || '';
+    const renewLink = `#/product/${productId}`;
+    const dedupKey = `ad_renew_${productId}_${Math.floor(Date.now() / 60000)}`;
 
-    setNotifications(prev => [
-      {
-        id: 'notif-renew-' + Date.now(),
+    if (sellerId === currentUserRef.current?.id) {
+      setNotifications(prev => [
+        {
+          id: 'notif-renew-' + Date.now(),
+          title: renewTitle,
+          message: renewMsg,
+          time: 'Just now',
+          isRead: false,
+          type: 'system',
+          link: renewLink
+        },
+        ...prev
+      ]);
+      sendLocalBrowserPushNotification({
         title: renewTitle,
-        message: renewMsg,
-        time: 'Just now',
-        isRead: false,
-        type: 'system'
-      },
-      ...prev
-    ]);
+        body: renewMsg,
+        url: renewLink,
+        category: 'ad_live',
+        dedupKey
+      });
+    }
 
-    sendLocalBrowserPushNotification({
-      title: renewTitle,
-      body: renewMsg
-    });
+    if (sellerId) {
+      dispatchFreePushEvent({
+        category: 'ad_live',
+        targetUserId: sellerId,
+        targetPhone: targetAd.seller?.phone,
+        targetEmail: targetAd.seller?.email,
+        title: renewTitle,
+        body: renewMsg,
+        route: renewLink,
+        entityId: productId,
+        dedupKey
+      }).catch(() => {});
+    }
   };
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -2192,6 +2329,98 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     window.addEventListener('popstate', handleBrowserPopState);
     return () => window.removeEventListener('popstate', handleBrowserPopState);
   }, []);
+
+  const navigateByNotificationUrl = React.useCallback((rawUrl?: string) => {
+    const parsed = parseNotificationRoute(rawUrl);
+    if (parsed.tab === 'product-details' && parsed.productId) {
+      const targetProd = productsRefForNav.current.find(
+        p => p.id === parsed.productId || p.slug === parsed.productId
+      );
+      if (targetProd) {
+        selectedProductRef.current = targetProd;
+        setSelectedProductState(targetProd);
+        activeTabRef.current = 'product-details';
+        setActiveTabState('product-details');
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+    }
+    if (parsed.tab === 'chat') {
+      if (parsed.threadId) {
+        storage.setItem('marketbd_target_chat_thread', parsed.threadId);
+        window.dispatchEvent(new CustomEvent('marketbd:open_chat_thread', { detail: { threadId: parsed.threadId } }));
+      }
+      setActiveTab('chat');
+      return;
+    }
+    if (parsed.tab === 'dashboard') {
+      const subMap: Record<string, string> = {
+        payments: 'my-ads',
+        ads: 'my-ads',
+        profile: 'verification',
+        notifications: 'notifs'
+      };
+      const targetSub = subMap[parsed.dashboardSubTab || 'notifications'] || 'notifs';
+      try {
+        window.sessionStorage?.setItem('marketbd_dashboard_subtab', targetSub);
+        window.dispatchEvent(new CustomEvent('marketbd:dashboard_subtab', { detail: { subTab: targetSub } }));
+      } catch {}
+      setActiveTab('dashboard');
+      return;
+    }
+    setActiveTab('home');
+  }, []);
+
+  // Listen for notification click deep-link events (Banner, ServiceWorker, Android WebView, URL ?notif_url / hash)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleCustomNavigate = (e: Event) => {
+      const detail = (e as CustomEvent<{ url?: string }>).detail;
+      if (detail?.url) {
+        navigateByNotificationUrl(detail.url);
+      }
+    };
+
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event?.data?.type === 'MARKETBD_NAVIGATE' && event.data?.url) {
+        navigateByNotificationUrl(event.data.url);
+      }
+    };
+
+    window.addEventListener('marketbd:navigate_notification', handleCustomNavigate);
+    navigator.serviceWorker?.addEventListener?.('message', handleSwMessage);
+
+    // Check URL ?notif_url=... or #/... on cold start once products are available
+    const urlParams = new URLSearchParams(window.location.search);
+    const notifUrlParam = urlParams.get('notif_url');
+    const initialHash = window.location.hash;
+    const candidateRoute = notifUrlParam || (initialHash && initialHash.startsWith('#/') ? initialHash : '');
+    if (candidateRoute) {
+      const timer = setTimeout(() => {
+        navigateByNotificationUrl(candidateRoute);
+        if (notifUrlParam && window.history?.replaceState) {
+          try {
+            urlParams.delete('notif_url');
+            const qs = urlParams.toString();
+            window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+          } catch {}
+        }
+      }, 350);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener('marketbd:navigate_notification', handleCustomNavigate);
+        navigator.serviceWorker?.removeEventListener?.('message', handleSwMessage);
+      };
+    }
+
+    return () => {
+      window.removeEventListener('marketbd:navigate_notification', handleCustomNavigate);
+      navigator.serviceWorker?.removeEventListener?.('message', handleSwMessage);
+    };
+  }, [navigateByNotificationUrl]);
 
   // Product Reactions State (Zero dummy reacts; only real user reactions are stored & synced)
   const [reactions, setReactions] = useState<Record<string, ProductReaction>>(() =>

@@ -23,6 +23,7 @@ import notifyHandler, { triggerAdLiveNotification } from './api/notify';
 import supportAiHandler from './api/support-ai';
 import supportTicketsHandler from './api/support-tickets';
 import presenceHandler, { computePresenceStats } from './api/presence';
+import pushHandler, { dispatchPushNotification } from './api/push';
 import { safeParseJsonBody } from './api/_lib/http';
 
 try {
@@ -1337,6 +1338,23 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         sharedSyncState.chatThreads.unshift(updatedThread);
         persistSyncState();
         broadcastChatEvent({ type: 'chat:updated', thread: updatedThread });
+
+        // Trigger free real-time push notification to chat recipient (zero SMS spend)
+        const recipientId =
+          deliveredMsg.receiverId ||
+          (deliveredMsg.senderId === target.buyerId ? target.seller?.id : target.buyerId);
+        if (recipientId && recipientId !== deliveredMsg.senderId) {
+          dispatchPushNotification({
+            category: 'new_message',
+            targetUserId: recipientId,
+            title: '💬 নতুন মেসেজ (New Message)',
+            body: `${target.productTitle ? target.productTitle + ': ' : ''}${String(deliveredMsg.text || '').slice(0, 120)}`,
+            route: `#/chat/${encodeURIComponent(threadId)}`,
+            entityId: threadId,
+            dedupKey: `chat_msg:${deliveredMsg.id}`,
+          }).catch(() => {});
+        }
+
         return res.json({ success: true, data: updatedThread });
       }
 
@@ -1457,6 +1475,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   app.all('/api/support-ai', (req, res) => supportAiHandler(req, res));
   app.all('/api/support-tickets', (req, res) => supportTicketsHandler(req, res));
   app.all('/api/presence', (req, res) => presenceHandler(req, res));
+  app.all('/api/push', (req, res) => pushHandler(req, res));
 
   // Health check
   app.get('/api/health', (_req, res) => {

@@ -144,6 +144,41 @@
         "sentAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["adId", "smsSent", "emailSent", "sentAt"]
+    },
+    "FcmDeviceToken": {
+      "title": "FCM Device Token",
+      "description": "Registered Firebase Cloud Messaging push token for Website browser or Android device",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "maxLength": 512 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["web", "android"] },
+        "deviceName": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 150 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["token", "userId", "platform", "isActive", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "User Notification",
+      "description": "Real-time customer notification record for Ad status, Chat, Payment, Expiry, Security, and Admin Announcements",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["ad_live", "ad_rejected", "new_message", "payment_status", "ad_sold", "ad_expired", "account_security", "admin_announcement"] },
+        "type": { "type": "string", "enum": ["message", "offer", "approval", "promotion", "system"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "link": { "type": "string", "maxLength": 300 },
+        "dedupKey": { "type": "string", "maxLength": 200 },
+        "isRead": { "type": "boolean" },
+        "time": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "title", "message", "isRead", "time"]
     }
   },
   "firestore": {
@@ -186,6 +221,14 @@
     "/ad_live_notifications/{docId}": {
       "schema": "AdLiveNotification",
       "description": "Per-ad Ad Live notification deduplication locks"
+    },
+    "/fcm_tokens/{tokenId}": {
+      "schema": "FcmDeviceToken",
+      "description": "Registered FCM device tokens for Web and Android push delivery"
+    },
+    "/user_notifications/{notificationId}": {
+      "schema": "UserNotification",
+      "description": "Targeted user push and in-app notifications"
     }
   }
 }
