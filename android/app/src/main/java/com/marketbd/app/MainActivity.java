@@ -108,6 +108,10 @@ public class MainActivity extends AppCompatActivity {
 
     private ValueCallback<Uri[]> filePathCallback;
     private Uri cameraImageUri;
+    private String currentCameraPhotoPath;
+    private WebChromeClient.FileChooserParams pendingFileChooserParams;
+    private boolean pendingPreferCamera = false;
+    private PermissionRequest pendingWebPermissionRequest;
     private long pausedAtMs = 0;
     private long activeApkDownloadId = -1L;
     private long nativeSplashStartedAtMs = 0L;
@@ -209,11 +213,48 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // Runtime CAMERA permission launcher for both native camera capture and WebRTC viewfinder
+    private final ActivityResultLauncher<String> cameraPermissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            isGranted -> {
+                if (pendingWebPermissionRequest != null) {
+                    final PermissionRequest req = pendingWebPermissionRequest;
+                    pendingWebPermissionRequest = null;
+                    if (isGranted) {
+                        req.grant(req.getResources());
+                    } else {
+                        req.deny();
+                    }
+                }
+
+                if (filePathCallback != null && pendingPreferCamera) {
+                    WebChromeClient.FileChooserParams params = pendingFileChooserParams;
+                    pendingFileChooserParams = null;
+                    pendingPreferCamera = false;
+                    if (isGranted) {
+                        launchCameraOrChooser(params, true);
+                    } else {
+                        Toast.makeText(
+                                MainActivity.this,
+                                "ক্যামেরা দিয়ে ছবি তুলতে ক্যামেরা পারমিশন প্রয়োজন। গ্যালারি থেকেও ছবি দিতে পারবেন।",
+                                Toast.LENGTH_LONG
+                        ).show();
+                        launchCameraOrChooser(params, false);
+                    }
+                } else {
+                    pendingFileChooserParams = null;
+                    pendingPreferCamera = false;
+                }
+            }
+    );
+
     // Modern AndroidX ActivityResultLauncher for Camera/Gallery file selection
     private final ActivityResultLauncher<Intent> fileChooserLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 if (filePathCallback == null) {
+                    cameraImageUri = null;
+                    currentCameraPhotoPath = null;
                     return;
                 }
 
@@ -238,8 +279,8 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
 
-                    if (results == null && cameraImageUri != null) {
-                        File cameraFile = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "captured_image.jpg");
+                    if (results == null && cameraImageUri != null && currentCameraPhotoPath != null) {
+                        File cameraFile = new File(currentCameraPhotoPath);
                         if (cameraFile.exists() && cameraFile.length() > 0) {
                             results = new Uri[]{cameraImageUri};
                         }
@@ -248,6 +289,8 @@ public class MainActivity extends AppCompatActivity {
 
                 filePathCallback.onReceiveValue(results);
                 filePathCallback = null;
+                cameraImageUri = null;
+                currentCameraPhotoPath = null;
             }
     );
 
@@ -431,14 +474,15 @@ public class MainActivity extends AppCompatActivity {
                 }
                 MainActivity.this.filePathCallback = filePathCallback;
 
-                Intent chooserIntent = createFileChooserIntent(fileChooserParams);
-                try {
-                    fileChooserLauncher.launch(chooserIntent);
+                boolean wantsCapture = fileChooserParams != null && fileChooserParams.isCaptureEnabled();
+                if (wantsCapture && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    pendingFileChooserParams = fileChooserParams;
+                    pendingPreferCamera = true;
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
                     return true;
-                } catch (Exception e) {
-                    MainActivity.this.filePathCallback = null;
-                    return false;
                 }
+
+                return launchCameraOrChooser(fileChooserParams, wantsCapture);
             }
 
             @Override
@@ -452,9 +496,25 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                if (request != null) {
-                    runOnUiThread(() -> request.grant(request.getResources()));
-                }
+                if (request == null) return;
+                runOnUiThread(() -> {
+                    String[] resources = request.getResources();
+                    boolean needsCamera = false;
+                    if (resources != null) {
+                        for (String res : resources) {
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                                needsCamera = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (needsCamera && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        pendingWebPermissionRequest = request;
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                    } else {
+                        request.grant(resources);
+                    }
+                });
             }
         });
 
@@ -1360,34 +1420,67 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private boolean launchCameraOrChooser(WebChromeClient.FileChooserParams fileChooserParams, boolean preferDirectCamera) {
+        Intent targetIntent;
+        if (preferDirectCamera) {
+            Intent directCam = createCameraCaptureIntent();
+            targetIntent = (directCam != null) ? directCam : createFileChooserIntent(fileChooserParams);
+        } else {
+            targetIntent = createFileChooserIntent(fileChooserParams);
+        }
+
+        try {
+            fileChooserLauncher.launch(targetIntent);
+            return true;
+        } catch (Exception e) {
+            if (MainActivity.this.filePathCallback != null) {
+                MainActivity.this.filePathCallback.onReceiveValue(null);
+                MainActivity.this.filePathCallback = null;
+            }
+            cameraImageUri = null;
+            currentCameraPhotoPath = null;
+            return false;
+        }
+    }
+
+    private Intent createCameraCaptureIntent() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
+        Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        File photoFile = null;
+        try {
+            String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+            String imageFileName = "JPEG_" + timeStamp + "_";
+            File storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+            if (storageDir != null && !storageDir.exists()) {
+                storageDir.mkdirs();
+            }
+            photoFile = File.createTempFile(imageFileName, ".jpg", storageDir);
+            currentCameraPhotoPath = photoFile.getAbsolutePath();
+        } catch (IOException ignored) {
+            currentCameraPhotoPath = null;
+        }
+
+        if (photoFile == null) {
+            return null;
+        }
+
+        cameraImageUri = FileProvider.getUriForFile(
+                this,
+                getApplicationContext().getPackageName() + ".fileprovider",
+                photoFile
+        );
+        takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+        takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return takePictureIntent;
+    }
+
     /**
      * Creates an integrated Intent Chooser supporting Camera Capture + File/Gallery Pick
      */
     private Intent createFileChooserIntent(WebChromeClient.FileChooserParams fileChooserParams) {
-        Intent takePictureIntent = null;
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            if (takePictureIntent.resolveActivity(getPackageManager()) != null) {
-                File photoFile = null;
-                try {
-                    String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-                    String imageFileName = "JPEG_" + timeStamp + "_";
-                    File storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-                    photoFile = File.createTempFile(imageFileName, ".jpg", storageDir);
-                } catch (IOException ignored) {
-                }
-
-                if (photoFile != null) {
-                    cameraImageUri = FileProvider.getUriForFile(
-                            this,
-                            getApplicationContext().getPackageName() + ".fileprovider",
-                            photoFile
-                    );
-                    takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
-                }
-            }
-        }
+        Intent takePictureIntent = createCameraCaptureIntent();
 
         Intent contentSelectionIntent = new Intent(Intent.ACTION_GET_CONTENT);
         contentSelectionIntent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1403,12 +1496,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        Intent[] intentArray;
-        if (takePictureIntent != null) {
-            intentArray = new Intent[]{takePictureIntent};
-        } else {
-            intentArray = new Intent[0];
-        }
+        Intent[] intentArray = (takePictureIntent != null) ? new Intent[]{takePictureIntent} : new Intent[0];
 
         Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
         chooserIntent.putExtra(Intent.EXTRA_INTENT, contentSelectionIntent);

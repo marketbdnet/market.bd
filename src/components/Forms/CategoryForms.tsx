@@ -3,7 +3,7 @@ import { useMarket } from '../../context/MarketContext';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
 import { BkashLogo, NagadLogo, RocketLogo } from '../Common/BrandLogos';
 import { CATEGORIES, BANGLADESH_DIVISIONS, CATEGORY_BRANDS_MODELS } from '../../data/bangladeshData';
-import { getCategoryDualImages } from '../../utils/categoryImages';
+import { getCategoryImageUrl } from '../../utils/categoryImages';
 import { Product, AdType, Condition } from '../../types';
 import { storage as safeStorage, safeParseJSON } from '../../utils/storage';
 import { validateBangladeshiPhone, formatPhoneDisplay } from '../../utils/phoneUtils';
@@ -41,7 +41,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Camera,
-  Smartphone
+  Smartphone,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 const CATEGORY_FEATURES_MAP: Record<string, { id: string; bn: string; en: string }[]> = {
@@ -690,8 +692,9 @@ export const CategoryForms: React.FC = () => {
     'অফিসিয়াল ব্রাঞ্চ ওয়ারেন্টি রয়েছে'
   ]);
   const [showMoreAdOptions, setShowMoreAdOptions] = useState(false);
+  const [draftSavedMessage, setDraftSavedMessage] = useState(false);
 
-  // Real Photo Upload state (min 1, max 10)
+  // Real Photo Upload state (min 1, max 5)
   const [images, setImages] = useState<string[]>([]);
   const [imageError, setImageError] = useState<string>('');
   const [isDragging, setIsDragging] = useState(false);
@@ -1021,26 +1024,39 @@ export const CategoryForms: React.FC = () => {
       if (facing) specs[language === 'bn' ? 'ফেস বা মুখ' : 'Facing'] = facing;
     } else if (category === 'fashion') {
       if (brand) specs[language === 'bn' ? 'ব্র্যান্ড' : 'Brand'] = brand;
+      if (model) specs[language === 'bn' ? 'মডেল / ধরন' : 'Type / Model'] = model;
       if (clothingSize) specs[language === 'bn' ? 'সাইজ' : 'Size'] = clothingSize;
       if (fabricMaterial) specs[language === 'bn' ? 'ফেব্রিক্স / উপাদান' : 'Material'] = fabricMaterial;
       if (color) specs[language === 'bn' ? 'কালার / রঙ' : 'Color'] = color;
-    } else if (category === 'furniture') {
+    } else if (category === 'home_furniture' || category === 'furniture') {
       if (brand) specs[language === 'bn' ? 'ব্র্যান্ড' : 'Brand'] = brand;
+      if (model) specs[language === 'bn' ? 'মডেল / ধরন' : 'Type / Model'] = model;
       if (furnitureMaterial) specs[language === 'bn' ? 'উপাদান (Material)' : 'Material'] = furnitureMaterial;
       if (color) specs[language === 'bn' ? 'কালার / রঙ' : 'Color'] = color;
     } else if (category === 'home_appliances') {
       if (brand) specs[language === 'bn' ? 'ব্র্যান্ড' : 'Brand'] = brand;
+      if (model) specs[language === 'bn' ? 'মডেল' : 'Model'] = model;
       if (applianceCapacity) specs[language === 'bn' ? 'ক্যাপাসিটি / পাওয়ার' : 'Capacity'] = applianceCapacity;
-    } else if (category === 'books') {
-      if (author) specs[language === 'bn' ? 'লেখক / প্রকাশনী' : 'Author / Publisher'] = author;
+    } else if (category === 'books_sports' || category === 'books') {
+      if (brand) specs[language === 'bn' ? 'ব্র্যান্ড / বিভাগ' : 'Brand / Category'] = brand;
+      if (model) specs[language === 'bn' ? 'মডেল / ধরন' : 'Type / Model'] = model;
+      if (author) specs[language === 'bn' ? 'লেখক / ধরন' : 'Author / Type'] = author;
     } else if (category === 'jobs') {
+      if (brand) specs[language === 'bn' ? 'বিভাগ' : 'Sector'] = brand;
+      if (model) specs[language === 'bn' ? 'পদের নাম' : 'Position'] = model;
       if (jobType) specs[language === 'bn' ? 'চাকরির ধরণ' : 'Job Type'] = jobType;
       if (jobSalary) specs[language === 'bn' ? 'বেতন' : 'Salary'] = jobSalary;
     } else if (category === 'education') {
+      if (brand) specs[language === 'bn' ? 'ধরন' : 'Type'] = brand;
+      if (model) specs[language === 'bn' ? 'বিষয় / কোর্স' : 'Subject / Course'] = model;
       if (educationClass) specs[language === 'bn' ? 'শ্রেণী / লেভেল' : 'Class / Level'] = educationClass;
     } else if (category === 'services' || category === 'repair_construction') {
+      if (brand) specs[language === 'bn' ? 'সেবার বিভাগ' : 'Category'] = brand;
+      if (model) specs[language === 'bn' ? 'প্যাকেজ / কাজ' : 'Package / Work'] = model;
       if (serviceArea) specs[language === 'bn' ? 'সার্ভিস এরিয়া' : 'Service Area'] = serviceArea;
     } else if (category === 'baby_kids' || category === 'baby') {
+      if (brand) specs[language === 'bn' ? 'ব্র্যান্ড' : 'Brand'] = brand;
+      if (model) specs[language === 'bn' ? 'মডেল / ধরন' : 'Item / Model'] = model;
       if (babyAgeGroup) specs[language === 'bn' ? 'বয়স সীমানা' : 'Age Group'] = babyAgeGroup;
       if (babyGender) specs[language === 'bn' ? 'লিঙ্গ' : 'Gender Target'] = babyGender;
       if (babyItemType) specs[language === 'bn' ? 'আইটেম ক্যাটাগরি' : 'Item Type'] = babyItemType;
@@ -1048,6 +1064,7 @@ export const CategoryForms: React.FC = () => {
       if (color) specs[language === 'bn' ? 'কালার / রঙ' : 'Color'] = color;
     } else {
       if (brand) specs[language === 'bn' ? 'ব্র্যান্ড' : 'Brand'] = brand;
+      if (model) specs[language === 'bn' ? 'মডেল / ধরন' : 'Model / Variety'] = model;
       if (color) specs[language === 'bn' ? 'কালার / রঙ' : 'Color'] = color;
     }
 
@@ -1145,47 +1162,50 @@ export const CategoryForms: React.FC = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4">
-      {/* Step Indicator */}
-      <div className="mb-8">
+    <div className="max-w-3xl mx-auto py-6 sm:py-8 px-4">
+      {/* Compact Header & Bikroy-Style Stepper */}
+      <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <button
+            type="button"
             onClick={() => goBack(false)}
-            className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-pink-600 hover:text-white text-slate-700 dark:text-slate-200 transition cursor-pointer flex items-center gap-1.5 font-bold text-xs shadow-xs"
+            className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer flex items-center gap-1.5 font-semibold text-xs"
             title={language === 'bn' ? 'পেছনে যান' : 'Go back'}
           >
-            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <ArrowLeft className="w-4 h-4" />
             <span>{language === 'bn' ? 'পেছনে যান' : 'Back'}</span>
           </button>
-          <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
             {language === 'bn' ? `ধাপ ${step} / ৪` : `Step ${step} of 4`}
-          </div>
+          </span>
         </div>
 
-        <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 text-center mb-2">
-          {language === 'bn' ? (
-            'বিনামূল্যে বিজ্ঞাপন পোস্ট করুন'
-          ) : (
-            <span>
-              Post Free Ad on <span className="text-red-600 font-extrabold">M</span><span className="text-slate-900 dark:text-white font-extrabold">arketBD.</span><span className="text-red-600 font-extrabold">Net</span>
-            </span>
-          )}
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 text-center">
+          {language === 'bn'
+            ? 'সহজে বিজ্ঞাপন পোস্ট করুন'
+            : 'Post Your Ad Easily'}
         </h1>
-        <p className="text-xs text-center text-slate-500 dark:text-slate-400 mb-6">
-          {language === 'bn' ? 'কয়েকটি ধাপে আপনার ব্যবহৃত বা নতুন পণ্য সারা বাংলাদেশে বিক্রি করুন' : 'Sell your items fast across all 64 districts in Bangladesh'}
+        <p className="text-xs text-center text-slate-500 dark:text-slate-400 mt-1 mb-5">
+          {language === 'bn'
+            ? 'মাত্র কয়েক ধাপে আপনার পণ্য সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছে দিন'
+            : 'Reach buyers across Bangladesh in a few simple steps'}
         </p>
 
-        <div className="flex items-center justify-center gap-2 max-w-md mx-auto text-xs font-bold">
-          <div className={`flex items-center gap-1 px-3 py-1.5 rounded-full ${step >= 1 ? 'bg-pink-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`}>
-            <span>1</span> {language === 'bn' ? 'ক্যাটাগরি' : 'Category'}
+        {/* Clean 3-Step Progress Bar */}
+        <div className="flex items-center justify-center gap-2 max-w-md mx-auto text-xs font-semibold">
+          <div className={`flex items-center gap-1.5 ${step >= 1 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}`}>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${step >= 1 ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}`}>1</span>
+            <span className="whitespace-nowrap">{language === 'bn' ? 'ক্যাটাগরি' : 'Category'}</span>
           </div>
-          <div className="w-6 h-0.5 bg-slate-300 dark:bg-slate-700" />
-          <div className={`flex items-center gap-1 px-3 py-1.5 rounded-full ${step >= 2 ? 'bg-pink-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`}>
-            <span>2</span> {language === 'bn' ? 'তথ্য' : 'Details'}
+          <div className={`flex-1 h-0.5 rounded ${step >= 2 ? 'bg-emerald-600' : 'bg-slate-200 dark:bg-slate-700'}`} />
+          <div className={`flex items-center gap-1.5 ${step >= 2 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}`}>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${step >= 2 ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}`}>2</span>
+            <span className="whitespace-nowrap">{language === 'bn' ? 'তথ্য ও ছবি' : 'Details'}</span>
           </div>
-          <div className="w-6 h-0.5 bg-slate-300 dark:bg-slate-700" />
-          <div className={`flex items-center gap-1 px-3 py-1.5 rounded-full ${step >= 3 ? 'bg-pink-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`}>
-            <span>3</span> {language === 'bn' ? 'প্রমোশন' : 'Boost'}
+          <div className={`flex-1 h-0.5 rounded ${step >= 3 ? 'bg-emerald-600' : 'bg-slate-200 dark:bg-slate-700'}`} />
+          <div className={`flex items-center gap-1.5 ${step >= 3 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}`}>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${step >= 3 ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}`}>3</span>
+            <span className="whitespace-nowrap">{language === 'bn' ? 'প্রকাশ করুন' : 'Publish'}</span>
           </div>
         </div>
       </div>
@@ -1198,17 +1218,17 @@ export const CategoryForms: React.FC = () => {
           const draft = safeParseJSON<any>(rawDraft, null);
           if (!draft) return null;
           return (
-            <div className="mb-6 p-4 bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+            <div className="mb-5 p-3.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black text-amber-900 dark:text-amber-200">
-                    {language === 'bn' ? 'অসমাপ্ত খসড়া বিজ্ঞাপন পাওয়া গেছে (Saved Draft Found)' : 'Unfinished Ad Draft Found'}
+                  <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                    {language === 'bn' ? 'আগের খসড়া বিজ্ঞাপন পাওয়া গেছে' : 'Saved Draft Found'}
                   </h4>
                   <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                    {draft.title || (language === 'bn' ? 'শিরোনামহীন খসড়া' : 'Untitled Draft')} • {draft.savedAt || ''}
+                    {draft.title || (language === 'bn' ? 'শিরোনামহীন খসড়া' : 'Untitled Draft')} {draft.savedAt ? `· ${draft.savedAt}` : ''}
                   </p>
                 </div>
               </div>
@@ -1227,38 +1247,42 @@ export const CategoryForms: React.FC = () => {
                     if (draft.phone) setPhone(draft.phone);
                     setStep(2);
                   }}
-                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-lg text-xs shadow-xs transition cursor-pointer"
+                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-xs transition cursor-pointer"
                 >
-                  {language === 'bn' ? 'খসড়া উদ্ধার করুন' : 'Restore Draft'}
+                  {language === 'bn' ? 'চালিয়ে যান' : 'Resume'}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     safeStorage.removeItem('marketbd_ad_draft');
-                    window.location.reload();
+                    setDraftSavedMessage(false);
+                    setStep(1);
                   }}
-                  className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-red-500 hover:text-white text-slate-700 dark:text-slate-300 font-bold rounded-lg text-xs transition cursor-pointer"
+                  className="px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:text-red-600 text-slate-600 dark:text-slate-300 font-medium rounded-lg text-xs transition cursor-pointer"
                 >
-                  {language === 'bn' ? 'মুছে ফেলুন' : 'Discard'}
+                  {language === 'bn' ? 'বাতিল' : 'Discard'}
                 </button>
               </div>
             </div>
           );
-        } catch (e) {
+        } catch {
           return null;
         }
       })()}
 
-      {/* STEP 1: Select Category (Clean Marketplace Grid with Dual Category Images) */}
+      {/* STEP 1: Clean 16-Category Selector (Bikroy-style direct 1-tap list) */}
       {step === 1 && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xs">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
-            {language === 'bn' ? '১. সঠিক ক্যাটাগরি বেছে নিন' : '1. Select Category'}
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">
+            {language === 'bn' ? 'একটি ক্যাটাগরি নির্বাচন করুন' : 'Choose a category'}
           </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            {language === 'bn' ? 'পণ্য বা সেবার ধরন অনুযায়ী নিচের তালিকা থেকে বেছে নিন' : 'Pick the category that best matches your item or service'}
+          </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {CATEGORIES.map(cat => {
-              const [catImgOne, catImgTwo] = getCategoryDualImages(cat.id, cat.image, cat.secondaryImage, cat.images);
+              const catImg = getCategoryImageUrl(cat.id, cat.image);
               const isSelected = category === cat.id;
               return (
                 <button
@@ -1268,36 +1292,30 @@ export const CategoryForms: React.FC = () => {
                     setCategory(cat.id);
                     setStep(2);
                   }}
-                  className={`p-3 rounded-xl border text-left transition flex items-center gap-3 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 cursor-pointer ${
+                  className={`p-2.5 sm:p-3 rounded-xl border text-left transition flex items-center gap-3 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 cursor-pointer min-h-[56px] ${
                     isSelected
-                      ? 'border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40 font-semibold'
+                      ? 'border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40'
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                   }`}
                 >
-                  <div className="w-16 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 grid grid-cols-2 gap-0.5 p-0.5 shrink-0 overflow-hidden">
+                  <div className="w-14 h-10 rounded-lg bg-[#F4F7FA] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shrink-0 overflow-hidden">
                     <img
-                      src={catImgOne}
-                      alt={`${language === 'bn' ? cat.nameBn : cat.nameEn} 1`}
-                      className="w-full h-full object-cover rounded-[4px]"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                    />
-                    <img
-                      src={catImgTwo}
-                      alt={`${language === 'bn' ? cat.nameBn : cat.nameEn} 2`}
-                      className="w-full h-full object-cover rounded-[4px]"
+                      src={catImg}
+                      alt={language === 'bn' ? cat.nameBn : cat.nameEn}
+                      className="w-full h-full object-cover"
                       loading="lazy"
                       referrerPolicy="no-referrer"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                    <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
                       {language === 'bn' ? cat.nameBn : cat.nameEn}
                     </h3>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {getLiveCategoryCount(products, cat.id).toLocaleString()} {language === 'bn' ? 'টি বিজ্ঞাপন' : 'ads'}
                     </span>
                   </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
               );
             })}
@@ -1305,962 +1323,852 @@ export const CategoryForms: React.FC = () => {
         </div>
       )}
 
-      {/* STEP 2: Fill Details Form */}
+      {/* STEP 2: Bikroy.com-Style Simplified Product Posting Form */}
       {step === 2 && (() => {
         const currentCatObj = CATEGORIES.find(c => c.id === category);
         const categoryName = currentCatObj
           ? (language === 'bn' ? currentCatObj.nameBn : currentCatObj.nameEn)
           : category;
+        const isMobileOrAndroidApp =
+          typeof navigator !== 'undefined' &&
+          /MarketBDAndroidApp|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         return (
-          <form onSubmit={e => { e.preventDefault(); handleGoToStep3(); }} className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Orange Category Badge requested by user */}
-                <span className="bg-orange-500 text-white font-black px-3 py-1 rounded-lg text-xs shadow-xs flex items-center gap-1.5 animate-in fade-in">
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>{categoryName}</span>
-                </span>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100">
-                  {language === 'bn' ? 'প্রোডাক্ট ডিটেইলস পূরণ করুন (Fill Product Details)' : 'Fill Product Details'}
-                </h2>
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              handleGoToStep3();
+            }}
+            className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-6"
+          >
+            {/* Top Category Bar */}
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Tag className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {language === 'bn' ? 'নির্বাচিত ক্যাটাগরি' : 'Selected Category'}
+                  </p>
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+                    {categoryName}
+                  </h2>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="text-xs text-pink-600 dark:text-pink-400 font-bold hover:underline flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+                className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:underline shrink-0 cursor-pointer"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{language === 'bn' ? 'ক্যাটাগরি পরিবর্তন (Back)' : 'Change Category'}</span>
+                {language === 'bn' ? 'পরিবর্তন করুন' : 'Change'}
               </button>
             </div>
 
-          {/* Product Name / Advertisement Title (Single Mandatory Manual Input) */}
-          <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <label htmlFor="ad-title-input" className="block text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-pink-600" />
-                <span>{language === 'bn' ? 'বিজ্ঞাপনের শিরোনাম (Ad Title)' : 'Advertisement Title'}</span>
-                <span className="text-red-500 font-bold">* ({language === 'bn' ? 'বাধ্যতামূলক' : 'Mandatory'})</span>
-              </label>
-              <span className="text-[10px] text-slate-400 font-medium">
-                {title.length} {language === 'bn' ? 'অক্ষর' : 'chars'}
-              </span>
-            </div>
+            {/* 1. PHOTOS SECTION (Bikroy-style: Clear Take Photo & Upload Photo at top) */}
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`space-y-3 pb-6 border-b border-slate-100 dark:border-slate-800 transition-colors ${
+                isDragging ? 'bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl p-3' : ''
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {language === 'bn' ? 'পণ্যের ছবি যোগ করুন (১ থেকে ৫টি)' : 'Add up to 5 photos'} <span className="text-red-500">*</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {language === 'bn'
+                      ? 'প্রথম ছবিটি বিজ্ঞাপনের মূল কভার ছবি হিসেবে দেখাবে।'
+                      : 'The first photo appears as the main cover image.'}
+                  </p>
+                </div>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
+                  {images.length} / 5
+                </span>
+              </div>
 
-            <div>
-              <input
-                id="ad-title-input"
-                type="text"
-                value={title}
-                onChange={e => {
-                  setTitle(e.target.value);
-                  if (e.target.value.trim()) setTitleError('');
-                }}
-                placeholder={language === 'bn' ? fieldLabels.titlePlaceholderBn : fieldLabels.titlePlaceholderEn}
-                maxLength={100}
-                className={`w-full px-4 py-2.5 border rounded-lg text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-pink-500 shadow-2xs ${
-                  titleError ? 'border-red-500 ring-2 ring-red-400/20' : 'border-slate-300 dark:border-slate-700'
-                }`}
-                required
-              />
-              {titleError && (
-                <p className="text-xs font-bold text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1 animate-in fade-in">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{titleError}</span>
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Category specific fields */}
-          <div className="space-y-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-200/60 dark:border-slate-700">
-              <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-                {language === 'bn' ? 'স্পেসিফিকেশন ও তথ্য নির্বাচন (Dropdown)' : 'Specifications & Details Selection'}
-              </span>
-              <span className="text-[10px] bg-pink-100 dark:bg-pink-950/80 text-pink-700 dark:text-pink-300 font-bold px-2 py-0.5 rounded-full border border-pink-300">
-                {language === 'bn' ? 'ড্রপডাউন সিলেক্ট' : 'Dropdown Selection'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* VEHICLE SUB-CATEGORY SELECTION (Cars, Motorbikes, Bicycles, Others) */}
-              {(category === 'vehicles' || category === 'cars' || category === 'car' || category === 'motorcycles' || category === 'bike' || category === 'bikes') && (
-                <div className="sm:col-span-2 p-3.5 bg-blue-50/90 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800 space-y-2.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <label className="block text-xs font-black text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-                      <span>🚗</span>
-                      <span>{language === 'bn' ? 'যানবাহনের ধরন / সাব-ক্যাটাগরি ড্রপডাউন (Vehicle Sub-Category)' : 'Vehicle Sub-Category Dropdown'}</span>
-                      <span className="text-red-500 font-bold">* ({language === 'bn' ? 'বাধ্যতামূলক' : 'Required'})</span>
-                    </label>
-                    <span className="text-[10px] bg-blue-200/70 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 font-bold px-2 py-0.5 rounded-full">
-                      {vehicleSubCategory === 'cars' ? (language === 'bn' ? 'কার ও এসইউভি' : 'Car & SUV') :
-                       vehicleSubCategory === 'motorbikes' ? (language === 'bn' ? 'মোটর বাইক' : 'Motorbike') :
-                       vehicleSubCategory === 'bicycles' ? (language === 'bn' ? 'বাইসাইকেল' : 'Bicycle') :
-                       (language === 'bn' ? 'অন্যান্য ও কমার্শিয়াল' : 'Others / Commercial')}
-                    </span>
-                  </div>
-
-                  {/* Primary Dropdown Selection */}
-                  <select
-                    value={vehicleSubCategory}
-                    onChange={e => {
-                      const val = e.target.value as 'cars' | 'motorbikes' | 'bicycles' | 'others';
-                      setVehicleSubCategory(val);
-                      setBrand('');
-                      setModel('');
-                      setIsCustomBrand(false);
-                      setIsCustomModel(false);
-                    }}
-                    className="w-full px-3.5 py-2.5 border border-blue-300 dark:border-blue-700 rounded-lg text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold focus:outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
-                  >
-                    <option value="cars">🚗 {language === 'bn' ? 'কার, জিপ ও এসইউভি (Cars & SUVs)' : 'Cars, Jeeps & SUVs'}</option>
-                    <option value="motorbikes">🏍️ {language === 'bn' ? 'মোটর বাইক ও স্কুটার (Motorbikes & Scooters)' : 'Motorbikes & Scooters'}</option>
-                    <option value="bicycles">🚲 {language === 'bn' ? 'বাইসাইকেল (Bicycles & Cycles)' : 'Bicycles & Cycles'}</option>
-                    <option value="others">🚛 {language === 'bn' ? 'অন্যান্য যানবাহন, ট্রাক, সিএনজি ও অটোরিকশা (Others)' : 'Commercial Vehicles, Trucks & Others'}</option>
-                  </select>
-
-                  {/* Quick Select Buttons */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                    {[
-                      { id: 'cars', icon: '🚗', nameBn: 'কার ও এসইউভি', nameEn: 'Cars' },
-                      { id: 'motorbikes', icon: '🏍️', nameBn: 'মোটর বাইক', nameEn: 'Motorbikes' },
-                      { id: 'bicycles', icon: '🚲', nameBn: 'বাইসাইকেল', nameEn: 'Bicycles' },
-                      { id: 'others', icon: '🚛', nameBn: 'অন্যান্য যানবাহন', nameEn: 'Others' }
-                    ].map(sub => (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        onClick={() => {
-                          setVehicleSubCategory(sub.id as any);
-                          setBrand('');
-                          setModel('');
-                          setIsCustomBrand(false);
-                          setIsCustomModel(false);
-                        }}
-                        className={`px-2.5 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border ${
-                          vehicleSubCategory === sub.id
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-blue-200 dark:border-slate-700 hover:border-blue-400'
-                        }`}
-                      >
-                        <span>{sub.icon}</span>
-                        <span>{language === 'bn' ? sub.nameBn : sub.nameEn}</span>
-                      </button>
-                    ))}
-                  </div>
+              {imageError && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{imageError}</span>
                 </div>
               )}
 
-              {/* BRAND DROPDOWN */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  {language === 'bn' ? fieldLabels.brandLabelBn : fieldLabels.brandLabelEn}
-                </label>
-                {categoryBrands.length > 0 ? (
-                  <select
-                    value={isCustomBrand ? 'OTHER' : brand}
-                    onChange={e => {
-                      const val = e.target.value;
-                      if (val === 'OTHER') {
-                        setIsCustomBrand(true);
-                        setBrand('');
-                        setModel('');
-                      } else {
-                        setIsCustomBrand(false);
-                        setBrand(val);
-                        setModel('');
-                        setIsCustomModel(false);
-                      }
-                    }}
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-500 cursor-pointer"
-                  >
-                    <option value="">{language === 'bn' ? `-- ${fieldLabels.brandLabelBn} বেছে নিন --` : `-- Select ${fieldLabels.brandLabelEn} --`}</option>
-                    {categoryBrands.map(b => (
-                      <option key={b.brandEn} value={b.brandEn}>
-                        {language === 'bn' ? b.brandBn : b.brandEn}
-                      </option>
-                    ))}
-                    <option value="OTHER">{language === 'bn' ? '➕ অন্যান্য / অন্য অপশন টাইপ করুন' : '➕ Other / Type Custom Option'}</option>
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={brand}
-                    onChange={e => setBrand(e.target.value)}
-                    placeholder={language === 'bn' ? fieldLabels.brandPlaceholderBn : fieldLabels.brandPlaceholderEn}
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-pink-500"
-                  />
-                )}
+              {/* Hidden Native File Inputs */}
+              <input
+                id="android-camera-file-input"
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                onChange={handleFileUpload}
+              />
+              <input
+                id="android-gallery-file-input"
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*,image/jpeg,image/png,image/webp"
+                multiple
+                className="sr-only"
+                onChange={handleFileUpload}
+              />
 
-                {isCustomBrand && (
-                  <input
-                    type="text"
-                    value={brand}
-                    onChange={e => setBrand(e.target.value)}
-                    placeholder={language === 'bn' ? 'নিজের মতো টাইপ করুন...' : 'Type custom option...'}
-                    className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-pink-500 animate-in fade-in"
-                  />
+              {/* Explicit Take Photo & Upload Photo Action Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (images.length >= 5) {
+                      setImageError(language === 'bn' ? 'সর্বোচ্চ ৫টি ছবি আপলোড করা যাবে।' : 'Maximum 5 photos allowed.');
+                      return;
+                    }
+                    setImageError('');
+                    if (isMobileOrAndroidApp || !navigator.mediaDevices?.getUserMedia) {
+                      cameraInputRef.current?.click();
+                    } else {
+                      setIsLiveCameraOpen(true);
+                    }
+                  }}
+                  className="min-h-[48px] py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 shrink-0" />
+                  <span>{language === 'bn' ? 'ক্যামেরা দিয়ে ছবি তুলুন' : 'Take Photo'}</span>
+                </button>
+
+                <label
+                  htmlFor="android-gallery-file-input"
+                  onClick={(e) => {
+                    if (images.length >= 5) {
+                      e.preventDefault();
+                      setImageError(language === 'bn' ? 'সর্বোচ্চ ৫টি ছবি আপলোড করা যাবে।' : 'Maximum 5 photos allowed.');
+                    } else {
+                      setImageError('');
+                    }
+                  }}
+                  className="min-h-[48px] py-3 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ImageIcon className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>{language === 'bn' ? 'গ্যালারি থেকে আপলোড' : 'Upload Photo'}</span>
+                </label>
+              </div>
+
+              {/* Photo Preview Thumbnails */}
+              {images.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 pt-2">
+                  {images.map((img, idx) => (
+                    <div
+                      key={idx}
+                      className={`aspect-square rounded-xl overflow-hidden relative bg-slate-100 dark:bg-slate-800 ${
+                        idx === 0
+                          ? 'border-2 border-emerald-600'
+                          : 'border border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <WatermarkedImage src={img} alt={`Photo ${idx + 1}`} watermarkSize="sm" className="w-full h-full object-cover" />
+
+                      {idx === 0 && (
+                        <span className="absolute top-1.5 left-1.5 z-10 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded pointer-events-none">
+                          {language === 'bn' ? 'প্রধান' : 'Cover'}
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(idx)}
+                        className="absolute top-1.5 right-1.5 w-7 h-7 bg-slate-900/80 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition cursor-pointer z-20"
+                        title={language === 'bn' ? 'ছবি মুছুন' : 'Remove photo'}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetAsThumbnail(idx)}
+                          className="absolute bottom-1.5 left-1.5 right-1.5 py-1 bg-slate-900/80 hover:bg-emerald-600 text-white text-[10px] font-semibold rounded-md transition cursor-pointer z-20"
+                        >
+                          {language === 'bn' ? 'কভার করুন' : 'Make Cover'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 2. PRODUCT TITLE & ESSENTIAL DETAILS */}
+            <div className="space-y-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="ad-title-input" className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {language === 'bn' ? 'বিজ্ঞাপনের শিরোনাম' : 'Title'} <span className="text-red-500">*</span>
+                  </label>
+                  <span className="text-[11px] text-slate-400 tabular-nums">{title.length}/100</span>
+                </div>
+                <input
+                  id="ad-title-input"
+                  type="text"
+                  value={title}
+                  onChange={e => {
+                    setTitle(e.target.value);
+                    if (e.target.value.trim()) setTitleError('');
+                  }}
+                  placeholder={language === 'bn' ? fieldLabels.titlePlaceholderBn : fieldLabels.titlePlaceholderEn}
+                  maxLength={100}
+                  className={`w-full px-3.5 py-2.5 border rounded-lg text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-600 ${
+                    titleError ? 'border-red-500 ring-2 ring-red-400/20' : 'border-slate-300 dark:border-slate-700'
+                  }`}
+                  required
+                />
+                {titleError && (
+                  <p className="text-xs font-semibold text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{titleError}</span>
+                  </p>
                 )}
               </div>
 
-              {/* MODEL DROPDOWN */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  {language === 'bn' ? fieldLabels.modelLabelBn : fieldLabels.modelLabelEn}
-                </label>
-                {availableModels.length > 0 && !isCustomBrand ? (
-                  <select
-                    value={isCustomModel ? 'OTHER' : model}
-                    onChange={e => {
-                      const val = e.target.value;
-                      if (val === 'OTHER') {
-                        setIsCustomModel(true);
-                        setModel('');
-                      } else {
-                        setIsCustomModel(false);
-                        setModel(val);
-                      }
-                    }}
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-500 cursor-pointer"
-                  >
-                    <option value="">{language === 'bn' ? `-- ${fieldLabels.modelLabelBn} বেছে নিন --` : `-- Select ${fieldLabels.modelLabelEn} --`}</option>
-                    {availableModels.map(m => (
-                      <option key={m.en} value={m.en}>
-                        {language === 'bn' ? `${m.bn} (${m.en})` : `${m.en} (${m.bn})`}
-                      </option>
-                    ))}
-                    <option value="OTHER">{language === 'bn' ? '➕ অন্যান্য / অন্য মডেল টাইপ করুন' : '➕ Other / Type Custom Model'}</option>
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={model}
-                    onChange={e => setModel(e.target.value)}
-                    placeholder={language === 'bn' ? fieldLabels.modelPlaceholderBn : fieldLabels.modelPlaceholderEn}
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-pink-500"
-                  />
+              {/* Essential Category-Specific Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {(category === 'vehicles' || category === 'cars' || category === 'car' || category === 'motorcycles' || category === 'bike' || category === 'bikes') && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {language === 'bn' ? 'যানবাহনের ধরন' : 'Vehicle Type'} <span className="text-red-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { id: 'cars', nameBn: 'কার ও এসইউভি', nameEn: 'Cars' },
+                        { id: 'motorbikes', nameBn: 'মোটরবাইক', nameEn: 'Motorbikes' },
+                        { id: 'bicycles', nameBn: 'বাইসাইকেল', nameEn: 'Bicycles' },
+                        { id: 'others', nameBn: 'অন্যান্য', nameEn: 'Others' }
+                      ].map(sub => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => {
+                            setVehicleSubCategory(sub.id as any);
+                            setBrand('');
+                            setModel('');
+                            setIsCustomBrand(false);
+                            setIsCustomModel(false);
+                          }}
+                          className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border whitespace-nowrap ${
+                            vehicleSubCategory === sub.id
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                          }`}
+                        >
+                          {language === 'bn' ? sub.nameBn : sub.nameEn}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
-                {isCustomModel && availableModels.length > 0 && (
-                  <input
-                    type="text"
-                    value={model}
-                    onChange={e => setModel(e.target.value)}
-                    placeholder={language === 'bn' ? 'নিজের মতো টাইপ করুন...' : 'Type custom detail...'}
-                    className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-pink-500 animate-in fade-in"
-                  />
+                {/* Brand */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {language === 'bn' ? fieldLabels.brandLabelBn : fieldLabels.brandLabelEn}
+                  </label>
+                  {categoryBrands.length > 0 ? (
+                    <select
+                      value={isCustomBrand ? 'OTHER' : brand}
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val === 'OTHER') {
+                          setIsCustomBrand(true);
+                          setBrand('');
+                          setModel('');
+                        } else {
+                          setIsCustomBrand(false);
+                          setBrand(val);
+                          setModel('');
+                          setIsCustomModel(false);
+                        }
+                      }}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                    >
+                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
+                      {categoryBrands.map(b => (
+                        <option key={b.brandEn} value={b.brandEn}>
+                          {language === 'bn' ? b.brandBn : b.brandEn}
+                        </option>
+                      ))}
+                      <option value="OTHER">{language === 'bn' ? 'অন্যান্য (নিজে লিখুন)' : 'Other (Type manually)'}</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={brand}
+                      onChange={e => setBrand(e.target.value)}
+                      placeholder={language === 'bn' ? fieldLabels.brandPlaceholderBn : fieldLabels.brandPlaceholderEn}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                    />
+                  )}
+                  {isCustomBrand && (
+                    <input
+                      type="text"
+                      value={brand}
+                      onChange={e => setBrand(e.target.value)}
+                      placeholder={language === 'bn' ? 'নাম লিখুন...' : 'Enter name...'}
+                      className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                    />
+                  )}
+                </div>
+
+                {/* Model */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {language === 'bn' ? fieldLabels.modelLabelBn : fieldLabels.modelLabelEn}
+                  </label>
+                  {availableModels.length > 0 && !isCustomBrand ? (
+                    <select
+                      value={isCustomModel ? 'OTHER' : model}
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val === 'OTHER') {
+                          setIsCustomModel(true);
+                          setModel('');
+                        } else {
+                          setIsCustomModel(false);
+                          setModel(val);
+                        }
+                      }}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                    >
+                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
+                      {availableModels.map(m => (
+                        <option key={m.en} value={m.en}>
+                          {language === 'bn' ? `${m.bn} (${m.en})` : m.en}
+                        </option>
+                      ))}
+                      <option value="OTHER">{language === 'bn' ? 'অন্যান্য (নিজে লিখুন)' : 'Other (Type manually)'}</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={model}
+                      onChange={e => setModel(e.target.value)}
+                      placeholder={language === 'bn' ? fieldLabels.modelPlaceholderBn : fieldLabels.modelPlaceholderEn}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                    />
+                  )}
+                  {isCustomModel && availableModels.length > 0 && (
+                    <input
+                      type="text"
+                      value={model}
+                      onChange={e => setModel(e.target.value)}
+                      placeholder={language === 'bn' ? 'মডেল লিখুন...' : 'Enter model...'}
+                      className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                    />
+                  )}
+                </div>
+
+                {/* Essential Specs for Mobiles / Computers */}
+                {(category === 'mobiles' || category === 'electronics') && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">RAM</label>
+                      <select
+                        value={ram}
+                        onChange={e => setRam(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                      >
+                        <option value="">{language === 'bn' ? 'নির্বাচন করুন' : 'Select RAM'}</option>
+                        <option value="2 GB">2 GB</option>
+                        <option value="3 GB">3 GB</option>
+                        <option value="4 GB">4 GB</option>
+                        <option value="6 GB">6 GB</option>
+                        <option value="8 GB">8 GB</option>
+                        <option value="12 GB">12 GB</option>
+                        <option value="16 GB">16 GB</option>
+                        <option value="24 GB">24 GB</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        {language === 'bn' ? 'স্টোরেজ (Storage)' : 'Storage'}
+                      </label>
+                      <select
+                        value={storage}
+                        onChange={e => setStorage(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                      >
+                        <option value="">{language === 'bn' ? 'নির্বাচন করুন' : 'Select Storage'}</option>
+                        <option value="32 GB">32 GB</option>
+                        <option value="64 GB">64 GB</option>
+                        <option value="128 GB">128 GB</option>
+                        <option value="256 GB">256 GB</option>
+                        <option value="512 GB">512 GB</option>
+                        <option value="1 TB">1 TB</option>
+                      </select>
+                    </div>
+                  </>
                 )}
-              </div>
 
-              {/* RAM & STORAGE for Mobiles / Electronics */}
-              {(category === 'mobiles' || category === 'electronics') && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">RAM</label>
-                    <select
-                      value={ram}
-                      onChange={e => setRam(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- RAM নির্বাচন করুন --' : '-- Select RAM --'}</option>
-                      <option value="2 GB">2 GB</option>
-                      <option value="3 GB">3 GB</option>
-                      <option value="4 GB">4 GB</option>
-                      <option value="6 GB">6 GB</option>
-                      <option value="8 GB">8 GB</option>
-                      <option value="12 GB">12 GB</option>
-                      <option value="16 GB">16 GB</option>
-                      <option value="24 GB">24 GB</option>
-                    </select>
-                  </div>
+                {/* Essential Specs for Property */}
+                {category === 'property' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        {language === 'bn' ? 'আয়তন (Sqft / কাঠা)' : 'Size (Sqft / Katha)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={sqft}
+                        onChange={e => setSqft(e.target.value)}
+                        placeholder={language === 'bn' ? 'যেমন: 1250 Sqft বা ৫ কাঠা' : 'e.g. 1250 Sqft or 5 Katha'}
+                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {language === 'bn' ? 'বেডরুম' : 'Beds'}
+                        </label>
+                        <input
+                          type="text"
+                          value={bedrooms}
+                          onChange={e => setBedrooms(e.target.value)}
+                          placeholder="e.g. 3"
+                          className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {language === 'bn' ? 'বাথরুম' : 'Baths'}
+                        </label>
+                        <input
+                          type="text"
+                          value={bathrooms}
+                          onChange={e => setBathrooms(e.target.value)}
+                          placeholder="e.g. 2"
+                          className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Storage</label>
-                    <select
-                      value={storage}
-                      onChange={e => setStorage(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- Storage নির্বাচন করুন --' : '-- Select Storage --'}</option>
-                      <option value="32 GB">32 GB</option>
-                      <option value="64 GB">64 GB</option>
-                      <option value="128 GB">128 GB</option>
-                      <option value="256 GB">256 GB</option>
-                      <option value="512 GB">512 GB</option>
-                      <option value="1 TB">1 TB</option>
-                    </select>
-                  </div>
+                {/* Essential Specs for Jobs */}
+                {category === 'jobs' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        {language === 'bn' ? 'চাকরির ধরন' : 'Job Type'}
+                      </label>
+                      <select
+                        value={jobType}
+                        onChange={e => setJobType(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                      >
+                        <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
+                        <option value="Full Time (ফুল টাইম)">Full Time</option>
+                        <option value="Part Time (পার্ট টাইম)">Part Time</option>
+                        <option value="Work From Home / Remote">Remote</option>
+                        <option value="Contractual / Internship">Contractual / Internship</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        {language === 'bn' ? 'মাসিক বেতন' : 'Salary Range'}
+                      </label>
+                      <input
+                        type="text"
+                        value={jobSalary}
+                        onChange={e => setJobSalary(e.target.value)}
+                        placeholder={language === 'bn' ? 'যেমন: ২৫,০০০ - ৩৫,০০০' : 'e.g. 25,000 - 35,000'}
+                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                      />
+                    </div>
+                  </>
+                )}
 
+                {/* Essential Spec for Fashion */}
+                {category === 'fashion' && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'প্রসেসর / চিপসেট' : 'Processor'}
-                    </label>
-                    <input
-                      type="text"
-                      value={processor}
-                      onChange={e => setProcessor(e.target.value)}
-                      placeholder="e.g. Snapdragon 8 Gen 3, Apple A17 Pro, Dimensity 9300, M3 Max"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              {category === 'mobiles' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ক্যামেরা (Camera MP)' : 'Camera'}
-                    </label>
-                    <input
-                      type="text"
-                      value={camera}
-                      onChange={e => setCamera(e.target.value)}
-                      placeholder="e.g. 200 MP + 50 MP Zeiss / 50 MP Selfie"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ব্যাটারি ও চার্জিং' : 'Battery & Charging'}
-                    </label>
-                    <input
-                      type="text"
-                      value={battery}
-                      onChange={e => setBattery(e.target.value)}
-                      placeholder="e.g. 5000 mAh (120W Fast Charge)"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ডিসপ্লে (Display)' : 'Display'}
-                    </label>
-                    <input
-                      type="text"
-                      value={displayType}
-                      onChange={e => setDisplayType(e.target.value)}
-                      placeholder="e.g. 6.78 AMOLED 120Hz LTPO"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'কালার / রঙ (Color)' : 'Color'}
-                    </label>
-                    <select
-                      value={color}
-                      onChange={e => setColor(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- রঙ নির্বাচন করুন --' : '-- Select Color --'}</option>
-                      <option value="Black">Black (কালো)</option>
-                      <option value="White">White (সাদা)</option>
-                      <option value="Blue">Blue (নীল)</option>
-                      <option value="Green">Green (সবুজ)</option>
-                      <option value="Red">Red (লাল)</option>
-                      <option value="Silver">Silver (সিলভার)</option>
-                      <option value="Gold">Gold (গোল্ড)</option>
-                      <option value="Purple">Purple (পার্পল)</option>
-                      <option value="Pink">Pink (পিঙ্ক)</option>
-                      <option value="Titanium">Titanium (টাইটানিয়াম)</option>
-                      <option value="Others">Others (অন্যান্য)</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              {/* Odometer Mileage for Vehicles */}
-              {category === 'vehicles' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'কিলোমিটার (Odometer/Mileage)' : 'Mileage (KM)'}
-                    </label>
-                    <select
-                      value={mileage}
-                      onChange={e => setMileage(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- কিলোমিটার নির্বাচন করুন --' : '-- Select Mileage --'}</option>
-                      <option value="1,000 KM">1,000 KM</option>
-                      <option value="5,000 KM">5,000 KM</option>
-                      <option value="10,000 KM">10,000 KM</option>
-                      <option value="15,000 KM">15,000 KM</option>
-                      <option value="20,000 KM">20,000 KM</option>
-                      <option value="30,000 KM+">30,000 KM+</option>
-                      <option value="50,000 KM+">50,000 KM+</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ইঞ্জিন ক্ষমতা (Engine CC)' : 'Engine CC'}
-                    </label>
-                    <input
-                      type="text"
-                      value={engineCc}
-                      onChange={e => setEngineCc(e.target.value)}
-                      placeholder="e.g. 155 CC, 1500 CC Hybrid"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ফুয়েল / জ্বালানী টাইপ' : 'Fuel Type'}
-                    </label>
-                    <select
-                      value={fuelType}
-                      onChange={e => setFuelType(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- ফুয়েল টাইপ --' : '-- Fuel Type --'}</option>
-                      <option value="Octane / Petrol">Octane / Petrol</option>
-                      <option value="CNG / LPG">CNG / LPG</option>
-                      <option value="Hybrid (Octane + Battery)">Hybrid</option>
-                      <option value="Electric EV">Electric EV</option>
-                      <option value="Diesel">Diesel</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              {/* Property Specs */}
-              {category === 'property' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'সাইজ (Sqft / Katha)' : 'Size (Sqft / Katha)'}
-                    </label>
-                    <select
-                      value={sqft}
-                      onChange={e => setSqft(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- সাইজ নির্বাচন করুন --' : '-- Select Size --'}</option>
-                      <option value="800 Sqft">800 Sqft</option>
-                      <option value="1000 Sqft">1000 Sqft</option>
-                      <option value="1250 Sqft">1250 Sqft</option>
-                      <option value="1500 Sqft">1500 Sqft</option>
-                      <option value="1850 Sqft">1850 Sqft</option>
-                      <option value="2200 Sqft">2200 Sqft</option>
-                      <option value="3 Katha Plot">3 Katha Plot</option>
-                      <option value="5 Katha Plot">5 Katha Plot</option>
-                      <option value="10 Katha Plot">10 Katha Plot</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'বেডরুম' : 'Bedrooms'}
-                    </label>
-                    <input
-                      type="text"
-                      value={bedrooms}
-                      onChange={e => setBedrooms(e.target.value)}
-                      placeholder="e.g. 3 Bed"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'বাথরুম' : 'Bathrooms'}
-                    </label>
-                    <input
-                      type="text"
-                      value={bathrooms}
-                      onChange={e => setBathrooms(e.target.value)}
-                      placeholder="e.g. 3 Bath"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ফেস বা দিক (Facing)' : 'Facing Direction'}
-                    </label>
-                    <select
-                      value={facing}
-                      onChange={e => setFacing(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- দিক নির্বাচন করুন --' : '-- Select Facing --'}</option>
-                      <option value="South Facing (দক্ষিণমুখী)">South Facing (দক্ষিণমুখী)</option>
-                      <option value="East Facing (পূর্বমুখী)">East Facing (পূর্বমুখী)</option>
-                      <option value="North Facing (উত্তরমুখী)">North Facing (উত্তরমুখী)</option>
-                      <option value="West Facing (পশ্চিমমুখী)">West Facing (পশ্চিমমুখী)</option>
-                      <option value="Corner Plot (কোরনার প্লট)">Corner Plot (কোরনার প্লট)</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              {/* Fashion Specs */}
-              {category === 'fashion' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'সাইজ (Clothing Size)' : 'Size'}
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {language === 'bn' ? 'সাইজ' : 'Size'}
                     </label>
                     <select
                       value={clothingSize}
                       onChange={e => setClothingSize(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
                     >
-                      <option value="">{language === 'bn' ? '-- সাইজ নির্বাচন করুন --' : '-- Select Size --'}</option>
-                      <option value="S (Small)">S (Small)</option>
-                      <option value="M (Medium)">M (Medium)</option>
-                      <option value="L (Large)">L (Large)</option>
-                      <option value="XL (Extra Large)">XL (Extra Large)</option>
-                      <option value="XXL (2XL)">XXL (2XL)</option>
-                      <option value="38 / 40 / 42">38 / 40 / 42</option>
+                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select Size'}</option>
+                      <option value="S (Small)">S</option>
+                      <option value="M (Medium)">M</option>
+                      <option value="L (Large)">L</option>
+                      <option value="XL (Extra Large)">XL</option>
+                      <option value="XXL (2XL)">XXL</option>
                       <option value="Free Size">Free Size</option>
                     </select>
                   </div>
+                )}
 
+                {/* Essential Spec for Home & Furniture */}
+                {(category === 'home_furniture' || category === 'furniture') && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'উপাদান / ফেব্রিক্স (Material)' : 'Material'}
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {language === 'bn' ? 'উপাদান (Material)' : 'Material'}
                     </label>
                     <input
                       type="text"
-                      value={fabricMaterial}
-                      onChange={e => setFabricMaterial(e.target.value)}
-                      placeholder="e.g. 100% Pure Cotton, Silk, Georgette, Denim"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'কালার / রঙ' : 'Color'}
-                    </label>
-                    <input
-                      type="text"
-                      value={color}
-                      onChange={e => setColor(e.target.value)}
-                      placeholder="e.g. Navy Blue, Black, Maroon, White"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* Furniture Specs */}
-              {category === 'furniture' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'উপাদান (Wood / Material)' : 'Material'}
-                    </label>
-                    <select
                       value={furnitureMaterial}
                       onChange={e => setFurnitureMaterial(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- কাঠের ধরণ বেছে নিন --' : '-- Select Material --'}</option>
-                      <option value="Chittagong Teak (চিটাগাং সেগুন)">Chittagong Teak (চিটাগাং সেগুন)</option>
-                      <option value="Segun Wood (সেগুন কাঠ)">Segun Wood (সেগুন কাঠ)</option>
-                      <option value="Sheesham Wood (মেহগনি কাঠ)">Sheesham / Mahogany Wood</option>
-                      <option value="Processed Wood Board">Processed Board / MDF</option>
-                      <option value="Stainless Steel / Metal">Metal / Steel</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'কালার / ফিনিশিং' : 'Color / Finishing'}
-                    </label>
-                    <input
-                      type="text"
-                      value={color}
-                      onChange={e => setColor(e.target.value)}
-                      placeholder="e.g. Antique Polish, Natural Wood, Walnut, White"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
+                      placeholder={language === 'bn' ? 'যেমন: সেগুন কাঠ, মেটাল' : 'e.g. Teak Wood, Metal'}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                     />
                   </div>
-                </>
-              )}
+                )}
 
-              {/* Home Appliances Specs */}
-              {category === 'home_appliances' && (
-                <>
+                {/* Essential Spec for Books / Sports */}
+                {(category === 'books_sports' || category === 'books') && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'ক্যাপাসিটি / পাওয়ার (Ton / Liter / Watt)' : 'Capacity / Power'}
-                    </label>
-                    <input
-                      type="text"
-                      value={applianceCapacity}
-                      onChange={e => setApplianceCapacity(e.target.value)}
-                      placeholder="e.g. 1.5 Ton, 350 Litre, 2000 Watt"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* Books Specs */}
-              {category === 'books' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'লেখক / প্রকাশনী (Author / Publisher)' : 'Author / Publisher'}
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {language === 'bn' ? 'লেখক / ধরন' : 'Author / Type'}
                     </label>
                     <input
                       type="text"
                       value={author}
                       onChange={e => setAuthor(e.target.value)}
-                      placeholder="e.g. হুমায়ূন আহমেদ / প্রথমা প্রকাশন"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
+                      placeholder={language === 'bn' ? 'যেমন: হুমায়ূন আহমেদ / ক্রিকেট ব্যাট' : 'e.g. Author or Item type'}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                     />
                   </div>
-                </>
-              )}
+                )}
 
-              {/* Jobs Specs */}
-              {category === 'jobs' && (
-                <>
+                {/* Essential Spec for Services & Construction */}
+                {(category === 'services' || category === 'repair_construction') && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'চাকরির ধরণ (Job Type)' : 'Job Type'}
-                    </label>
-                    <select
-                      value={jobType}
-                      onChange={e => setJobType(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- চাকরির ধরণ বেছে নিন --' : '-- Select Job Type --'}</option>
-                      <option value="Full Time (ফুল টাইম)">Full Time (ফুল টাইম)</option>
-                      <option value="Part Time (পার্ট টাইম)">Part Time (পার্ট টাইম)</option>
-                      <option value="Work From Home / Remote">Work From Home / Remote</option>
-                      <option value="Contractual / Internship">Contractual / Internship</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'বেতন পরিসর (Salary Range)' : 'Salary Range'}
-                    </label>
-                    <input
-                      type="text"
-                      value={jobSalary}
-                      onChange={e => setJobSalary(e.target.value)}
-                      placeholder="e.g. ৳২৫,০০০ - ৳৩৫,০০০ (Monthly)"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* Education Specs */}
-              {category === 'education' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'শ্রেণী / লেভেল (Class / Level)' : 'Class / Level'}
-                    </label>
-                    <input
-                      type="text"
-                      value={educationClass}
-                      onChange={e => setEducationClass(e.target.value)}
-                      placeholder="e.g. Class 1-10, SSC / HSC, Varsity Coaching"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* Services & Construction Specs */}
-              {(category === 'services' || category === 'repair_construction') && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'সার্ভিস এরিয়া কভারেজ' : 'Service Coverage Area'}
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {language === 'bn' ? 'সার্ভিস এলাকা' : 'Service Area'}
                     </label>
                     <input
                       type="text"
                       value={serviceArea}
                       onChange={e => setServiceArea(e.target.value)}
-                      placeholder="e.g. সমগ্র ঢাকা সিটি / অল বাংলাদেশ"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
+                      placeholder={language === 'bn' ? 'যেমন: ঢাকা সিটি / সারা বাংলাদেশ' : 'e.g. Dhaka City / Nationwide'}
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
                     />
                   </div>
-                </>
-              )}
+                )}
 
-              {/* Baby & Kids Specs */}
-              {(category === 'baby_kids' || category === 'baby') && (
-                <>
+                {/* Essential Spec for Baby & Kids */}
+                {(category === 'baby_kids' || category === 'baby') && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'বয়স সীমানা (Age Group)' : 'Age Group'}
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {language === 'bn' ? 'শিশুর বয়স' : 'Age Group'}
                     </label>
                     <select
                       value={babyAgeGroup}
                       onChange={e => setBabyAgeGroup(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
+                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
                     >
-                      <option value="">{language === 'bn' ? '-- বয়স সীমানা বেছে নিন --' : '-- Select Age Group --'}</option>
-                      <option value="0-6 Months">0-6 Months (০-৬ মাস)</option>
-                      <option value="6-12 Months">6-12 Months (৬-১২ মাস)</option>
-                      <option value="1-3 Years">1-3 Years (১-৩ বছর)</option>
-                      <option value="3-5 Years">3-5 Years (৩-৫ বছর)</option>
-                      <option value="5-8 Years">5-8 Years (৫-৮ বছর)</option>
-                      <option value="8-12 Years">8-12 Years (৮-১২ বছর)</option>
-                      <option value="All Ages">All Ages (সকল বয়সের শিশু)</option>
+                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select Age'}</option>
+                      <option value="0-6 Months">0-6 Months</option>
+                      <option value="6-12 Months">6-12 Months</option>
+                      <option value="1-3 Years">1-3 Years</option>
+                      <option value="3-5 Years">3-5 Years</option>
+                      <option value="5-12 Years">5-12 Years</option>
                     </select>
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'লিঙ্গ (Gender Target)' : 'Gender Target'}
-                    </label>
-                    <select
-                      value={babyGender}
-                      onChange={e => setBabyGender(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- লিঙ্গ নির্বাচন করুন --' : '-- Select Gender --'}</option>
-                      <option value="Unisex">Unisex / Gender Neutral (সকল শিশু)</option>
-                      <option value="Baby Boy">Baby Boy (ছেলে শিশু)</option>
-                      <option value="Baby Girl">Baby Girl (মেয়ে শিশু)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'আইটেম ক্যাটাগরি (Item Type)' : 'Item Type'}
-                    </label>
-                    <select
-                      value={babyItemType}
-                      onChange={e => setBabyItemType(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- আইটেম টাইপ বেছে নিন --' : '-- Select Item Type --'}</option>
-                      <option value="Stroller & Pram">Stroller, Pram & Walker (প্রাম ও ওয়াকার)</option>
-                      <option value="Toys & Games">Toys, Puzzles & Games (খেলনা ও লার্নিং)</option>
-                      <option value="Baby Clothing & Shoes">Baby Clothing & Shoes (পোশাক ও জুতা)</option>
-                      <option value="Diapers & Skincare">Diapers & Skincare (ডায়াপার ও যত্ন)</option>
-                      <option value="Cot, Bedding & Blanket">Cot, Bedding & Blanket (খাট ও কাঁথা)</option>
-                      <option value="Feeding & High Chair">Feeding Gear & High Chair (ফিডিং ও হাই চেয়ার)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'উপাদান ও সেফটি মান (Safety Material)' : 'Safety Material'}
-                    </label>
-                    <select
-                      value={babySafetyMaterial}
-                      onChange={e => setBabySafetyMaterial(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? '-- সেফটি উপাদান বেছে নিন --' : '-- Select Safety Material --'}</option>
-                      <option value="100% Non-Toxic & BPA Free">100% Non-Toxic & BPA Free</option>
-                      <option value="100% Pure Soft Organic Cotton">100% Pure Soft Organic Cotton</option>
-                      <option value="Soft Cushion & Washable Cover">Soft Cushion & Washable Cover</option>
-                      <option value="Solid Wooden / Metal Safety Frame">Solid Wooden / Metal Safety Frame</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                      {language === 'bn' ? 'কালার / রঙ (Color)' : 'Color'}
-                    </label>
-                    <input
-                      type="text"
-                      value={color}
-                      onChange={e => setColor(e.target.value)}
-                      placeholder="e.g. Baby Pink, Sky Blue, Yellow, Red, White, Multicolor"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Condition & Price */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                {language === 'bn' ? 'কন্ডিশন' : 'Condition'} *
-              </label>
-              <select
-                value={condition}
-                onChange={e => setCondition(e.target.value as Condition)}
-                className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-pink-600 cursor-pointer shadow-2xs"
-              >
-                <option value="brand_new">{language === 'bn' ? 'একদম নতুন (Brand New)' : 'Brand New'}</option>
-                <option value="used_like_new">{language === 'bn' ? 'ব্যবহৃত - নতুনের মত' : 'Used - Like New'}</option>
-                <option value="used_good">{language === 'bn' ? 'ব্যবহৃত - ভালো অবস্থা' : 'Used - Good'}</option>
-                <option value="refurbished">{language === 'bn' ? 'রিফার্বিশড' : 'Refurbished'}</option>
-              </select>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1">
-                  <span>{language === 'bn' ? 'দ্রব্যের মূল্য (Price in BDT)' : 'Item Price (BDT)'}</span>
-                  <span className="text-red-500 font-bold">* ({language === 'bn' ? 'বাধ্যতামূলক' : 'Mandatory'})</span>
-                </label>
-                <span className="text-[10px] bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-400 font-bold px-2 py-0.5 rounded">
-                  {language === 'bn' ? 'পূরণ আবশ্যক' : 'Required'}
-                </span>
+                )}
               </div>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 font-black text-sm pointer-events-none">
-                  ৳
-                </span>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={price}
-                  onChange={e => {
-                    setPrice(e.target.value);
-                    if (e.target.value.trim() && parseFloat(e.target.value) > 0) {
-                      setPriceError('');
-                    }
-                  }}
-                  placeholder="e.g. 45000"
-                  className={`w-full pl-8 pr-3 py-2.5 border rounded-lg text-xs bg-white dark:bg-slate-800 focus:outline-none focus:border-pink-600 font-bold text-pink-600 dark:text-pink-400 placeholder-slate-400 dark:placeholder-slate-500 shadow-2xs ${
-                    priceError ? 'border-red-500 ring-2 ring-red-400/20' : 'border-slate-300 dark:border-slate-700'
-                  }`}
-                  required
-                />
-              </div>
-              {priceError ? (
-                <p className="text-xs font-bold text-red-600 dark:text-red-400 mt-1 flex items-center gap-1 animate-in fade-in">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{priceError}</span>
-                </p>
-              ) : (
-                <label className="flex items-center gap-2 mt-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isNegotiable}
-                    onChange={e => setIsNegotiable(e.target.checked)}
-                    className="rounded text-pink-600 focus:ring-pink-500"
-                  />
-                  <span>{language === 'bn' ? 'দাম আলোচনা সাপেক্ষ (Negotiable)' : 'Price Negotiable'}</span>
-                </label>
-              )}
-            </div>
-          </div>
 
-          {/* Description */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-              {language === 'bn' ? 'বিস্তারিত বর্ণনা' : 'Description'}
-            </label>
-            <textarea
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-              rows={4}
-              placeholder={
-                language === 'bn'
-                  ? 'আপনার প্রোডাক্টটির বিশেষ বৈশিষ্ট্য ও কন্ডিশন সম্পর্কে স্পষ্ট করে লিখুন...'
-                  : 'Write clear description about the item features...'
-              }
-              className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-pink-600"
-            />
-          </div>
-
-          {/* MORE OPTIONS TOGGLE - keeps core form short, extra optional fields behind a click, as requested */}
-          {!showMoreAdOptions ? (
-            <button
-              type="button"
-              onClick={() => setShowMoreAdOptions(true)}
-              className="w-full flex items-center justify-center gap-1.5 py-3 rounded-xl border-2 border-dashed border-pink-400 dark:border-pink-500/60 text-pink-600 dark:text-pink-400 font-bold text-xs hover:bg-pink-50 dark:hover:bg-pink-950/30 transition cursor-pointer"
-            >
-              <span>{language === 'bn' ? '+ আরও অপশন (ঐচ্ছিক ফিচার সিলেক্ট করুন)' : '+ More Options (Optional Features)'}</span>
-            </button>
-          ) : (
-            <>
-          {/* ITEM FEATURES SELECTION */}
-          <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-200/60 dark:border-slate-700">
-              <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                {language === 'bn' ? 'প্রোডাক্টের বিশেষ ফিচার ও সুবিধাসমূহ সিলেক্ট করুন (Item Features)' : 'Select Item Features & Highlights'}
-              </span>
-              <span className="text-[10px] bg-pink-100 dark:bg-pink-950/80 text-pink-700 dark:text-pink-300 font-bold px-2.5 py-0.5 rounded-full">
-                {selectedFeatures.length} {language === 'bn' ? 'টি নির্বাচিত' : 'Selected'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {(CATEGORY_FEATURES_MAP[category] || CATEGORY_FEATURES_MAP['default']).map(feat => {
-                const label = language === 'bn' ? feat.bn : feat.en;
-                const isChecked = selectedFeatures.includes(label);
-                return (
-                  <label
-                    key={feat.id}
-                    className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition ${
-                      isChecked
-                        ? 'border-pink-600 bg-pink-50/70 dark:bg-pink-950/40 font-semibold text-slate-900 dark:text-slate-100 shadow-2xs'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={e => {
-                        if (e.target.checked) {
-                          setSelectedFeatures(prev => [...prev, label]);
-                        } else {
-                          setSelectedFeatures(prev => prev.filter(f => f !== label));
-                        }
-                      }}
-                      className="rounded text-pink-600 focus:ring-pink-500 w-4 h-4"
-                    />
-                    <span>{label}</span>
+              {/* Condition & Price (Bikroy-style clean inline selectors) */}
+              <div className="space-y-4 pt-1">
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+                    {language === 'bn' ? 'কন্ডিশন' : 'Condition'} <span className="text-red-500">*</span>
                   </label>
-                );
-              })}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { id: 'brand_new', bn: 'নতুন (New)', en: 'New' },
+                      { id: 'used_like_new', bn: 'নতুনের মতো', en: 'Like New' },
+                      { id: 'used_good', bn: 'ব্যবহৃত', en: 'Used' },
+                      { id: 'refurbished', bn: 'রিফার্বিশড', en: 'Refurbished' }
+                    ].map(opt => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setCondition(opt.id as Condition)}
+                        className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+                          condition === opt.id
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                        }`}
+                      >
+                        {language === 'bn' ? opt.bn : opt.en}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+                    {language === 'bn' ? 'দাম (টাকা)' : 'Price (৳)'} <span className="text-red-500">*</span>
+                  </label>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="relative flex-1">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 font-bold text-sm pointer-events-none">
+                        ৳
+                      </span>
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={price}
+                        onChange={e => {
+                          setPrice(e.target.value);
+                          if (e.target.value.trim() && parseFloat(e.target.value) > 0) {
+                            setPriceError('');
+                          }
+                        }}
+                        placeholder={language === 'bn' ? 'যেমন: 45000' : 'e.g. 45000'}
+                        className={`w-full pl-8 pr-3.5 py-2.5 border rounded-lg text-sm bg-white dark:bg-slate-900 focus:outline-none focus:border-emerald-600 font-bold text-slate-900 dark:text-slate-100 tabular-nums ${
+                          priceError ? 'border-red-500 ring-2 ring-red-400/20' : 'border-slate-300 dark:border-slate-700'
+                        }`}
+                        required
+                      />
+                    </div>
+                    <label className="flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer shrink-0 select-none">
+                      <input
+                        type="checkbox"
+                        checked={isNegotiable}
+                        onChange={e => setIsNegotiable(e.target.checked)}
+                        className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>{language === 'bn' ? 'দাম আলোচনা সাপেক্ষ' : 'Negotiable'}</span>
+                    </label>
+                  </div>
+                  {priceError && (
+                    <p className="text-xs font-semibold text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{priceError}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+                    {language === 'bn' ? 'বিবরণ (ঐচ্ছিক)' : 'Description'}
+                  </label>
+                  <textarea
+                    value={description}
+                    onChange={e => setDescription(e.target.value)}
+                    rows={3}
+                    placeholder={
+                      language === 'bn'
+                        ? 'পণ্যের অবস্থা, ব্যবহারের সময়কাল ও গুরুত্বপূর্ণ তথ্য লিখুন...'
+                        : 'Describe your item condition, usage, and key details...'
+                    }
+                    className="w-full px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+
+              {/* Progressive Disclosure for Secondary Specs & Features */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreAdOptions(!showMoreAdOptions)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  {showMoreAdOptions ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  <span>
+                    {showMoreAdOptions
+                      ? (language === 'bn' ? 'অতিরিক্ত তথ্য লুকান' : 'Hide extra details')
+                      : (language === 'bn' ? '+ আরও তথ্য ও ফিচার যোগ করুন (ঐচ্ছিক)' : '+ Add more specs & features (Optional)')}
+                  </span>
+                </button>
+
+                {showMoreAdOptions && (
+                  <div className="mt-3 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                    {/* Optional Technical Specs per category */}
+                    {category === 'mobiles' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={processor}
+                          onChange={e => setProcessor(e.target.value)}
+                          placeholder={language === 'bn' ? 'প্রসেসর (যেমন: Snapdragon 8 Gen 3)' : 'Processor (e.g. Snapdragon 8 Gen 3)'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        />
+                        <input
+                          type="text"
+                          value={camera}
+                          onChange={e => setCamera(e.target.value)}
+                          placeholder={language === 'bn' ? 'ক্যামেরা (যেমন: 50 MP)' : 'Camera (e.g. 50 MP)'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        />
+                        <input
+                          type="text"
+                          value={battery}
+                          onChange={e => setBattery(e.target.value)}
+                          placeholder={language === 'bn' ? 'ব্যাটারি (যেমন: 5000 mAh)' : 'Battery (e.g. 5000 mAh)'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        />
+                        <input
+                          type="text"
+                          value={color}
+                          onChange={e => setColor(e.target.value)}
+                          placeholder={language === 'bn' ? 'রঙ (যেমন: Black)' : 'Color (e.g. Black)'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                    )}
+
+                    {category === 'vehicles' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={mileage}
+                          onChange={e => setMileage(e.target.value)}
+                          placeholder={language === 'bn' ? 'মাইলেজ (যেমন: 15,000 KM)' : 'Mileage (e.g. 15,000 KM)'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        />
+                        <input
+                          type="text"
+                          value={engineCc}
+                          onChange={e => setEngineCc(e.target.value)}
+                          placeholder={language === 'bn' ? 'ইঞ্জিন CC (যেমন: 1500 CC)' : 'Engine CC (e.g. 1500 CC)'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        />
+                        <select
+                          value={fuelType}
+                          onChange={e => setFuelType(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer"
+                        >
+                          <option value="">{language === 'bn' ? 'জ্বালানি ধরন' : 'Fuel Type'}</option>
+                          <option value="Octane / Petrol">Octane / Petrol</option>
+                          <option value="CNG / LPG">CNG / LPG</option>
+                          <option value="Hybrid (Octane + Battery)">Hybrid</option>
+                          <option value="Electric EV">Electric EV</option>
+                          <option value="Diesel">Diesel</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {category === 'property' && (
+                      <select
+                        value={facing}
+                        onChange={e => setFacing(e.target.value)}
+                        className="w-full sm:w-1/2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-pointer"
+                      >
+                        <option value="">{language === 'bn' ? 'কোনমুখী (Facing)' : 'Facing Direction'}</option>
+                        <option value="South Facing (দক্ষিণমুখী)">South Facing</option>
+                        <option value="East Facing (পূর্বমুখী)">East Facing</option>
+                        <option value="North Facing (উত্তরমুখী)">North Facing</option>
+                        <option value="West Facing (পশ্চিমমুখী)">West Facing</option>
+                        <option value="Corner Plot (কোরনার প্লট)">Corner Plot</option>
+                      </select>
+                    )}
+
+                    {/* Feature Highlights */}
+                    <div>
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                        {language === 'bn' ? 'বিশেষ সুবিধাসমূহ' : 'Highlights & Features'}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {(CATEGORY_FEATURES_MAP[category] || CATEGORY_FEATURES_MAP['default']).map(feat => {
+                          const label = language === 'bn' ? feat.bn : feat.en;
+                          const isChecked = selectedFeatures.includes(label);
+                          return (
+                            <label
+                              key={feat.id}
+                              className={`flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer transition ${
+                                isChecked
+                                  ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 font-medium text-slate-900 dark:text-slate-100'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={e => {
+                                  if (e.target.checked) {
+                                    setSelectedFeatures(prev => [...prev, label]);
+                                  } else {
+                                    setSelectedFeatures(prev => prev.filter(f => f !== label));
+                                  }
+                                }}
+                                className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                              />
+                              <span>{label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
-              <button
-                type="button"
-                onClick={() => setShowMoreAdOptions(false)}
-                className="w-full flex items-center justify-center gap-1 py-1 text-[11px] font-bold text-slate-500 hover:underline cursor-pointer"
-              >
-                <span>{language === 'bn' ? 'কম অপশন দেখান' : 'Show fewer options'}</span>
-              </button>
-            </>
-          )}
-
-
-          {/* CONTACT MOBILE NUMBER & PRIVACY SECTION */}
-          <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <label className="block text-xs font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <Phone className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                <span>
-                  {language === 'bn'
-                    ? 'যোগাযোগের মোবাইল নম্বর (বাধ্যতামূলক)'
-                    : 'Contact Mobile Number (Required)'}
+            {/* 3. LOCATION */}
+            <div className="space-y-3 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-emerald-600" />
+                  <span>{language === 'bn' ? 'এলাকা / লোকেশন' : 'Location'}</span>
+                </label>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {division} · {district} · {thana}
                 </span>
-                <span className="text-red-500 font-black">*</span>
-              </label>
-              <span className="text-[10px] font-extrabold text-pink-700 dark:text-pink-300 bg-pink-100 dark:bg-pink-950/80 px-2 py-0.5 rounded-md border border-pink-200 dark:border-pink-900 self-start sm:self-auto">
-                {language === 'bn' ? '১১ ডিজিট বাধ্যতামূলক' : '11-Digits Required'}
-              </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <select
+                  value={selectedDivId}
+                  onChange={handleDivChange}
+                  aria-label="Division"
+                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                >
+                  {BANGLADESH_DIVISIONS.map(div => (
+                    <option key={div.id} value={div.id}>
+                      {language === 'bn' ? div.nameBn : div.nameEn}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={selectedDistId}
+                  onChange={handleDistChange}
+                  aria-label="District"
+                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                >
+                  {availableDistricts.map(dist => (
+                    <option key={dist.id} value={dist.id}>
+                      {language === 'bn' ? dist.nameBn : dist.nameEn}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={selectedThanaId}
+                  onChange={handleThanaChange}
+                  aria-label="Thana"
+                  className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                >
+                  {availableThanas.map(th => (
+                    <option key={th.id} value={th.id}>
+                      {language === 'bn' ? th.nameBn : th.nameEn}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-2">
+            {/* 4. CONTACT NUMBER & PRIVACY */}
+            <div className="space-y-3">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                {language === 'bn' ? 'যোগাযোগের মোবাইল নম্বর' : 'Contact Phone Number'} <span className="text-red-500">*</span>
+              </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="tel"
                   value={phone}
@@ -2268,372 +2176,115 @@ export const CategoryForms: React.FC = () => {
                     setPhone(e.target.value);
                     if (phoneError) setPhoneError('');
                   }}
-                  placeholder={language === 'bn' ? 'যেমন: 01712-345678' : 'e.g. 01712-345678'}
+                  placeholder={language === 'bn' ? '017XXXXXXXX' : '017XXXXXXXX'}
                   required
-                  className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono font-bold focus:outline-none transition ${
+                  className={`w-full pl-10 pr-3.5 py-2.5 border rounded-lg text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium tabular-nums focus:outline-none ${
                     phoneError
                       ? 'border-red-500 ring-2 ring-red-500/20'
-                      : 'border-slate-300 dark:border-slate-700 focus:border-pink-600'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-emerald-600'
                   }`}
                 />
               </div>
-
               {phoneError && (
-                <div className="p-2.5 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-bold flex items-center gap-1.5 animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
+                <p className="text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{phoneError}</span>
-                </div>
+                </p>
               )}
 
-              {/* Show Phone Number to Buyers Option (Default OFF for Privacy) */}
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-700">
-                <div
-                  onClick={() => setShowPhoneToBuyers(!showPhoneToBuyers)}
-                  className={`p-3.5 rounded-xl border-2 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    showPhoneToBuyers
-                      ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 dark:border-emerald-700 shadow-2xs'
-                      : 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-                        showPhoneToBuyers
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-amber-500 text-white'
-                      }`}
-                    >
-                      {showPhoneToBuyers ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
-                    </div>
-
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-black text-slate-900 dark:text-slate-100">
-                          {language === 'bn'
-                            ? 'বিজ্ঞাপনে ক্রেতাদের ফোন নম্বর দেখার অনুমতি দিন (Show Phone Number)'
-                            : 'Allow buyers to see my phone number'}
-                        </span>
-                        {showPhoneToBuyers ? (
-                          <span className="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
-                            <Eye className="w-3 h-3" />
-                            {language === 'bn' ? 'দৃশ্যমান (Visible to Buyers)' : 'Visible to Buyers'}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-black bg-amber-500 text-white px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
-                            <EyeOff className="w-3 h-3" />
-                            {language === 'bn' ? '🔒 নম্বর গোপন (Default Privacy)' : '🔒 Hidden (Default Privacy)'}
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                        {showPhoneToBuyers
-                          ? (language === 'bn'
-                              ? '👁️ বিজ্ঞাপন পেইজে ক্রেতারা "ফোন নম্বর দেখুন" বাটনে চাপলে নম্বর দেখতে পারবে এবং সরাসরি কল করতে পারবে।'
-                              : '👁️ Buyers can see your phone number on the ad details page and call you directly.')
-                          : (language === 'bn'
-                              ? '🔒 ডিফল্টভাবে আপনার ফোন নম্বর গোপন থাকবে। ক্রেতারা কোনো ফোন নম্বর দেখতে পারবে না এবং নিরাপদ ইনবক্স চ্যাটের মাধ্যমে যোগাযোগ করবে।'
-                              : '🔒 Your phone number is hidden by default. Buyers cannot see your number and will contact you via in-app chat.')}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Switch Pill */}
-                  <div className="shrink-0 self-end sm:self-center">
-                    <div
-                      className={`w-12 h-6.5 rounded-full p-0.5 transition-colors duration-200 flex items-center ${
-                        showPhoneToBuyers ? 'bg-emerald-600 justify-end' : 'bg-slate-300 dark:bg-slate-600 justify-start'
-                      }`}
-                    >
-                      <div className="w-5 h-5 rounded-full bg-white shadow-md transform transition-transform" />
-                    </div>
+              {/* Compact Privacy Switch */}
+              <button
+                type="button"
+                onClick={() => setShowPhoneToBuyers(!showPhoneToBuyers)}
+                className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-3 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {showPhoneToBuyers ? (
+                    <Eye className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <EyeOff className="w-4 h-4 text-slate-500 shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {language === 'bn' ? 'ক্রেতাদের কাছে ফোন নম্বর দেখান' : 'Show phone number to buyers'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {showPhoneToBuyers
+                        ? (language === 'bn' ? 'ক্রেতারা সরাসরি কল করতে পারবেন' : 'Buyers can call your number directly')
+                        : (language === 'bn' ? 'নম্বর গোপন থাকবে, ক্রেতারা চ্যাটে যোগাযোগ করবে' : 'Number stays hidden; buyers message via chat')}
+                    </p>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Location Picker */}
-          <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <label className="block text-xs font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                <span>{language === 'bn' ? 'বিজ্ঞাপনের সঠিক লোকেশন নির্বাচন করুন (Division, District & Thana)' : 'Select Ad Location'}</span>
-              </label>
-              <span className="text-[11px] font-bold text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/60 px-2.5 py-0.5 rounded-full border border-pink-100 dark:border-pink-900/50 self-start sm:self-auto">
-                📍 {division} › {district} › {thana}
-              </span>
+                <div
+                  className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+                    showPhoneToBuyers ? 'bg-emerald-600 justify-end' : 'bg-slate-300 dark:bg-slate-600 justify-start'
+                  }`}
+                >
+                  <div className="w-5 h-5 rounded-full bg-white shadow-xs" />
+                </div>
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Division Select */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  {language === 'bn' ? 'বিভাগ (Division)' : 'Division'}
-                </label>
-                <select
-                  value={selectedDivId}
-                  onChange={handleDivChange}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                >
-                  {BANGLADESH_DIVISIONS.map(div => (
-                    <option key={div.id} value={div.id}>
-                      {language === 'bn' ? `${div.nameBn} (${div.nameEn})` : `${div.nameEn} (${div.nameBn})`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* District Select */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  {language === 'bn' ? 'জেলা (District)' : 'District'}
-                </label>
-                <select
-                  value={selectedDistId}
-                  onChange={handleDistChange}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                >
-                  {availableDistricts.map(dist => (
-                    <option key={dist.id} value={dist.id}>
-                      {language === 'bn' ? `${dist.nameBn} (${dist.nameEn})` : `${dist.nameEn} (${dist.nameBn})`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Thana Select */}
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  {language === 'bn' ? 'থানা / এলাকা (Thana/Area)' : 'Thana / Upazila'}
-                </label>
-                <select
-                  value={selectedThanaId}
-                  onChange={handleThanaChange}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium focus:outline-none focus:border-pink-600 cursor-pointer"
-                >
-                  {availableThanas.map(th => (
-                    <option key={th.id} value={th.id}>
-                      {language === 'bn' ? `${th.nameBn} (${th.nameEn})` : `${th.nameEn} (${th.nameBn})`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* REAL PHOTO UPLOADER (MIN 2, MAX 5) */}
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`p-4 rounded-xl border transition-all space-y-3.5 ${
-              isDragging
-                ? 'bg-pink-100/80 dark:bg-pink-950/70 border-pink-500 scale-[1.01]'
-                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <label className="block text-xs font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <Upload className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                  {language === 'bn' ? 'বাস্তব ছবি আপলোড করুন (কমপক্ষে ১ টি)' : 'Upload Real Product Photos (Min 1)'}
-                </label>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            {draftSavedMessage && (
+              <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
                   {language === 'bn'
-                    ? 'আপনার ডিভাইস থেকে পরিষ্কার ছবি বেছে নিন (সর্বনিম্ন ১ টি, সর্বোচ্চ ৫ টি)।'
-                    : 'Select clear product photos (Minimum 1, Maximum 5 photos).'}
-                </p>
-              </div>
-              <span
-                className={`text-[11px] font-black px-3 py-1 rounded-full border self-start sm:self-auto shrink-0 ${
-                  images.length >= 1 && images.length <= 5
-                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                }`}
-              >
-                {language === 'bn' ? `ছবি: ${images.length} / ৫ (কমপক্ষে ১টি)` : `Photos: ${images.length} / 5 (Min 1)`}
-              </span>
-            </div>
-
-            {/* Error banner */}
-            {imageError && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-bold flex items-center gap-2 animate-in fade-in">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{imageError}</span>
+                    ? 'খসড়া সংরক্ষণ করা হয়েছে। পরে যেকোনো সময় সম্পূর্ণ করতে পারবেন।'
+                    : 'Draft saved. You can resume anytime.'}
+                </span>
               </div>
             )}
 
-            {/* Native Mobile File Inputs (Labels trigger OS File/Camera Picker natively) */}
-            <input
-              id="android-camera-file-input"
-              ref={cameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              onChange={handleFileUpload}
-            />
-            <input
-              id="android-gallery-file-input"
-              ref={galleryInputRef}
-              type="file"
-              accept="image/*,image/jpeg,image/png,image/webp"
-              multiple
-              className="sr-only"
-              onChange={handleFileUpload}
-            />
-
-            {/* Simple Action Buttons: Camera, Gallery */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              {/* Button 1: Camera */}
+            {/* 5. ACTION FOOTER */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
-                onClick={() => {
-                  if (images.length >= 5) {
-                    setImageError(language === 'bn' ? '⚠️ সর্বোচ্চ ৫টি ছবি আপলোড করা যাবে।' : '⚠️ Maximum 5 photos allowed.');
-                    return;
-                  }
-                  setImageError('');
-                  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    setIsLiveCameraOpen(true);
-                  } else {
-                    cameraInputRef.current?.click();
-                  }
-                }}
-                className="py-3 px-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                onClick={() => setStep(1)}
+                className="min-h-[44px] px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer"
               >
-                <Camera className="w-4 h-4 text-white shrink-0" />
-                <span>{language === 'bn' ? '📸 ক্যামেরা দিয়ে ছবি তুলুন' : '📸 Take Camera Photo'}</span>
+                <ArrowLeft className="w-4 h-4" />
+                <span>{language === 'bn' ? 'পেছনে' : 'Back'}</span>
               </button>
 
-              {/* Button 2: Gallery (Native Label) */}
-              <label
-                htmlFor="android-gallery-file-input"
-                onClick={(e) => {
-                  if (images.length >= 5) {
-                    e.preventDefault();
-                    setImageError(language === 'bn' ? '⚠️ সর্বোচ্চ ৫টি ছবি আপলোড করা যাবে।' : '⚠️ Maximum 5 photos allowed.');
-                  }
-                }}
-                className="py-3 px-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-95 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer text-center"
-              >
-                <ImageIcon className="w-4 h-4 text-white shrink-0" />
-                <span>{language === 'bn' ? '🖼️ গ্যালারি থেকে আনুন' : '🖼️ Pick from Gallery'}</span>
-              </label>
-            </div>
-
-            {/* Thumbnail Informational Helper */}
-            <div className="flex items-center gap-2 p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-[11px] text-amber-800 dark:text-amber-200">
-              <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-              <span>
-                {language === 'bn'
-                  ? 'প্রথম ছবিটি (১ম ছবি) সবসময় মূল বিজ্ঞাপনের কভার বা প্রধান থাম্বনেইল হিসেবে প্রদর্শিত হবে।'
-                  : 'The first uploaded photo will always serve as the main ad cover/thumbnail.'}
-              </span>
-            </div>
-
-            {/* Image Preview Grid */}
-            {images.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-2">
-                {images.map((img, idx) => (
-                  <div
-                    key={idx}
-                    className={`aspect-square rounded-xl overflow-hidden relative group bg-white dark:bg-slate-800 transition-all ${
-                      idx === 0
-                        ? 'border-2 border-amber-500 dark:border-amber-400 shadow-md ring-2 ring-amber-400/20'
-                        : 'border border-slate-300 dark:border-slate-700 shadow-2xs'
-                    }`}
-                  >
-                    <WatermarkedImage src={img} alt={`Upload ${idx + 1}`} watermarkSize="sm" className="w-full h-full object-cover" />
-                    
-                    {/* Badge */}
-                    {idx === 0 ? (
-                      <span className="absolute top-1.5 left-1.5 z-10 bg-amber-500 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1 pointer-events-none">
-                        <Star className="w-2.5 h-2.5 fill-slate-950" />
-                        <span>{language === 'bn' ? 'প্রধান থাম্বনেইল' : 'Thumbnail'}</span>
-                      </span>
-                    ) : (
-                      <span className="absolute top-1.5 left-1.5 z-10 bg-slate-900/80 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded pointer-events-none">
-                        #{idx + 1}
-                      </span>
-                    )}
-
-                    {/* Delete button */}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveImage(idx)}
-                      className="absolute top-1.5 right-1.5 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center transition shadow-xs cursor-pointer z-20"
-                      title={language === 'bn' ? 'ছবি মুছুন' : 'Remove Photo'}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-
-                    {/* Set As Thumbnail Button for non-primary images */}
-                    {idx > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleSetAsThumbnail(idx)}
-                        className="absolute bottom-1.5 left-1.5 right-1.5 py-1 px-1 bg-slate-900/90 hover:bg-amber-600 text-white text-[10px] font-extrabold rounded-md shadow-xs flex items-center justify-center gap-1 transition cursor-pointer z-20"
-                        title={language === 'bn' ? 'এই ছবিটিকে প্রধান থাম্বনেইল করুন' : 'Set this photo as Main Thumbnail'}
-                      >
-                        <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
-                        <span>{language === 'bn' ? 'থাম্বনেইল করুন' : 'Set as Main'}</span>
-                      </button>
-                    )}
-                  </div>
-                ))}
+              <div className="flex items-center gap-2.5 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const draftData = {
+                      title,
+                      price,
+                      category,
+                      description,
+                      condition,
+                      images,
+                      brand,
+                      model,
+                      phone,
+                      division,
+                      district,
+                      thana,
+                      savedAt: new Date().toLocaleString()
+                    };
+                    safeStorage.setItem('marketbd_ad_draft', JSON.stringify(draftData));
+                    setDraftSavedMessage(true);
+                    setTimeout(() => setDraftSavedMessage(false), 4000);
+                  }}
+                  className="min-h-[44px] px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-xs border border-slate-300 dark:border-slate-700 transition cursor-pointer"
+                >
+                  {language === 'bn' ? 'খসড়া সেভ' : 'Save Draft'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoToStep3}
+                  className="min-h-[44px] px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>{language === 'bn' ? 'পরবর্তী ধাপ' : 'Continue'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 text-slate-600 dark:text-slate-400" />
-              <span>{language === 'bn' ? 'পিছনে (Back)' : 'Back'}</span>
-            </button>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const draftData = {
-                    title,
-                    price,
-                    category,
-                    description,
-                    condition,
-                    images,
-                    brand,
-                    model,
-                    phone,
-                    division,
-                    district,
-                    thana,
-                    savedAt: new Date().toLocaleString()
-                  };
-                  safeStorage.setItem('marketbd_ad_draft', JSON.stringify(draftData));
-                  alert(language === 'bn' ? '✓ ড্রাফট সাকসেসফুলি সেভ করা হয়েছে! পরে যেকোনো সময় এডিট করা যাবে।' : '✓ Ad draft saved successfully in local storage!');
-                }}
-                className="px-4 py-2.5 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-800 dark:text-amber-300 font-extrabold rounded-xl text-xs border border-amber-200 dark:border-amber-800/80 transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>{language === 'bn' ? 'খসড়া সেভ করুন (Save Draft)' : 'Save Draft'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleGoToStep3}
-                className="px-6 py-2.5 bg-pink-600 text-white font-bold rounded-xl text-xs hover:bg-pink-700 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>{language === 'bn' ? 'পরবর্তী ধাপ (Next)' : 'Next Step (Boost)'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
             </div>
-          </div>
-        </form>
+          </form>
         );
       })()}
 
