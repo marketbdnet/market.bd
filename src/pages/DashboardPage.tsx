@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMarket } from '../context/MarketContext';
 import { getRemainingAutoApproveTime } from '../utils/autoApprovalTimer';
 import { ProductCard } from '../components/Product/ProductCard';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold, isProductExpired } from '../utils/productStatus';
 import { isEffectiveLoggedIn, isAdOwner } from '../utils/authOwnership';
 import {
+  isAndroidPushBridgeAvailable,
+  registerAndSyncDeviceToken,
+  requestWebPushPermission
+} from '../services/pushNotificationService';
+import {
   Package,
   Heart,
   Bell,
+  BellRing,
   ShieldCheck,
   CheckCircle2,
   Clock,
@@ -19,7 +25,8 @@ import {
   Check,
   LogOut,
   LogIn,
-  MessageSquare
+  MessageSquare,
+  ExternalLink
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -38,11 +45,78 @@ export const DashboardPage: React.FC = () => {
     openDeleteModal,
     setEditingAd,
     renewAd,
-    chatThreads
+    chatThreads,
+    navigateByNotificationUrl
   } = useMarket();
 
   const [dashboardTab, setDashboardTab] = useState<'my-ads' | 'wishlist' | 'notifs' | 'verification'>('my-ads');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending' | 'rejected' | 'sold' | 'expired'>('all');
+  const [renewFeedback, setRenewFeedback] = useState('');
+  const [pushEnabling, setPushEnabling] = useState(false);
+  const [pushEnableFeedback, setPushEnableFeedback] = useState('');
+  const [pushPermStatus, setPushPermStatus] = useState<'granted' | 'denied' | 'default' | 'android' | 'unsupported'>(() => {
+    if (typeof window === 'undefined') return 'default';
+    if (isAndroidPushBridgeAvailable()) return 'android';
+    if (!('Notification' in window)) return 'unsupported';
+    return Notification.permission as 'granted' | 'denied' | 'default';
+  });
+
+  useEffect(() => {
+    const applySubTab = (raw?: string | null) => {
+      if (!raw) return;
+      if (raw === 'ads') setDashboardTab('my-ads');
+      else if (raw === 'payments' || raw === 'notifications' || raw === 'notifs') setDashboardTab('notifs');
+      else if (raw === 'profile' || raw === 'verification') setDashboardTab('verification');
+      try {
+        window.sessionStorage?.removeItem('marketbd_dashboard_subtab');
+      } catch {}
+    };
+
+    try {
+      applySubTab(window.sessionStorage?.getItem('marketbd_dashboard_subtab'));
+    } catch {}
+
+    const onSubTab = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ subTab?: string }>)?.detail;
+      applySubTab(detail?.subTab);
+    };
+    window.addEventListener('marketbd:dashboard_subtab', onSubTab as EventListener);
+    return () => window.removeEventListener('marketbd:dashboard_subtab', onSubTab as EventListener);
+  }, []);
+
+  const handleEnablePush = async () => {
+    setPushEnabling(true);
+    setPushEnableFeedback('');
+    try {
+      const granted = await requestWebPushPermission();
+      if (isAndroidPushBridgeAvailable()) {
+        setPushPermStatus('android');
+      } else if (typeof window !== 'undefined' && 'Notification' in window) {
+        setPushPermStatus(Notification.permission as 'granted' | 'denied' | 'default');
+      }
+      if (granted && currentUser?.id) {
+        await registerAndSyncDeviceToken({
+          id: currentUser.id,
+          phone: currentUser.phone,
+          email: currentUser.email,
+          role: currentUser.role
+        });
+        setPushEnableFeedback(
+          language === 'bn'
+            ? '✓ ফ্রি FCM Push Notification সফলভাবে চালু ও সিঙ্ক হয়েছে!'
+            : '✓ Free FCM Push Notifications enabled & synced!'
+        );
+      } else {
+        setPushEnableFeedback(
+          language === 'bn'
+            ? '⚠️ ব্রাউজারে নোটিফিকেশন পারমিশন ব্লক করা আছে। ব্রাউজার সেটিংস থেকে Allow করুন।'
+            : '⚠️ Browser notification permission is blocked. Please allow it from browser settings.'
+        );
+      }
+    } finally {
+      setPushEnabling(false);
+    }
+  };
 
   const isAuthenticated = isEffectiveLoggedIn(isLoggedIn, currentUser);
 
@@ -249,6 +323,19 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
+          {renewFeedback && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center justify-between gap-2">
+              <span>{renewFeedback}</span>
+              <button
+                type="button"
+                onClick={() => setRenewFeedback('')}
+                className="text-emerald-600 hover:underline font-black cursor-pointer shrink-0"
+              >
+                {language === 'bn' ? 'বন্ধ' : 'Dismiss'}
+              </button>
+            </div>
+          )}
+
           {filteredMyAds.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 space-y-3">
               <Package className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
@@ -377,7 +464,11 @@ export const DashboardPage: React.FC = () => {
                       <button
                         onClick={() => {
                           renewAd(ad.id);
-                          alert(language === 'bn' ? '✓ বিজ্ঞাপনটি ১-ক্লিকে আবার ৩০ দিনের জন্য রিনিউ সম্পন্ন হয়েছে!' : '✓ Ad successfully renewed for 30 days!');
+                          setRenewFeedback(
+                            language === 'bn'
+                              ? '✓ বিজ্ঞাপনটি ১-ক্লিকে আবার ৩০ দিনের জন্য রিনিউ সম্পন্ন হয়েছে!'
+                              : '✓ Ad successfully renewed for 30 days!'
+                          );
                         }}
                         className="w-full py-2 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                       >
@@ -415,27 +506,83 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {dashboardTab === 'notifs' && (
-        <div className="bg-white rounded-3xl p-6 border border-gray-200 shadow-xs space-y-3">
-          <h3 className="font-bold text-gray-900 text-base">
-            {language === 'bn' ? 'সিস্টেম নোটিফিকেশনস' : 'System Notifications'}
-          </h3>
-          <div className="divide-y divide-gray-100">
-            {notifications.map(n => (
-              <div
-                key={n.id}
-                onClick={() => markNotificationRead(n.id)}
-                className={`py-3 flex items-start justify-between gap-3 cursor-pointer ${
-                  !n.isRead ? 'bg-emerald-50/60 p-3 rounded-xl' : ''
-                }`}
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                <BellRing className="w-5 h-5 text-red-600" />
+                <span>{language === 'bn' ? 'সিস্টেম ও পুশ নোটিফিকেশনস' : 'System & Push Notifications'}</span>
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {pushPermStatus === 'android'
+                  ? language === 'bn'
+                    ? 'Android অ্যাপ পুশ নোটিফিকেশন সক্রিয় আছে'
+                    : 'Android Native Push Notifications active'
+                  : pushPermStatus === 'granted'
+                  ? language === 'bn'
+                    ? 'ব্রাউজার ফ্রি পুশ নোটিফিকেশন সক্রিয় আছে'
+                    : 'Browser Free Push Notifications enabled'
+                  : language === 'bn'
+                  ? 'বিজ্ঞাপন লাইভ, চ্যাট মেসেজ, পেমেন্ট ও নিরাপত্তার তাৎক্ষণিক ফ্রি আপডেট পেতে পুশ চালু করুন'
+                  : 'Enable free push alerts for ad status, chats, payments & security'}
+              </p>
+            </div>
+
+            {pushPermStatus !== 'granted' && pushPermStatus !== 'android' && pushPermStatus !== 'unsupported' && (
+              <button
+                type="button"
+                onClick={handleEnablePush}
+                disabled={pushEnabling}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
               >
-                <div>
-                  <h4 className="font-bold text-xs text-gray-900">{n.title}</h4>
-                  <p className="text-xs text-gray-600 mt-0.5">{n.message}</p>
-                </div>
-                <span className="text-[10px] text-gray-400 shrink-0">{n.time}</span>
-              </div>
-            ))}
+                <Bell className="w-3.5 h-3.5" />
+                <span>
+                  {pushEnabling
+                    ? language === 'bn' ? 'চালু হচ্ছে...' : 'Enabling...'
+                    : language === 'bn' ? 'পুশ নোটিফিকেশন চালু করুন' : 'Enable Push Notifications'}
+                </span>
+              </button>
+            )}
           </div>
+
+          {pushEnableFeedback && (
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
+              {pushEnableFeedback}
+            </div>
+          )}
+
+          {notifications.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 text-xs space-y-2">
+              <Bell className="w-8 h-8 mx-auto opacity-40" />
+              <p>{language === 'bn' ? 'এখনও কোনো নোটিফিকেশন আসেনি।' : 'No notifications yet.'}</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {notifications.map(n => (
+                <div
+                  key={n.id}
+                  onClick={() => {
+                    markNotificationRead(n.id);
+                    if (n.link) {
+                      navigateByNotificationUrl(n.link);
+                    }
+                  }}
+                  className={`py-3 px-3 flex items-start justify-between gap-3 cursor-pointer rounded-xl transition hover:bg-slate-50 dark:hover:bg-slate-800/60 ${
+                    !n.isRead ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60' : ''
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <span>{n.title}</span>
+                      {n.link && <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />}
+                    </h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">{n.message}</p>
+                  </div>
+                  <span className="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">{n.time}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

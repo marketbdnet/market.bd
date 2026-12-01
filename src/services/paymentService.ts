@@ -4,12 +4,21 @@ import {
   getDocs,
   getDoc,
   setDoc,
-  updateDoc,
   query,
   where,
   orderBy
 } from 'firebase/firestore';
-import { db, sanitizeFirestoreData, isFirestoreQuotaExceeded } from '../lib/firebase';
+import {
+  auth,
+  db,
+  sanitizeFirestoreData,
+  isFirestoreQuotaExceeded,
+  safeFirestoreSetDoc,
+  isFirebaseAdminUser,
+  isValidFirestoreDocId,
+  makeSafeFirestoreId,
+  canWriteNotificationToFirestore
+} from '../lib/firebase';
 import { PaymentRecord, PaymentSubmissionInput, PaymentMethod } from '../types/payment';
 import {
   PAYMENT_ACCOUNTS_CONFIG,
@@ -17,6 +26,7 @@ import {
   validatePaymentAccount
 } from '../config/paymentConfig';
 import { storage } from '../utils/storage';
+import { dispatchFreePushEvent } from './pushNotificationService';
 
 const PAYMENTS_COLLECTION = 'payments';
 const LOCAL_STORAGE_PAYMENTS_KEY = 'marketbd_manual_payments_cache';
@@ -69,14 +79,21 @@ export async function checkDuplicateTransactionId(
   );
   if (foundLocal) return true;
 
-  // Check Firestore if available
-  if (!isFirestoreQuotaExceeded()) {
+  // Check Firestore if authenticated user has permission to query payments
+  if (!isFirestoreQuotaExceeded() && auth.currentUser) {
     try {
-      const q = query(
-        collection(db, PAYMENTS_COLLECTION),
-        where('paymentMethod', '==', method),
-        where('transactionId', '==', normalizedTrxId)
-      );
+      const q = isFirebaseAdminUser(auth.currentUser)
+        ? query(
+            collection(db, PAYMENTS_COLLECTION),
+            where('paymentMethod', '==', method),
+            where('transactionId', '==', normalizedTrxId)
+          )
+        : query(
+            collection(db, PAYMENTS_COLLECTION),
+            where('userId', '==', auth.currentUser.uid),
+            where('paymentMethod', '==', method),
+            where('transactionId', '==', normalizedTrxId)
+          );
       const snap = await getDocs(q);
       const hasActive = snap.docs.some(d => {
         const data = d.data() as PaymentRecord;
@@ -103,13 +120,20 @@ export async function checkActivePendingPaymentForOrder(orderId: string): Promis
   );
   if (hasLocal) return true;
 
-  if (!isFirestoreQuotaExceeded()) {
+  if (!isFirestoreQuotaExceeded() && auth.currentUser) {
     try {
-      const q = query(
-        collection(db, PAYMENTS_COLLECTION),
-        where('orderId', '==', orderId),
-        where('status', '==', 'pending_verification')
-      );
+      const q = isFirebaseAdminUser(auth.currentUser)
+        ? query(
+            collection(db, PAYMENTS_COLLECTION),
+            where('orderId', '==', orderId),
+            where('status', '==', 'pending_verification')
+          )
+        : query(
+            collection(db, PAYMENTS_COLLECTION),
+            where('userId', '==', auth.currentUser.uid),
+            where('orderId', '==', orderId),
+            where('status', '==', 'pending_verification')
+          );
       const snap = await getDocs(q);
       if (!snap.empty) return true;
     } catch (err) {
@@ -217,8 +241,13 @@ export async function submitManualPayment(
       updatedAt: now
     };
 
-    // Save to Firestore
-    if (!isFirestoreQuotaExceeded()) {
+    // Save to Firestore when authenticated owner or admin
+    if (
+      !isFirestoreQuotaExceeded() &&
+      auth.currentUser &&
+      isValidFirestoreDocId(paymentId) &&
+      (isFirebaseAdminUser(auth.currentUser) || newPayment.userId === auth.currentUser.uid)
+    ) {
       try {
         const cleaned = sanitizeFirestoreData(newPayment);
         await setDoc(doc(db, PAYMENTS_COLLECTION, paymentId), cleaned);
@@ -246,7 +275,7 @@ export async function submitManualPayment(
 export async function fetchAllPayments(): Promise<PaymentRecord[]> {
   const localList = getLocalCachedPayments();
 
-  if (!isFirestoreQuotaExceeded()) {
+  if (!isFirestoreQuotaExceeded() && isFirebaseAdminUser(auth.currentUser)) {
     try {
       const snap = await getDocs(collection(db, PAYMENTS_COLLECTION));
       if (!snap.empty) {
@@ -341,29 +370,11 @@ export async function verifyPayment(
       updatedAt: now
     };
 
-    // Save to Firestore
-    if (!isFirestoreQuotaExceeded()) {
+    // Save to Firestore when authenticated Firebase Admin
+    if (!isFirestoreQuotaExceeded() && isFirebaseAdminUser(auth.currentUser) && isValidFirestoreDocId(paymentId)) {
       try {
         const cleaned = sanitizeFirestoreData(updatedPayment);
         await setDoc(doc(db, PAYMENTS_COLLECTION, paymentId), cleaned);
-
-        // Synchronize Order status atomically if orderId exists
-        if (payment.orderId) {
-          try {
-            const orderRef = doc(db, 'orders', payment.orderId);
-            const orderSnap = await getDoc(orderRef);
-            if (orderSnap.exists()) {
-              await updateDoc(orderRef, {
-                paymentStatus: action === 'approve' ? 'PAID' : 'REJECTED',
-                orderStatus: action === 'approve' ? 'CONFIRMED' : 'PAYMENT_FAILED',
-                paidAt: action === 'approve' ? now : null,
-                updatedAt: now
-              });
-            }
-          } catch (orderErr) {
-            console.warn('[PaymentService] Order sync skipped:', orderErr);
-          }
-        }
       } catch (err) {
         console.warn('[PaymentService] Firestore update error:', err);
       }
@@ -372,6 +383,51 @@ export async function verifyPayment(
     // Update Local Cache
     const updatedLocalList = localList.map(p => (p.paymentId === paymentId ? updatedPayment : p));
     saveLocalCachedPayments(updatedLocalList);
+
+    // Send targeted FREE FCM push notification to the paying customer (Zero SMS cost)
+    const notifTitle =
+      action === 'approve'
+        ? 'পেমেন্ট অনুমোদিত হয়েছে (PAID) ✓'
+        : 'পেমেন্ট যাচাই ব্যর্থ / বাতিল হয়েছে';
+    const notifBody =
+      action === 'approve'
+        ? `আপনার ৳${payment.submittedAmount} (${payment.paymentMethod}, TrxID: ${payment.transactionId}) পেমেন্ট সফলভাবে অনুমোদিত হয়েছে।`
+        : `আপনার TrxID: ${payment.transactionId} পেমেন্টটি বাতিল হয়েছে। কারণ: ${updatedPayment.rejectionReason}`;
+    const dedupKey = makeSafeFirestoreId(`pay_${payment.paymentId}_${newStatus}`, 'pay_notif');
+
+    if (payment.userId || payment.customerMobile || payment.customerEmail) {
+      dispatchFreePushEvent({
+        category: 'payment_status',
+        targetUserId: payment.userId,
+        targetPhone: payment.customerMobile,
+        targetEmail: payment.customerEmail,
+        title: notifTitle,
+        body: notifBody,
+        route: '#/dashboard/payments',
+        entityId: payment.paymentId,
+        dedupKey
+      }).catch(() => {});
+
+      if (
+        !isFirestoreQuotaExceeded() &&
+        canWriteNotificationToFirestore(dedupKey, payment.userId, 'payment_status')
+      ) {
+        safeFirestoreSetDoc(
+          doc(db, 'user_notifications', dedupKey),
+          {
+            id: dedupKey,
+            userId: String(payment.userId).slice(0, 128),
+            type: 'payment_status',
+            title: notifTitle.slice(0, 200),
+            message: notifBody.slice(0, 1000),
+            link: '#/dashboard/payments',
+            isRead: false,
+            createdAt: now
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
+    }
 
     return { success: true, updatedPayment };
   } catch (err: any) {

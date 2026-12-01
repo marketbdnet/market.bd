@@ -11,7 +11,22 @@ import { isProductPublicActive, isProductPending, isProductRejected, isProductSo
 import { sendLocalBrowserPushNotification, requestWebPushPermission, registerAndSyncDeviceToken, connectPushStream, dispatchFreePushEvent, parseNotificationRoute, PushEventCategory } from '../services/pushNotificationService';
 import { triggerAdLiveNotification } from '../services/smsService';
 import { DEFAULT_FESTIVAL_GREETING } from '../components/Navbar/FestivalGreetingDisplay';
-import { db, auth, safeFirestoreSetDoc, safeFirestoreDeleteDoc, onAuthStateChanged, signOut } from '../lib/firebase';
+import {
+  db,
+  auth,
+  safeFirestoreSetDoc,
+  safeFirestoreUpdateDoc,
+  safeFirestoreDeleteDoc,
+  isFirebaseAdminUser,
+  isValidFirestoreDocId,
+  makeSafeFirestoreId,
+  canWriteUserDocToFirestore,
+  canWriteProductToFirestore,
+  canWriteChatToFirestore,
+  canWriteNotificationToFirestore,
+  onAuthStateChanged,
+  signOut
+} from '../lib/firebase';
 import { doc, onSnapshot, collection, getDoc, query, where } from 'firebase/firestore';
 import { INITIAL_ADMIN_LOGS, saveAdminLogToFirestore, subscribeToFirestoreAdminLogs, fetchAllAdminLogsFromFirestore, formatAdminLogTimestamp } from '../services/adminLogService';
 import {
@@ -1031,16 +1046,18 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ? data.map((u: any) => (u && typeof u === 'object' ? sanitizeUserProfileForCloud(u) : u))
         : data;
 
-    // 1. Debounce and safely sync with Firestore
+    // 1. Debounce and safely sync public settings to Firestore ONLY when Firebase Admin auth is active
     const existingTimeout = syncTimeoutMapRef.current.get(key);
     if (existingTimeout) clearTimeout(existingTimeout);
 
     const timeout = setTimeout(() => {
-      safeFirestoreSetDoc(doc(db, 'settings', key), { value: safeData, updatedAt: new Date().toISOString() }, { merge: true })
-        .catch(() => {});
-      if (key === 'site_maintenance') {
-        safeFirestoreSetDoc(doc(db, 'settings', 'siteMaintenance'), { value: safeData, updatedAt: new Date().toISOString() }, { merge: true })
+      if (isFirebaseAdminUser(auth.currentUser)) {
+        safeFirestoreSetDoc(doc(db, 'settings', key), { value: safeData, updatedAt: new Date().toISOString() }, { merge: true })
           .catch(() => {});
+        if (key === 'site_maintenance') {
+          safeFirestoreSetDoc(doc(db, 'settings', 'siteMaintenance'), { value: safeData, updatedAt: new Date().toISOString() }, { merge: true })
+            .catch(() => {});
+        }
       }
       syncTimeoutMapRef.current.delete(key);
     }, 400);
@@ -1362,16 +1379,23 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }, (err) => console.log('App release listener notice:', err));
       unsubs.push(unsubApp);
 
-      // One-time-per-session legacy migration check
-      if (typeof sessionStorage === 'undefined' || !sessionStorage.getItem('marketbd_legacy_products_checked')) {
+      // One-time-per-session legacy migration check (Firebase Admin only)
+      if (
+        isFirebaseAdminUser(auth.currentUser) &&
+        (typeof sessionStorage === 'undefined' || !sessionStorage.getItem('marketbd_legacy_products_checked'))
+      ) {
         if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('marketbd_legacy_products_checked', '1');
         getDoc(doc(db, 'settings', 'marketplace_products')).then(snap => {
-          if (snap.exists()) {
+          if (snap.exists() && isFirebaseAdminUser(auth.currentUser)) {
             const legacyArr = snap.data()?.value;
             if (Array.isArray(legacyArr) && legacyArr.length > 0 && legacyArr.length <= 30) {
               legacyArr.forEach((legacyItem: Product) => {
-                if (legacyItem && legacyItem.id && legacyItem.title) {
-                  safeFirestoreSetDoc(doc(db, 'products', legacyItem.id), legacyItem, { merge: true }).catch(() => {});
+                if (legacyItem && isValidFirestoreDocId(legacyItem.id) && legacyItem.title) {
+                  safeFirestoreSetDoc(
+                    doc(db, 'products', legacyItem.id),
+                    { ...legacyItem, title: String(legacyItem.title).slice(0, 200) },
+                    { merge: true }
+                  ).catch(() => {});
                 }
               });
             }
@@ -1698,10 +1722,10 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               // Create default profile for this Firebase Auth user
               profile = {
                 id: fbUser.uid,
-                name: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'MarketBD User'),
+                name: String(fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'MarketBD User')).slice(0, 100),
                 phone: fbUser.phoneNumber || '',
                 email: fbUser.email || '',
-                role: 'seller',
+                role: isFirebaseAdminUser(fbUser) ? 'admin' : 'seller',
                 gender: 'male',
                 isVerified: true,
                 isBlocked: false,
@@ -1710,7 +1734,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 avatar: fbUser.photoURL || undefined,
                 authProvider: fbUser.providerData?.[0]?.providerId || 'firebase'
               };
-              safeFirestoreSetDoc(doc(db, 'users', fbUser.uid), sanitizeUserProfileForCloud(profile), { merge: true }).catch(() => {});
+              if (canWriteUserDocToFirestore(fbUser.uid, fbUser)) {
+                safeFirestoreSetDoc(doc(db, 'users', fbUser.uid), sanitizeUserProfileForCloud(profile), { merge: true }).catch(() => {});
+              }
             }
 
             if (profile.isBlocked || profile.status === 'blocked') {
@@ -1797,7 +1823,6 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (unsubScopedNotifications) unsubScopedNotifications();
       if (unsubBroadcastNotifications) unsubBroadcastNotifications();
     };
-    };
   }, []);
 
   // Manual / Pull-to-Refresh listings updater
@@ -1834,7 +1859,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Defer Web Push Notification permission prompt so first paint on Android WebView is unblocked
   useEffect(() => {
     const t = setTimeout(() => {
-      requestWebPushPermission();
+      requestWebPushPermission().then(granted => {
+        if (granted && isLoggedInRef.current && currentUserRef.current?.id) {
+          registerAndSyncDeviceToken({
+            id: currentUserRef.current.id,
+            phone: currentUserRef.current.phone,
+            email: currentUserRef.current.email,
+            role: currentUserRef.current.role
+          }).catch(() => {});
+        }
+      });
     }, 4000);
     return () => clearTimeout(t);
   }, []);
@@ -1926,16 +1960,22 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
           try {
             persistCompactProductsCache(updated);
-            // Safely sync ONLY newly approved ads to Firestore and REST API + dispatch seller push
+            // Safely sync ONLY newly approved ads to Firestore (Firebase Admin only) and REST API + dispatch seller push
             newlyApprovedProducts.forEach(p => {
               const sellerId = p.sellerId || p.seller?.id;
-              const notifId = `notif_live_${p.id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+              const notifId = makeSafeFirestoreId(`notif_live_${p.id}`, 'notif_live');
               const title = language === 'bn' ? '🎉 বিজ্ঞাপন এখন লাইভ!' : '🎉 Your advertisement is now live!';
               const message = language === 'bn'
                 ? `আপনার "${p.title}" বিজ্ঞাপনটি এখন লাইভ হয়েছে।`
                 : `Your advertisement "${p.title}" is now live.`;
 
-              safeFirestoreSetDoc(doc(db, 'products', p.id), p, { merge: true }).catch(() => {});
+              if (isFirebaseAdminUser(auth.currentUser) && isValidFirestoreDocId(p.id)) {
+                safeFirestoreSetDoc(
+                  doc(db, 'products', p.id),
+                  { ...p, title: String(p.title || 'MarketBD Ad').slice(0, 200) },
+                  { merge: true }
+                ).catch(() => {});
+              }
               fetch('/api/products/' + p.id, {
                 method: 'PUT',
                 headers: getApiAuthHeaders(currentUserRef.current),
@@ -1955,23 +1995,25 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   dedupKey: `ad_live_${p.id}`
                 }).catch(() => {});
 
-                safeFirestoreSetDoc(
-                  doc(db, 'user_notifications', notifId),
-                  {
-                    id: notifId,
-                    userId: sellerId,
-                    category: 'ad_live',
-                    type: 'approval',
-                    title,
-                    message,
-                    link: `#/product/${p.id}`,
-                    targetProductId: p.id,
-                    dedupKey: `ad_live_${p.id}`,
-                    isRead: false,
-                    time: new Date().toISOString()
-                  },
-                  { merge: true }
-                ).catch(() => {});
+                if (canWriteNotificationToFirestore(notifId, sellerId, 'approval')) {
+                  safeFirestoreSetDoc(
+                    doc(db, 'user_notifications', notifId),
+                    {
+                      id: notifId,
+                      userId: String(sellerId).slice(0, 128),
+                      category: 'ad_live',
+                      type: 'approval',
+                      title: title.slice(0, 200),
+                      message: message.slice(0, 1000),
+                      link: `#/product/${p.id}`.slice(0, 300),
+                      targetProductId: p.id,
+                      dedupKey: `ad_live_${p.id}`,
+                      isRead: false,
+                      time: new Date().toISOString()
+                    },
+                    { merge: true }
+                  ).catch(() => {});
+                }
               }
             });
           } catch (e) {
@@ -2023,13 +2065,19 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           persistCompactProductsCache(updated);
           newlyApproved.forEach(p => {
             const sellerId = p.sellerId || p.seller?.id;
-            const notifId = `notif_live_${p.id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+            const notifId = makeSafeFirestoreId(`notif_live_${p.id}`, 'notif_live');
             const title = language === 'bn' ? '🎉 বিজ্ঞাপন এখন লাইভ!' : '🎉 Your advertisement is now live!';
             const message = language === 'bn'
               ? `আপনার "${p.title}" বিজ্ঞাপনটি এখন লাইভ হয়েছে।`
               : `Your advertisement "${p.title}" is now live.`;
 
-            safeFirestoreSetDoc(doc(db, 'products', p.id), p, { merge: true }).catch(() => {});
+            if (isFirebaseAdminUser(auth.currentUser) && isValidFirestoreDocId(p.id)) {
+              safeFirestoreSetDoc(
+                doc(db, 'products', p.id),
+                { ...p, title: String(p.title || 'MarketBD Ad').slice(0, 200) },
+                { merge: true }
+              ).catch(() => {});
+            }
             fetch('/api/products/' + p.id, {
               method: 'PUT',
               headers: getApiAuthHeaders(currentUserRef.current),
@@ -2049,23 +2097,25 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 dedupKey: `ad_live_${p.id}`
               }).catch(() => {});
 
-              safeFirestoreSetDoc(
-                doc(db, 'user_notifications', notifId),
-                {
-                  id: notifId,
-                  userId: sellerId,
-                  category: 'ad_live',
-                  type: 'approval',
-                  title,
-                  message,
-                  link: `#/product/${p.id}`,
-                  targetProductId: p.id,
-                  dedupKey: `ad_live_${p.id}`,
-                  isRead: false,
-                  time: new Date().toISOString()
-                },
-                { merge: true }
-              ).catch(() => {});
+              if (canWriteNotificationToFirestore(notifId, sellerId, 'approval')) {
+                safeFirestoreSetDoc(
+                  doc(db, 'user_notifications', notifId),
+                  {
+                    id: notifId,
+                    userId: String(sellerId).slice(0, 128),
+                    category: 'ad_live',
+                    type: 'approval',
+                    title: title.slice(0, 200),
+                    message: message.slice(0, 1000),
+                    link: `#/product/${p.id}`.slice(0, 300),
+                    targetProductId: p.id,
+                    dedupKey: `ad_live_${p.id}`,
+                    isRead: false,
+                    time: new Date().toISOString()
+                  },
+                  { merge: true }
+                ).catch(() => {});
+              }
             }
 
             triggerAdLiveNotification({
@@ -3182,15 +3232,19 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
     setAdToDelete(null);
 
-    // Delete from Firestore products collection, record tombstone if admin, and notify REST endpoint
+    // Delete from Firestore products collection, record tombstone if Firebase Admin, and notify REST endpoint
     try {
-      safeFirestoreDeleteDoc(doc(db, 'products', productId)).catch(() => {});
+      if (canWriteProductToFirestore(productId, targetProduct.sellerId, targetProduct.seller?.id)) {
+        safeFirestoreDeleteDoc(doc(db, 'products', productId)).catch(() => {});
+      }
       if (adminOk) {
-        safeFirestoreSetDoc(
-          doc(db, 'settings', 'deleted_products'),
-          { ids: Array.from(deletedProductIdsRef.current), updatedAt: new Date().toISOString() },
-          { merge: true }
-        ).catch(() => {});
+        if (isFirebaseAdminUser(auth.currentUser)) {
+          safeFirestoreSetDoc(
+            doc(db, 'settings', 'deleted_products'),
+            { ids: Array.from(deletedProductIdsRef.current), updatedAt: new Date().toISOString() },
+            { merge: true }
+          ).catch(() => {});
+        }
         fetch('/api/sync/state', {
           method: 'POST',
           headers: getApiAuthHeaders(currentUserRef.current, true),
@@ -3387,6 +3441,57 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setIsAuthModalOpen(false);
   };
 
+  // Sync FCM/Push device token & subscribe to real-time SSE + FCM foreground push stream
+  useEffect(() => {
+    if (!isEffectiveLoggedIn(isLoggedIn, currentUser) || !currentUser?.id) return;
+
+    registerAndSyncDeviceToken({
+      id: currentUser.id,
+      phone: currentUser.phone,
+      email: currentUser.email,
+      role: currentUser.role
+    }).catch(() => {});
+
+    const disconnect = connectPushStream(currentUser.id, (incoming) => {
+      if (!incoming || !incoming.title) return;
+      const mappedType: AppNotification['type'] =
+        incoming.category === 'new_message'
+          ? 'message'
+          : incoming.category === 'ad_live'
+          ? 'approval'
+          : 'system';
+
+      setNotifications(prev => {
+        if (prev.some(n => n.id === incoming.id)) return prev;
+        return [
+          {
+            id: incoming.id,
+            title: incoming.title,
+            message: incoming.body,
+            time: 'Just now',
+            isRead: false,
+            type: mappedType,
+            link: incoming.route || '#/home'
+          },
+          ...prev
+        ];
+      });
+
+      sendLocalBrowserPushNotification({
+        title: incoming.title,
+        body: incoming.body,
+        url: incoming.route || '#/home',
+        category: incoming.category,
+        entityId: incoming.entityId,
+        dedupKey: incoming.id
+      });
+    });
+
+    return () => {
+      disconnect();
+    };
+  }, [isLoggedIn, currentUser?.id, currentUser?.phone, currentUser?.email, currentUser?.role]);
+
   const toggleBlockUser = (userId: string, reason?: string) => {
     setRegisteredUsersState(prev => {
       const updated = prev.map(u => {
@@ -3427,6 +3532,52 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : 'User account unblocked and restored to active state.'
       });
 
+      if (targetUser?.id) {
+        const secNotifId = `notif_sec_block_${targetUser.id}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+        const secTitle = isNowBlocked
+          ? (language === 'bn' ? '⚠️ অ্যাকাউন্ট নিরাপত্তা সতর্কতা' : '⚠️ Account Security Alert')
+          : (language === 'bn' ? '✅ অ্যাকাউন্ট পুনরায় সচল হয়েছে' : '✅ Account Access Restored');
+        const secBody = isNowBlocked
+          ? (language === 'bn'
+              ? `আপনার MarketBD.Net অ্যাকাউন্ট স্থগিত করা হয়েছে। কারণ: ${reason || 'নীতিমালা লঙ্ঘন'}`
+              : `Your MarketBD.Net account has been suspended. Reason: ${reason || 'Policy violation'}`)
+          : (language === 'bn'
+              ? 'আপনার MarketBD.Net অ্যাকাউন্টটি পুনরায় সচল করা হয়েছে।'
+              : 'Your MarketBD.Net account access has been restored.');
+        const secDedup = `sec_block_${targetUser.id}_${isNowBlocked ? '1' : '0'}_${Math.floor(Date.now() / 60000)}`;
+
+        dispatchFreePushEvent({
+          category: 'account_security',
+          targetUserId: targetUser.id,
+          targetPhone: targetUser.phone,
+          targetEmail: targetUser.email,
+          title: secTitle,
+          body: secBody,
+          route: '#/dashboard/security',
+          entityId: targetUser.id,
+          dedupKey: secDedup
+        }).catch(() => {});
+
+        if (canWriteNotificationToFirestore(secNotifId, targetUser.id, 'system')) {
+          safeFirestoreSetDoc(
+            doc(db, 'user_notifications', secNotifId),
+            {
+              id: secNotifId,
+              userId: String(targetUser.id).slice(0, 128),
+              category: 'account_security',
+              type: 'system',
+              title: secTitle.slice(0, 200),
+              message: secBody.slice(0, 1000),
+              link: '#/dashboard/security',
+              dedupKey: secDedup,
+              isRead: false,
+              time: new Date().toISOString()
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
+
       return updated;
     });
   };
@@ -3460,11 +3611,13 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setRegisteredUsersState(prev => {
       let isVerifiedNow = false;
       let targetName = userId;
+      let matchedUser: UserProfile | undefined;
       const updated = prev.map(u => {
         if (u.id === userId || u.phone === userId || u.email === userId) {
           isVerifiedNow = !u.isVerified;
           targetName = u.name;
-          return { ...u, isVerified: isVerifiedNow };
+          matchedUser = { ...u, isVerified: isVerifiedNow };
+          return matchedUser;
         }
         return u;
       });
@@ -3481,6 +3634,52 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ? 'Merchant verification gold badge approved and activated.'
           : 'Merchant verification badge removed.'
       });
+
+      if (matchedUser?.id) {
+        const verNotifId = `notif_sec_verify_${matchedUser.id}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+        const verTitle = isVerifiedNow
+          ? (language === 'bn' ? '✅ ভেরিফিকেশন ব্যাজ সক্রিয় হয়েছে!' : '✅ Account Verification Approved!')
+          : (language === 'bn' ? 'ℹ️ ভেরিফিকেশন স্ট্যাটাস আপডেট' : 'ℹ️ Verification Status Updated');
+        const verBody = isVerifiedNow
+          ? (language === 'bn'
+              ? 'অভিনন্দন! আপনার MarketBD.Net অ্যাকাউন্টে Verified Seller ব্যাজ যুক্ত করা হয়েছে।'
+              : 'Congratulations! Your MarketBD.Net Verified Seller badge is now active.')
+          : (language === 'bn'
+              ? 'আপনার অ্যাকাউন্টের ভেরিফিকেশন ব্যাজ স্থগিত করা হয়েছে।'
+              : 'Your account verification badge has been revoked.');
+        const verDedup = `sec_verify_${matchedUser.id}_${isVerifiedNow ? '1' : '0'}_${Math.floor(Date.now() / 60000)}`;
+
+        dispatchFreePushEvent({
+          category: 'account_security',
+          targetUserId: matchedUser.id,
+          targetPhone: matchedUser.phone,
+          targetEmail: matchedUser.email,
+          title: verTitle,
+          body: verBody,
+          route: '#/dashboard/security',
+          entityId: matchedUser.id,
+          dedupKey: verDedup
+        }).catch(() => {});
+
+        if (canWriteNotificationToFirestore(verNotifId, matchedUser.id, 'system')) {
+          safeFirestoreSetDoc(
+            doc(db, 'user_notifications', verNotifId),
+            {
+              id: verNotifId,
+              userId: String(matchedUser.id).slice(0, 128),
+              category: 'account_security',
+              type: 'system',
+              title: verTitle.slice(0, 200),
+              message: verBody.slice(0, 1000),
+              link: '#/dashboard/security',
+              dedupKey: verDedup,
+              isRead: false,
+              time: new Date().toISOString()
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
 
       return updated;
     });
@@ -3685,16 +3884,19 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setUserRole(role);
     setIsAuthModalOpen(false);
 
-    // Persist sanitized user profile (without plaintext password) into Firestore /users/{uid}
-    safeFirestoreSetDoc(
-      doc(db, 'users', profile.id),
-      {
-        ...cloudSafeProfile,
-        activeSessionId: THIS_DEVICE_SESSION_ID,
-        activeSessionUpdatedAt: new Date(loginTimeMs).toISOString(),
-      },
-      { merge: true }
-    ).catch(() => {});
+    // Persist sanitized user profile (without plaintext password) into Firestore /users/{uid} when UID/Admin permits
+    if (canWriteUserDocToFirestore(profile.id)) {
+      safeFirestoreSetDoc(
+        doc(db, 'users', profile.id),
+        {
+          ...cloudSafeProfile,
+          name: String(cloudSafeProfile.name || 'MarketBD User').slice(0, 100),
+          activeSessionId: THIS_DEVICE_SESSION_ID,
+          activeSessionUpdatedAt: new Date(loginTimeMs).toISOString(),
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
 
     // Record active Admin session metadata without auto-evicting Web & Android companions
     if (role === 'admin' || (profile.role === 'admin' && profile.id === 'admin-master')) {
@@ -3728,7 +3930,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       pendingChatProductRef.current = null;
       if (pendingProduct && profile.id) {
         const buyerId = profile.id;
-        const threadId = `thread-${pendingProduct.id}-${buyerId}`;
+        const threadId = makeSafeFirestoreId(`thread-${pendingProduct.id}-${buyerId}`, 'thread');
         const existing = rawChatThreads.find(
           t => !isDummyChatThread(t) && (t.id === threadId || (t.productId === pendingProduct.id && t.buyerId === buyerId))
         );
@@ -3738,13 +3940,13 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const nowIso = new Date().toISOString();
           const newThread: ChatThread = {
             id: threadId,
-            productId: pendingProduct.id,
+            productId: String(pendingProduct.id).slice(0, 128),
             productTitle: language === 'bn' && pendingProduct.titleBn ? pendingProduct.titleBn : pendingProduct.title,
             productImage: pendingProduct.images?.[0] || customLogoUrl || '/logo.jpg',
             productPrice: pendingProduct.price || 0,
             seller: pendingProduct.seller,
-            buyerId,
-            buyerName: profile.name || (language === 'bn' ? 'ক্রেতা' : 'Buyer'),
+            buyerId: String(buyerId).slice(0, 128),
+            buyerName: String(profile.name || (language === 'bn' ? 'ক্রেতা' : 'Buyer')).slice(0, 120),
             buyerPhone: profile.phone,
             buyerEmail: profile.email,
             lastMessage: '',
@@ -3765,7 +3967,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               body: JSON.stringify({ thread: newThread })
             }).catch(() => {});
           }
-          safeFirestoreSetDoc(doc(db, 'chats', threadId), newThread, { merge: true }).catch(() => {});
+          if (canWriteChatToFirestore(threadId, buyerId, pendingProduct.seller?.id)) {
+            safeFirestoreSetDoc(doc(db, 'chats', threadId), newThread, { merge: true }).catch(() => {});
+          }
         }
       }
       setSelectedProductState(null);
@@ -3832,6 +4036,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Only respects explicit remote account blocking (isBlocked / status === 'blocked').
   useEffect(() => {
     if (!currentUser?.id || !isLoggedIn) return;
+    if (!canWriteUserDocToFirestore(currentUser.id)) return;
 
     const unsubscribe = onSnapshot(
       doc(db, 'users', currentUser.id),
@@ -3997,27 +4202,41 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       })
       .catch(() => {});
 
-    // Real-time Firestore listener so buyer <-> seller <-> admin chats work across Web, Android & Vercel
-    let unsubFirestoreChats: (() => void) | null = null;
-    try {
-      unsubFirestoreChats = onSnapshot(
-        collection(db, 'chats'),
-        snapshot => {
-          if (cancelled) return;
-          const fsThreads: ChatThread[] = [];
-          snapshot.forEach(d => {
-            const data = d.data() as ChatThread;
-            if (data && data.id) {
-              fsThreads.push({
-                ...data,
-                messages: Array.isArray(data.messages) ? data.messages : [],
-              });
-            }
+    // Real-time Firestore listener scoped by Firebase Auth permissions (admin sees all; user sees buyer/seller threads)
+    let unsubFirestoreChatsAdmin: (() => void) | null = null;
+    let unsubFirestoreChatsBuyer: (() => void) | null = null;
+    let unsubFirestoreChatsSeller: (() => void) | null = null;
+    const handleChatSnapshot = (snapshot: any) => {
+      if (cancelled) return;
+      const fsThreads: ChatThread[] = [];
+      snapshot.forEach((d: any) => {
+        const data = d.data() as ChatThread;
+        if (data && data.id) {
+          fsThreads.push({
+            ...data,
+            messages: Array.isArray(data.messages) ? data.messages : [],
           });
-          mergeIncomingThreads(fsThreads);
-        },
-        () => {}
-      );
+        }
+      });
+      mergeIncomingThreads(fsThreads);
+    };
+    try {
+      if (auth.currentUser) {
+        if (isFirebaseAdminUser(auth.currentUser)) {
+          unsubFirestoreChatsAdmin = onSnapshot(collection(db, 'chats'), handleChatSnapshot, () => {});
+        } else {
+          unsubFirestoreChatsBuyer = onSnapshot(
+            query(collection(db, 'chats'), where('buyerId', '==', auth.currentUser.uid)),
+            handleChatSnapshot,
+            () => {}
+          );
+          unsubFirestoreChatsSeller = onSnapshot(
+            query(collection(db, 'chats'), where('seller.id', '==', auth.currentUser.uid)),
+            handleChatSnapshot,
+            () => {}
+          );
+        }
+      }
     } catch {
       // Non-fatal if Firestore listener is unavailable
     }
@@ -4060,7 +4279,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => {
       cancelled = true;
       try { es?.close(); } catch {}
-      try { unsubFirestoreChats?.(); } catch {}
+      try { unsubFirestoreChatsAdmin?.(); } catch {}
+      try { unsubFirestoreChatsBuyer?.(); } catch {}
+      try { unsubFirestoreChatsSeller?.(); } catch {}
     };
   }, [isLoggedIn, currentUser?.id, currentUser?.phone, currentUser?.email]);
 
@@ -4099,22 +4320,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       rawChatThreads.find(t => t.id === threadId) ||
       (activeChat?.id === threadId ? activeChat : undefined);
 
-    if (targetThread) {
-      safeFirestoreSetDoc(
-        doc(db, 'chats', threadId),
-        {
-          id: threadId,
-          productId: targetThread.productId || 'general',
-          buyerId: targetThread.buyerId || readerId,
-          unreadCount: 0,
-        },
-        { merge: true }
-      ).catch(() => {});
+    if (targetThread && canWriteChatToFirestore(threadId, targetThread.buyerId, targetThread.seller?.id)) {
+      safeFirestoreUpdateDoc(doc(db, 'chats', threadId), {
+        unreadCount: 0,
+      }).catch(() => {});
     }
   };
 
   const deleteChatThread = (threadId: string) => {
     if (!threadId || !isEffectiveLoggedIn(isLoggedIn, currentUser)) return;
+    const targetThread = rawChatThreads.find(t => t.id === threadId);
     setRawChatThreads(prev => {
       const updated = prev.filter(t => t.id !== threadId);
       storage.setItem('marketbd_chat_threads', JSON.stringify(updated));
@@ -4128,7 +4343,13 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         headers: getApiAuthHeaders(currentUser, false)
       }).catch(() => {});
     }
-    safeFirestoreDeleteDoc(doc(db, 'chats', threadId)).catch(() => {});
+    if (
+      auth.currentUser &&
+      isValidFirestoreDocId(threadId) &&
+      (isFirebaseAdminUser(auth.currentUser) || targetThread?.buyerId === auth.currentUser.uid)
+    ) {
+      safeFirestoreDeleteDoc(doc(db, 'chats', threadId)).catch(() => {});
+    }
   };
 
   useEffect(() => {
@@ -4243,8 +4464,56 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         .catch(() => {});
     }
 
-    if (updatedSnapshot) {
-      safeFirestoreSetDoc(doc(db, 'chats', threadId), updatedSnapshot, { merge: true }).catch(() => {});
+    if (updatedSnapshot && canWriteChatToFirestore(threadId, updatedSnapshot.buyerId, updatedSnapshot.seller?.id)) {
+      const clampedSnapshot: ChatThread = {
+        ...updatedSnapshot,
+        id: String(updatedSnapshot.id).slice(0, 128),
+        productId: String(updatedSnapshot.productId || 'general').slice(0, 128),
+        buyerId: String(updatedSnapshot.buyerId || senderId).slice(0, 128),
+        buyerName: String(updatedSnapshot.buyerName || 'Buyer').slice(0, 120),
+        lastMessage: String(updatedSnapshot.lastMessage || '').slice(0, 2000),
+        messages: Array.isArray(updatedSnapshot.messages) ? updatedSnapshot.messages.slice(-500) : [],
+      };
+      safeFirestoreSetDoc(doc(db, 'chats', threadId), clampedSnapshot, { merge: true }).catch(() => {});
+    }
+
+    const receiverId = newMessage.receiverId;
+    if (receiverId && receiverId !== senderId && receiverId !== 'buyer' && receiverId !== 'seller') {
+      const msgNotifId = makeSafeFirestoreId(`notif_msg_${msgId}`, 'notif_msg');
+      const senderLabel = currentUser?.name || (language === 'bn' ? 'নতুন ক্রেতা/বিক্রেতা' : 'MarketBD User');
+      const msgTitle = language === 'bn' ? `💬 ${senderLabel} থেকে নতুন মেসেজ` : `💬 New message from ${senderLabel}`;
+      const chatRoute = `#/chat/${threadId}`;
+      const dedupKey = `chat_msg_${msgId}`;
+
+      if (canWriteNotificationToFirestore(msgNotifId, receiverId, 'message', senderId)) {
+        safeFirestoreSetDoc(
+          doc(db, 'user_notifications', msgNotifId),
+          {
+            id: msgNotifId,
+            userId: String(receiverId).slice(0, 128),
+            senderId: String(senderId).slice(0, 128),
+            category: 'new_message',
+            type: 'message',
+            title: msgTitle.slice(0, 200),
+            message: displayMsg.slice(0, 140),
+            link: chatRoute.slice(0, 300),
+            dedupKey,
+            isRead: false,
+            time: nowIso
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
+
+      dispatchFreePushEvent({
+        category: 'new_message',
+        targetUserId: receiverId,
+        title: msgTitle,
+        body: displayMsg.slice(0, 140),
+        route: chatRoute,
+        entityId: threadId,
+        dedupKey
+      }).catch(() => {});
     }
   };
 
@@ -4273,17 +4542,17 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return normalized.id;
     }
 
-    const threadId = `thread-${product.id}-${buyerId}`;
+    const threadId = makeSafeFirestoreId(`thread-${product.id}-${buyerId}`, 'thread');
     const nowIso = new Date().toISOString();
     const newThread: ChatThread = {
       id: threadId,
-      productId: product.id,
+      productId: String(product.id).slice(0, 128),
       productTitle: language === 'bn' && product.titleBn ? product.titleBn : product.title,
       productImage: product.images?.[0] || customLogoUrl || '/logo.jpg',
       productPrice: product.price || 0,
       seller: product.seller,
-      buyerId,
-      buyerName: currentUser.name || (language === 'bn' ? 'ক্রেতা' : 'Buyer'),
+      buyerId: String(buyerId).slice(0, 128),
+      buyerName: String(currentUser.name || (language === 'bn' ? 'ক্রেতা' : 'Buyer')).slice(0, 120),
       buyerPhone: currentUser.phone,
       buyerEmail: currentUser.email,
       lastMessage: '',
@@ -4310,7 +4579,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }).catch(() => {});
     }
 
-    safeFirestoreSetDoc(doc(db, 'chats', threadId), newThread, { merge: true }).catch(() => {});
+    if (canWriteChatToFirestore(threadId, newThread.buyerId, newThread.seller?.id)) {
+      safeFirestoreSetDoc(doc(db, 'chats', threadId), newThread, { merge: true }).catch(() => {});
+    }
 
     return threadId;
   };
@@ -4418,7 +4689,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         body: JSON.stringify({ thread: newThread })
       }).catch(() => {});
     }
-    safeFirestoreSetDoc(doc(db, 'chats', threadId), newThread, { merge: true }).catch(() => {});
+    if (canWriteChatToFirestore(threadId, newThread.buyerId, newThread.seller?.id)) {
+      safeFirestoreSetDoc(
+        doc(db, 'chats', threadId),
+        {
+          ...newThread,
+          buyerName: String(newThread.buyerName || 'Customer').slice(0, 120),
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
 
     return threadId;
   };
@@ -4427,6 +4707,27 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setNotifications(prev =>
       prev.map(n => (n.id === id ? { ...n, isRead: true } : n))
     );
+    try {
+      const safeId = isValidFirestoreDocId(id) ? id : '';
+      const isBroadcast = safeId.startsWith('ann_');
+      if (safeId && auth.currentUser && (!isBroadcast || isFirebaseAdminUser(auth.currentUser))) {
+        safeFirestoreUpdateDoc(doc(db, 'user_notifications', safeId), {
+          isRead: true,
+          readAt: new Date().toISOString()
+        }).catch(() => {});
+      }
+      if (typeof fetch !== 'undefined' && currentUserRef.current?.id) {
+        fetch('/api/push', {
+          method: 'POST',
+          headers: getApiAuthHeaders(currentUserRef.current),
+          body: JSON.stringify({
+            action: 'mark_read',
+            notificationId: id,
+            userId: currentUserRef.current.id
+          })
+        }).catch(() => {});
+      }
+    } catch {}
   };
 
   const addNewAd = (adData: Partial<Product>): Product => {
@@ -4508,10 +4809,15 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return updated;
     });
 
-    // Save directly to Firestore 'products' collection & authenticated REST API
+    // Save directly to Firestore 'products' collection (when signed in with matching UID or Firebase Admin) & authenticated REST API
     try {
-      safeFirestoreSetDoc(doc(db, 'products', newProduct.id), newProduct, { merge: true })
-        .catch(() => {});
+      if (canWriteProductToFirestore(newProduct.id, newProduct.sellerId, newProduct.seller?.id)) {
+        safeFirestoreSetDoc(
+          doc(db, 'products', newProduct.id),
+          { ...newProduct, title: String(newProduct.title || 'Untitled Ad').slice(0, 200) },
+          { merge: true }
+        ).catch(() => {});
+      }
       fetch('/api/products', {
         method: 'POST',
         headers: getApiAuthHeaders(currentUser),
@@ -4563,29 +4869,39 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         message: newAdNotifMsg,
         time: 'Just now',
         isRead: false,
-        type: 'approval'
+        type: 'approval',
+        link: `#/product/${newProduct.id}`
       },
       ...prev
     ]);
 
     sendLocalBrowserPushNotification({
       title: newAdNotifTitle,
-      body: newAdNotifMsg
+      body: newAdNotifMsg,
+      url: `#/product/${newProduct.id}`,
+      category: 'ad_live',
+      dedupKey: newAdReviewId
     });
 
     try {
-      const notifDoc = {
-        id: newAdReviewId,
-        title: newAdNotifTitle,
-        message: newAdNotifMsg,
-        time: new Date().toISOString(),
-        targetProductId: newProduct.id,
-        sellerPhone: newProduct.seller?.phone || '',
-        sellerEmail: newProduct.seller?.email || '',
-        type: 'approval',
-        isRead: false
-      };
-      safeFirestoreSetDoc(doc(db, 'user_notifications', newAdReviewId), notifDoc, { merge: true }).catch(() => {});
+      if (canWriteNotificationToFirestore(newAdReviewId, effectiveSellerId, 'approval')) {
+        const notifDoc = {
+          id: newAdReviewId,
+          userId: String(effectiveSellerId).slice(0, 128),
+          category: 'ad_live',
+          title: newAdNotifTitle.slice(0, 200),
+          message: newAdNotifMsg.slice(0, 1000),
+          time: new Date().toISOString(),
+          targetProductId: newProduct.id,
+          link: `#/product/${newProduct.id}`.slice(0, 300),
+          sellerPhone: newProduct.seller?.phone || '',
+          sellerEmail: newProduct.seller?.email || '',
+          type: 'approval',
+          dedupKey: newAdReviewId,
+          isRead: false
+        };
+        safeFirestoreSetDoc(doc(db, 'user_notifications', newAdReviewId), notifDoc, { merge: true }).catch(() => {});
+      }
     } catch (e) {}
 
     return newProduct;
@@ -4593,7 +4909,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const [editingAd, setEditingAd] = useState<Product | null>(null);
 
-  const updateProductStatus = (id: string, status: 'active' | 'approved' | 'pending' | 'sold' | 'rejected', reason?: string) => {
+  const updateProductStatus = (id: string, status: 'active' | 'approved' | 'pending' | 'sold' | 'rejected' | 'expired', reason?: string) => {
     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
       openAuthModal('general');
       return;
@@ -4605,7 +4921,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const ownerOk = isAdOwner(existingTarget, currentUser, isLoggedIn);
     if (!adminOk && !ownerOk) return;
 
-    const effectiveStatus: 'active' | 'pending' | 'sold' | 'rejected' = (status === 'approved' ? 'active' : status);
+    const effectiveStatus: 'active' | 'pending' | 'sold' | 'rejected' | 'expired' = (status === 'approved' ? 'active' : status);
     // Non-admins cannot self-reject or approve pending/rejected ads directly to live
     if (!adminOk) {
       if (effectiveStatus === 'rejected') return;
@@ -4661,10 +4977,19 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return updated;
     });
 
-    // Realtime sync status to Firestore and Server API
+    // Realtime sync status to Firestore (guarded by auth/ownership/admin rules) and Server API
     try {
       if (updatedTargetProduct) {
-        safeFirestoreSetDoc(doc(db, 'products', id), updatedTargetProduct, { merge: true }).catch(() => {});
+        const canSyncFirestore =
+          canWriteProductToFirestore(id, updatedTargetProduct.sellerId, updatedTargetProduct.seller?.id) &&
+          (isFirebaseAdminUser(auth.currentUser) || (existingTarget.status === 'active' || updatedTargetProduct.status !== 'active'));
+        if (canSyncFirestore) {
+          safeFirestoreSetDoc(
+            doc(db, 'products', id),
+            { ...updatedTargetProduct, title: String(updatedTargetProduct.title || 'MarketBD Ad').slice(0, 200) },
+            { merge: true }
+          ).catch(() => {});
+        }
         fetch('/api/products/' + encodeURIComponent(id), {
           method: 'PUT',
           headers: getApiAuthHeaders(currentUser),
@@ -4675,7 +5000,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     if (adminOk) {
       logAdminAction({
-        action: effectiveStatus === 'active' ? 'Approved Ad' : effectiveStatus === 'rejected' ? 'Rejected Ad' : effectiveStatus === 'sold' ? 'Marked Ad as Sold' : 'Updated Ad Status',
+        action: effectiveStatus === 'active' ? 'Approved Ad' : effectiveStatus === 'rejected' ? 'Rejected Ad' : effectiveStatus === 'sold' ? 'Marked Ad as Sold' : effectiveStatus === 'expired' ? 'Marked Ad as Expired' : 'Updated Ad Status',
         actionType: 'ad_moderation',
         targetId: id,
         targetTitle: targetTitle || id,
@@ -4687,44 +5012,71 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
     }
 
+    const sellerId = existingTarget.sellerId || existingTarget.seller?.id || '';
+    const isTargetMe = Boolean(sellerId && currentUser?.id && sellerId === currentUser.id);
+
     if (effectiveStatus === 'active' && shouldSendLiveNotif && approvedLiveProduct) {
-      const notifId = 'notif-live-' + approvedLiveProduct.id;
-      const title = language === 'bn' ? 'বিজ্ঞাপন এখন লাইভ' : 'Your advertisement is now live.';
+      const notifId = `notif_live_${approvedLiveProduct.id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+      const title = language === 'bn' ? '🎉 বিজ্ঞাপন এখন লাইভ!' : '🎉 Your advertisement is now live!';
       const message = language === 'bn'
         ? `আপনার "${approvedLiveProduct.title}" বিজ্ঞাপনটি এখন লাইভ হয়েছে।`
         : `Your advertisement "${approvedLiveProduct.title}" is now live.`;
+      const productRoute = `#/product/${approvedLiveProduct.id}`;
 
-      setNotifications(prev => {
-        if (prev.some(n => n.id === notifId)) return prev;
-        return [
-          {
-            id: notifId,
-            title,
-            message,
-            time: 'Just now',
-            isRead: false,
-            type: 'approval'
-          },
-          ...prev
-        ];
-      });
+      if (isTargetMe) {
+        setNotifications(prev => {
+          if (prev.some(n => n.id === notifId)) return prev;
+          return [
+            {
+              id: notifId,
+              title,
+              message,
+              time: 'Just now',
+              isRead: false,
+              type: 'approval',
+              link: productRoute
+            },
+            ...prev
+          ];
+        });
+        sendLocalBrowserPushNotification({ title, body: message, url: productRoute, category: 'ad_live', dedupKey: notifId });
+      }
 
-      sendLocalBrowserPushNotification({ title, body: message, url: `#/product/${approvedLiveProduct.id}` });
-
-      try {
-        const notifDoc = {
-          id: notifId,
+      if (sellerId) {
+        dispatchFreePushEvent({
+          category: 'ad_live',
+          targetUserId: sellerId,
+          targetPhone: approvedLiveProduct.seller?.phone,
+          targetEmail: approvedLiveProduct.seller?.email,
           title,
-          message,
-          time: new Date().toISOString(),
-          targetProductId: approvedLiveProduct.id,
-          sellerPhone: approvedLiveProduct.seller?.phone || '',
-          sellerEmail: approvedLiveProduct.seller?.email || '',
-          type: 'approval',
-          isRead: false
-        };
-        safeFirestoreSetDoc(doc(db, 'user_notifications', notifId), notifDoc, { merge: true }).catch(() => {});
-      } catch (e) {}
+          body: message,
+          route: productRoute,
+          entityId: approvedLiveProduct.id,
+          dedupKey: `ad_live_${approvedLiveProduct.id}`
+        }).catch(() => {});
+
+        if (canWriteNotificationToFirestore(notifId, sellerId, 'approval')) {
+          safeFirestoreSetDoc(
+            doc(db, 'user_notifications', notifId),
+            {
+              id: notifId,
+              userId: String(sellerId).slice(0, 128),
+              category: 'ad_live',
+              title: title.slice(0, 200),
+              message: message.slice(0, 1000),
+              time: new Date().toISOString(),
+              targetProductId: approvedLiveProduct.id,
+              link: productRoute.slice(0, 300),
+              sellerPhone: approvedLiveProduct.seller?.phone || '',
+              sellerEmail: approvedLiveProduct.seller?.email || '',
+              type: 'approval',
+              dedupKey: `ad_live_${approvedLiveProduct.id}`,
+              isRead: false
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
 
       // Dispatch exact Ad Live SMS (if balance available) + Email (or Email-only fallback) with Ad ID deduplication
       if (!existingTarget.liveNotificationSent) {
@@ -4732,66 +5084,205 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           adId: approvedLiveProduct.id,
           phone: approvedLiveProduct.seller?.phone || '',
           email: approvedLiveProduct.seller?.email || '',
-          userId: currentUser?.id || 'admin-master',
+          userId: sellerId || currentUser?.id || 'admin-master',
         }).catch(() => {});
       }
-    } else if (status === 'rejected') {
+    } else if (effectiveStatus === 'rejected') {
+      const rejectNotifId = `notif_reject_${id}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+      const dedupKey = `ad_rejected_${id}_${Math.floor(Date.now() / 60000)}`;
       const title = language === 'bn' ? 'বিজ্ঞাপন পর্যালোচনায় প্রত্যাখ্যাত হয়েছে' : 'Your advertisement was rejected.';
       const message = language === 'bn'
         ? `আপনার "${targetTitle}" বিজ্ঞাপনটি পর্যালোচনায় প্রত্যাখ্যাত হয়েছে। কারণ: ${reason || 'তথ্য সংশোধন প্রয়োজন'}`
         : `Your ad "${targetTitle}" was rejected. Reason: ${reason || 'Edit required'}.`;
+      const route = '#/dashboard/ads';
 
-      setNotifications(prev => [
-        {
-          id: 'notif-reject-' + id + '-' + Date.now(),
+      if (isTargetMe) {
+        setNotifications(prev => [
+          {
+            id: rejectNotifId,
+            title,
+            message,
+            time: 'Just now',
+            isRead: false,
+            type: 'system',
+            link: route
+          },
+          ...prev
+        ]);
+        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_rejected', dedupKey });
+      }
+
+      if (sellerId) {
+        dispatchFreePushEvent({
+          category: 'ad_rejected',
+          targetUserId: sellerId,
+          targetPhone: existingTarget.seller?.phone,
+          targetEmail: existingTarget.seller?.email,
           title,
-          message,
-          time: 'Just now',
-          isRead: false,
-          type: 'system'
-        },
-        ...prev
-      ]);
+          body: message,
+          route,
+          entityId: id,
+          dedupKey
+        }).catch(() => {});
 
-      sendLocalBrowserPushNotification({ title, body: message });
-    } else if (status === 'sold') {
+        if (canWriteNotificationToFirestore(rejectNotifId, sellerId, 'system')) {
+          safeFirestoreSetDoc(
+            doc(db, 'user_notifications', rejectNotifId),
+            {
+              id: rejectNotifId,
+              userId: String(sellerId).slice(0, 128),
+              category: 'ad_rejected',
+              type: 'system',
+              title: title.slice(0, 200),
+              message: message.slice(0, 1000),
+              link: route,
+              targetProductId: id,
+              dedupKey,
+              isRead: false,
+              time: new Date().toISOString()
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
+    } else if (effectiveStatus === 'sold') {
+      const soldNotifId = `notif_sold_${id}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+      const dedupKey = `ad_sold_${id}_${Math.floor(Date.now() / 60000)}`;
       const title = language === 'bn' ? 'বিজ্ঞাপন বিক্রি সম্পন্ন চিহ্নিত হয়েছে 🏷️' : 'Ad Marked as Sold 🏷️';
       const message = language === 'bn'
         ? `আপনার "${targetTitle}" বিজ্ঞাপনটি 'বিক্রি হয়েছে (Sold Out)' হিসেবে চিহ্নিত করা হয়েছে।`
         : `Your ad "${targetTitle}" was marked as sold.`;
+      const route = '#/dashboard/ads';
 
-      setNotifications(prev => [
-        {
-          id: 'notif-' + Date.now(),
+      if (isTargetMe) {
+        setNotifications(prev => [
+          {
+            id: soldNotifId,
+            title,
+            message,
+            time: 'Just now',
+            isRead: false,
+            type: 'system',
+            link: route
+          },
+          ...prev
+        ]);
+        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_sold', dedupKey });
+      }
+
+      if (sellerId) {
+        dispatchFreePushEvent({
+          category: 'ad_sold',
+          targetUserId: sellerId,
+          targetPhone: existingTarget.seller?.phone,
+          targetEmail: existingTarget.seller?.email,
           title,
-          message,
-          time: 'Just now',
-          isRead: false,
-          type: 'system'
-        },
-        ...prev
-      ]);
+          body: message,
+          route,
+          entityId: id,
+          dedupKey
+        }).catch(() => {});
 
-      sendLocalBrowserPushNotification({ title, body: message });
-    } else if (status === 'pending') {
+        if (canWriteNotificationToFirestore(soldNotifId, sellerId, 'system')) {
+          safeFirestoreSetDoc(
+            doc(db, 'user_notifications', soldNotifId),
+            {
+              id: soldNotifId,
+              userId: String(sellerId).slice(0, 128),
+              category: 'ad_sold',
+              type: 'system',
+              title: title.slice(0, 200),
+              message: message.slice(0, 1000),
+              link: route,
+              targetProductId: id,
+              dedupKey,
+              isRead: false,
+              time: new Date().toISOString()
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
+    } else if (effectiveStatus === 'expired') {
+      const expNotifId = `notif_exp_${id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+      const dedupKey = `ad_expired_${id}`;
+      const title = language === 'bn' ? '⏰ বিজ্ঞাপনের মেয়াদ শেষ হয়েছে' : '⏰ Advertisement Expired';
+      const message = language === 'bn'
+        ? `আপনার "${targetTitle}" বিজ্ঞাপনের মেয়াদ শেষ হয়েছে। ড্যাশবোর্ড থেকে ১-ক্লিকে রিনিউ করুন।`
+        : `Your ad "${targetTitle}" has expired. Renew it in 1 click from your dashboard.`;
+      const route = '#/dashboard/ads';
+
+      if (isTargetMe) {
+        setNotifications(prev => [
+          {
+            id: expNotifId,
+            title,
+            message,
+            time: 'Just now',
+            isRead: false,
+            type: 'system',
+            link: route
+          },
+          ...prev
+        ]);
+        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_expired', dedupKey });
+      }
+
+      if (sellerId) {
+        dispatchFreePushEvent({
+          category: 'ad_expired',
+          targetUserId: sellerId,
+          targetPhone: existingTarget.seller?.phone,
+          targetEmail: existingTarget.seller?.email,
+          title,
+          body: message,
+          route,
+          entityId: id,
+          dedupKey
+        }).catch(() => {});
+
+        if (canWriteNotificationToFirestore(expNotifId, sellerId, 'system')) {
+          safeFirestoreSetDoc(
+            doc(db, 'user_notifications', expNotifId),
+            {
+              id: expNotifId,
+              userId: String(sellerId).slice(0, 128),
+              category: 'ad_expired',
+              type: 'system',
+              title: title.slice(0, 200),
+              message: message.slice(0, 1000),
+              link: route,
+              targetProductId: id,
+              dedupKey,
+              isRead: false,
+              time: new Date().toISOString()
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
+    } else if (effectiveStatus === 'pending') {
       const title = language === 'bn' ? 'বিজ্ঞাপন পর্যালোচনায় রয়েছে' : 'Your advertisement is under review.';
       const message = language === 'bn'
         ? 'আপনার বিজ্ঞাপনটি পর্যালোচনার জন্য জমা দেওয়া হয়েছে।'
         : 'Your advertisement is under review.';
+      const route = '#/dashboard/ads';
 
-      setNotifications(prev => [
-        {
-          id: 'notif-review-q-' + Date.now(),
-          title,
-          message,
-          time: 'Just now',
-          isRead: false,
-          type: 'approval'
-        },
-        ...prev
-      ]);
-
-      sendLocalBrowserPushNotification({ title, body: message });
+      if (isTargetMe) {
+        setNotifications(prev => [
+          {
+            id: 'notif-review-q-' + Date.now(),
+            title,
+            message,
+            time: 'Just now',
+            isRead: false,
+            type: 'approval',
+            link: route
+          },
+          ...prev
+        ]);
+        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_live' });
+      }
     }
   };
 
@@ -4878,10 +5369,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     setEditingAd(null);
 
-    // Sync edited ad to Firestore and authenticated Server API
+    // Sync edited ad to Firestore (guarded by auth/ownership/admin rules) and authenticated Server API
     try {
       if (mergedTargetAd) {
-        safeFirestoreSetDoc(doc(db, 'products', id), mergedTargetAd, { merge: true }).catch(() => {});
+        if (canWriteProductToFirestore(id, mergedTargetAd.sellerId, mergedTargetAd.seller?.id)) {
+          safeFirestoreSetDoc(
+            doc(db, 'products', id),
+            { ...mergedTargetAd, title: String(mergedTargetAd.title || 'MarketBD Ad').slice(0, 200) },
+            { merge: true }
+          ).catch(() => {});
+        }
         fetch('/api/products/' + encodeURIComponent(id), {
           method: 'PUT',
           headers: getApiAuthHeaders(currentUser),
@@ -5377,6 +5874,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isSellerTyping,
         notifications,
         markNotificationRead,
+        navigateByNotificationUrl,
         activeTab,
         setActiveTab,
         goBack,

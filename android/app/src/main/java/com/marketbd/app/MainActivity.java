@@ -12,6 +12,7 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Canvas;
@@ -71,6 +72,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.google.android.gms.auth.api.phone.SmsRetriever;
 import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.common.api.Status;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 import java.io.File;
 import java.io.IOException;
@@ -115,6 +117,7 @@ public class MainActivity extends AppCompatActivity {
     private long pausedAtMs = 0;
     private long activeApkDownloadId = -1L;
     private long nativeSplashStartedAtMs = 0L;
+    private String pendingPushRoute = null;
 
     private final BroadcastReceiver apkDownloadReceiver = new BroadcastReceiver() {
         @Override
@@ -213,6 +216,62 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private class PushBridge {
+        private static final String PREFS_NAME = "marketbd_push_prefs";
+
+        @JavascriptInterface
+        public void syncUserSession(String userId, String phone, String email, String role) {
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                prefs.edit()
+                        .putString("user_id", userId != null ? userId : "")
+                        .putString("user_phone", phone != null ? phone : "")
+                        .putString("user_email", email != null ? email : "")
+                        .putString("user_role", role != null ? role : "buyer")
+                        .apply();
+
+                MarketBdPushSyncJobService.schedulePeriodicSync(MainActivity.this);
+
+                try {
+                    FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                        if (task.isSuccessful() && task.getResult() != null) {
+                            String tok = task.getResult();
+                            prefs.edit().putString("fcm_token", tok).apply();
+                            if (userId != null && !userId.isEmpty()) {
+                                new Thread(() -> MarketBdFirebaseMessagingService.registerTokenOnBackend(
+                                        tok, userId, phone, email, role
+                                )).start();
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public String getPushToken() {
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                return prefs.getString("fcm_token", "");
+            } catch (Exception ignored) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void showLocalNotification(String title, String body, String route, String dedupKey) {
+            mainHandler.post(() -> NotificationHelper.showNotification(
+                    MainActivity.this,
+                    title,
+                    body,
+                    route,
+                    dedupKey
+            ));
+        }
+    }
+
     // Runtime CAMERA permission launcher for both native camera capture and WebRTC viewfinder
     private final ActivityResultLauncher<String> cameraPermissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
@@ -298,6 +357,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        NotificationHelper.ensureChannel(this);
+        pendingPushRoute = extractPushRouteFromIntent(getIntent());
 
         // Root FrameLayout holds SwipeRefreshLayout(WebView) + fast native splash/retry overlay
         FrameLayout rootContainer = new FrameLayout(this);
@@ -389,8 +450,9 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
 
-        // Register Google SMS Retriever JS bridge for zero-permission OTP auto-fill
+        // Register Google SMS Retriever + Push Notification JS bridges
         webView.addJavascriptInterface(new SmsRetrieverBridge(), "MarketBDSmsRetriever");
+        webView.addJavascriptInterface(new PushBridge(), "MarketBDPush");
 
         // 4. Setup WebViewClient with fast error recovery and watchdog cancellation
         webView.setWebViewClient(new WebViewClient() {
@@ -421,6 +483,7 @@ public class MainActivity extends AppCompatActivity {
                     swipeRefreshLayout.setRefreshing(false);
                 }
                 CookieManager.getInstance().flush();
+                dispatchPendingPushRoute();
             }
 
             @Override
@@ -571,6 +634,46 @@ public class MainActivity extends AppCompatActivity {
             }
             hideLoadingOverlay();
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String route = extractPushRouteFromIntent(intent);
+        if (route != null && !route.isEmpty()) {
+            pendingPushRoute = route;
+            if (pageRenderedSuccessfully) {
+                dispatchPendingPushRoute();
+            }
+        }
+    }
+
+    private String extractPushRouteFromIntent(Intent intent) {
+        if (intent == null) return null;
+        String route = intent.getStringExtra(NotificationHelper.EXTRA_PUSH_ROUTE);
+        if (route == null || route.trim().isEmpty()) {
+            route = intent.getStringExtra("route");
+        }
+        if (route == null || route.trim().isEmpty()) {
+            route = intent.getStringExtra("url");
+        }
+        return (route != null && !route.trim().isEmpty()) ? route.trim() : null;
+    }
+
+    private void dispatchPendingPushRoute() {
+        if (webView == null || pendingPushRoute == null || pendingPushRoute.isEmpty()) return;
+        final String routeToOpen = pendingPushRoute;
+        pendingPushRoute = null;
+        String escaped = routeToOpen.replace("\\", "\\\\").replace("'", "\\'");
+        mainHandler.post(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('marketbd:navigate_notification', { detail: { url: '" + escaped + "' } }));",
+                        null
+                );
+            }
+        });
     }
 
     @Override

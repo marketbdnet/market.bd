@@ -7,7 +7,7 @@ import {
   orderBy,
   limit
 } from 'firebase/firestore';
-import { db, safeFirestoreSetDoc } from '../lib/firebase';
+import { auth, db, safeFirestoreSetDoc, isFirebaseAdminUser, isValidFirestoreDocId } from '../lib/firebase';
 import { AdminActivityLog, AdminActionType } from '../types';
 
 export const INITIAL_ADMIN_LOGS: AdminActivityLog[] = [];
@@ -27,6 +27,9 @@ export function formatAdminLogTimestamp(date = new Date()): string {
  * Persist an admin action log to Firestore collection "admin_logs"
  */
 export async function saveAdminLogToFirestore(log: AdminActivityLog): Promise<boolean> {
+  if (!isFirebaseAdminUser(auth.currentUser) || !isValidFirestoreDocId(log?.id)) {
+    return false;
+  }
   try {
     const docRef = doc(db, 'admin_logs', log.id);
     const success = await safeFirestoreSetDoc(docRef, {
@@ -47,6 +50,9 @@ export function subscribeToFirestoreAdminLogs(
   onUpdate: (logs: AdminActivityLog[]) => void,
   onError?: (err: any) => void
 ): () => void {
+  if (!isFirebaseAdminUser(auth.currentUser)) {
+    return () => {};
+  }
   try {
     const q = query(collection(db, 'admin_logs'), orderBy('createdAt', 'desc'), limit(150));
     const unsubscribe = onSnapshot(
@@ -80,6 +86,9 @@ export function subscribeToFirestoreAdminLogs(
  * Fetch all admin logs directly from Firestore
  */
 export async function fetchAllAdminLogsFromFirestore(): Promise<AdminActivityLog[]> {
+  if (!isFirebaseAdminUser(auth.currentUser)) {
+    return [];
+  }
   try {
     const q = query(collection(db, 'admin_logs'), orderBy('createdAt', 'desc'), limit(100));
     const snapshot = await getDocs(q);

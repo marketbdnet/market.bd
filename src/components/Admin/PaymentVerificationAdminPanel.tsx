@@ -40,6 +40,7 @@ export const PaymentVerificationAdminPanel: React.FC = () => {
 
   // Action State
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [approvingPayment, setApprovingPayment] = useState<PaymentRecord | null>(null);
   const [rejectingPayment, setRejectingPayment] = useState<PaymentRecord | null>(null);
   const [rejectionReason, setRejectionReason] = useState('Transaction ID মেলেনি বা টাকা জমা পড়েনি');
   const [actionSuccessMsg, setActionSuccessMsg] = useState('');
@@ -64,10 +65,10 @@ export const PaymentVerificationAdminPanel: React.FC = () => {
     loadPayments();
   }, []);
 
-  const handleApprove = async (payment: PaymentRecord) => {
-    if (!window.confirm(`আপনি কি নিশ্চিত যে TrxID: ${payment.transactionId}-এর ৳${payment.submittedAmount} পেমেন্ট অ্যাপ্রুভ করবেন?`)) {
-      return;
-    }
+  const handleApproveConfirm = async () => {
+    const payment = approvingPayment;
+    if (!payment) return;
+    setApprovingPayment(null);
 
     setProcessingId(payment.paymentId);
     setActionErrorMsg('');
@@ -77,7 +78,7 @@ export const PaymentVerificationAdminPanel: React.FC = () => {
     setProcessingId(null);
 
     if (res.success && res.updatedPayment) {
-      setActionSuccessMsg(`পেমেন্ট (${payment.transactionId}) সফলভাবে অনুমোদিত (PAID) হয়েছে।`);
+      setActionSuccessMsg(`পেমেন্ট (${payment.transactionId}) সফলভাবে অনুমোদিত (PAID) হয়েছে ও কাস্টমারের কাছে পুশ নোটিফিকেশন পাঠানো হয়েছে।`);
       setPayments(prev => prev.map(p => (p.paymentId === payment.paymentId ? res.updatedPayment! : p)));
     } else {
       setActionErrorMsg(res.error || 'অনুমোদনে সমস্যা হয়েছে।');
@@ -532,9 +533,9 @@ export const PaymentVerificationAdminPanel: React.FC = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           {p.status !== 'paid' && (
                             <button
-                              onClick={() => handleApprove(p)}
+                              onClick={() => setApprovingPayment(p)}
                               disabled={isProcessing}
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors shadow-xs"
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors shadow-xs cursor-pointer"
                             >
                               {isProcessing ? '...' : 'Approve'}
                             </button>
@@ -585,6 +586,41 @@ export const PaymentVerificationAdminPanel: React.FC = () => {
                 alt="Payment Proof"
                 className="max-h-[70vh] object-contain rounded-lg shadow-sm"
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Approve Confirmation Dialog */}
+      {approvingPayment && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="max-w-md w-full bg-white rounded-2xl p-5 shadow-2xl space-y-4">
+            <div className="flex justify-between items-center">
+              <h4 className="font-bold text-gray-900 text-base">পেমেন্ট অনুমোদন (Approve) নিশ্চিত করুন</h4>
+              <button onClick={() => setApprovingPayment(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-gray-600 leading-relaxed">
+              আপনি কি নিশ্চিত যে <strong className="text-gray-900">{approvingPayment.paymentMethod}</strong> TrxID{' '}
+              <span className="font-mono font-bold text-emerald-700">{approvingPayment.transactionId}</span>-এর{' '}
+              <strong className="text-gray-900">৳{approvingPayment.submittedAmount}</strong> পেমেন্টটি অনুমোদন করবেন?
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setApprovingPayment(null)}
+                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                onClick={handleApproveConfirm}
+                className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs cursor-pointer"
+              >
+                হ্যাঁ, অনুমোদন করুন
+              </button>
             </div>
           </div>
         </div>

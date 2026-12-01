@@ -269,8 +269,8 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
       accent: 'text-navy-700 text-slate-700 bg-slate-100 dark:bg-slate-800',
     },
     {
-      labelBn: 'SMS ও পেমেন্ট গেটওয়ে',
-      labelEn: 'SMS & Payment Gateways',
+      labelBn: 'SMS, পেমেন্ট ও FCM পুশ',
+      labelEn: 'SMS, Payment & FCM Push',
       subBn: smsView.primary,
       subEn: smsView.primary,
       tab: 'gateways',

@@ -21,6 +21,7 @@ import {
   getFirestore,
   initializeFirestore,
   setDoc,
+  updateDoc,
   getDoc,
   getDocFromServer,
   doc,
@@ -175,6 +176,101 @@ export function sanitizeFirestoreData<T = any>(obj: T): T {
   return clean as T;
 }
 
+export const FIREBASE_ADMIN_EMAILS: readonly string[] = [
+  'admin@marketbd.net',
+  'official.marketbd@gmail.com',
+  'official.marketsbd@gmail.com',
+  'graphicsdesign23@gmail.com',
+];
+
+export function isValidFirestoreDocId(id?: string | null): id is string {
+  return typeof id === 'string' && id.length > 0 && id.length <= 128 && /^[a-zA-Z0-9_-]+$/.test(id);
+}
+
+export function makeSafeFirestoreId(raw?: string | null, fallbackPrefix = 'doc'): string {
+  const cleaned = String(raw || '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 120);
+  if (cleaned && /^[a-zA-Z0-9_-]+$/.test(cleaned)) {
+    return cleaned;
+  }
+  return `${fallbackPrefix}_${Date.now()}`;
+}
+
+export function isFirebaseAdminUser(user: FirebaseUser | null | undefined = auth.currentUser): boolean {
+  if (!user) return false;
+  if (user.emailVerified !== true) return false;
+  const email = String(user.email || '').trim().toLowerCase();
+  return Boolean(email && FIREBASE_ADMIN_EMAILS.includes(email));
+}
+
+export function canWriteUserDocToFirestore(
+  userId?: string | null,
+  fbUser: FirebaseUser | null | undefined = auth.currentUser
+): boolean {
+  if (!fbUser || !isValidFirestoreDocId(userId)) return false;
+  return fbUser.uid === userId || isFirebaseAdminUser(fbUser);
+}
+
+export function canWriteProductToFirestore(
+  productId?: string | null,
+  sellerId?: string | null,
+  sellerObjId?: string | null,
+  fbUser: FirebaseUser | null | undefined = auth.currentUser
+): boolean {
+  if (!fbUser || !isValidFirestoreDocId(productId)) return false;
+  if (isFirebaseAdminUser(fbUser)) return true;
+  return sellerId === fbUser.uid || sellerObjId === fbUser.uid;
+}
+
+export function canWriteChatToFirestore(
+  threadId?: string | null,
+  buyerId?: string | null,
+  sellerId?: string | null,
+  fbUser: FirebaseUser | null | undefined = auth.currentUser
+): boolean {
+  if (!fbUser || !isValidFirestoreDocId(threadId)) return false;
+  if (isFirebaseAdminUser(fbUser)) return true;
+  return buyerId === fbUser.uid || sellerId === fbUser.uid;
+}
+
+export function canWriteNotificationToFirestore(
+  notifId?: string | null,
+  targetUserId?: string | null,
+  notifType?: string | null,
+  senderId?: string | null,
+  fbUser: FirebaseUser | null | undefined = auth.currentUser
+): boolean {
+  if (!fbUser || !isValidFirestoreDocId(notifId) || !targetUserId || targetUserId.length > 128) {
+    return false;
+  }
+  if (isFirebaseAdminUser(fbUser)) return true;
+  if (targetUserId === fbUser.uid) return true;
+  if (notifType === 'message' && senderId === fbUser.uid) return true;
+  return false;
+}
+
+function buildFirestoreNoticeInfo(error: unknown, operationType: OperationType, path: string | null): FirestoreErrorInfo {
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo:
+        auth.currentUser?.providerData?.map(provider => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+}
+
 export async function safeFirestoreSetDoc(
   docRef: DocumentReference,
   data: any,
@@ -182,6 +278,9 @@ export async function safeFirestoreSetDoc(
 ): Promise<boolean> {
   if (isFirestoreQuotaExceeded()) {
     // Quota circuit breaker tripped; skip write to prevent endless backoff loops
+    return false;
+  }
+  if (!auth.currentUser || !isValidFirestoreDocId(docRef?.id)) {
     return false;
   }
   try {
@@ -205,7 +304,44 @@ export async function safeFirestoreSetDoc(
       firestoreQuotaExceededUntil = Date.now() + 10 * 60 * 1000;
       console.warn('[Firestore] Free tier daily write quota limit reached. Falling back to local storage and Express REST backend seamlessly.');
     } else {
-      console.error('[Firestore write notice]:', errorMsg, err);
+      const info = buildFirestoreNoticeInfo(err, OperationType.WRITE, docRef?.path || null);
+      console.error('[Firestore write notice]:', JSON.stringify(info), err);
+    }
+    return false;
+  }
+}
+
+export async function safeFirestoreUpdateDoc(
+  docRef: DocumentReference,
+  data: Record<string, any>
+): Promise<boolean> {
+  if (isFirestoreQuotaExceeded()) {
+    return false;
+  }
+  if (!auth.currentUser || !isValidFirestoreDocId(docRef?.id)) {
+    return false;
+  }
+  try {
+    const cleanData = sanitizeFirestoreData(data);
+    await updateDoc(docRef, cleanData);
+    return true;
+  } catch (err: any) {
+    const code = err?.code || '';
+    const errorMsg = err?.message || '';
+    if (code === 'not-found' || errorMsg.includes('No document to update')) {
+      return false;
+    }
+    const isQuota =
+      code === 'resource-exhausted' ||
+      errorMsg.includes('Quota limit exceeded') ||
+      errorMsg.includes('resource-exhausted') ||
+      errorMsg.includes('daily write units');
+    if (isQuota) {
+      firestoreQuotaExceededUntil = Date.now() + 10 * 60 * 1000;
+      console.warn('[Firestore] Free tier write quota limit reached during update.');
+    } else {
+      const info = buildFirestoreNoticeInfo(err, OperationType.UPDATE, docRef?.path || null);
+      console.error('[Firestore update notice]:', JSON.stringify(info), err);
     }
     return false;
   }
@@ -213,6 +349,9 @@ export async function safeFirestoreSetDoc(
 
 export async function safeFirestoreDeleteDoc(docRef: DocumentReference): Promise<boolean> {
   if (isFirestoreQuotaExceeded()) {
+    return false;
+  }
+  if (!auth.currentUser || !isValidFirestoreDocId(docRef?.id)) {
     return false;
   }
   try {
@@ -229,7 +368,8 @@ export async function safeFirestoreDeleteDoc(docRef: DocumentReference): Promise
       firestoreQuotaExceededUntil = Date.now() + 10 * 60 * 1000;
       console.warn('[Firestore] Free tier write quota limit reached during delete.');
     } else {
-      console.error('[Firestore delete notice]:', errorMsg, err);
+      const info = buildFirestoreNoticeInfo(err, OperationType.DELETE, docRef?.path || null);
+      console.error('[Firestore delete notice]:', JSON.stringify(info), err);
     }
     return false;
   }
@@ -252,6 +392,7 @@ export {
   getDoc,
   doc,
   setDoc,
+  updateDoc,
   deleteDoc,
   collection,
   onSnapshot,

@@ -43,7 +43,9 @@ import {
   ChevronRight,
   ChevronDown,
   Shield,
-  CreditCard
+  CreditCard,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 import { Product } from '../types';
@@ -89,6 +91,9 @@ import { calculateRealVerifiedRevenue } from '../utils/revenueHelper';
 export const AdminPage: React.FC = () => {
   const {
     language,
+    setLanguage,
+    isDarkMode,
+    toggleDarkMode,
     products,
     updateProductStatus,
     openDeleteModal,
@@ -369,6 +374,17 @@ export const AdminPage: React.FC = () => {
     };
   }, [isAdmin, products.length]);
 
+  React.useEffect(() => {
+    const onOpenFcmCenter = () => {
+      navigateAdmin('gateways');
+      setTimeout(() => {
+        document.getElementById('admin-fcm-push-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    };
+    window.addEventListener('marketbd:open_admin_fcm_center', onOpenFcmCenter);
+    return () => window.removeEventListener('marketbd:open_admin_fcm_center', onOpenFcmCenter);
+  }, []);
+
   const navigateAdmin = React.useCallback(
     (tab: AdminTabType, navItem?: AdminNavItem) => {
       if (!canAccessTab(effectiveAdminRole, tab)) return;
@@ -636,7 +652,7 @@ export const AdminPage: React.FC = () => {
   const bn = language === 'bn';
 
   return (
-    <div className="my-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-sm overflow-hidden flex min-h-[calc(100vh-145px)]">
+    <div className="min-h-screen w-full bg-white dark:bg-slate-950 flex">
       {/* Navy Collapsible Enterprise Sidebar */}
       <AdminSidebar
         language={language}
@@ -669,7 +685,7 @@ export const AdminPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 bg-slate-50/70 dark:bg-slate-950">
         {/* Clean White Enterprise Top Header */}
         <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
-          {/* Left: Hamburger + Official Logo (compact) + Breadcrumb */}
+          {/* Left: Hamburger + Official Logo + Breadcrumb */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -680,17 +696,22 @@ export const AdminPage: React.FC = () => {
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="lg:hidden flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigateAdmin('overview')}
+              className="flex items-center gap-2 shrink-0 cursor-pointer"
+              title="MarketBD.Net Enterprise Admin"
+            >
               <img
                 src={customLogoUrl || marketBdLogoImg}
                 alt="MarketBD.Net Official Logo"
-                className="w-8 h-8 rounded-lg object-cover border border-red-500"
+                className="w-8 h-8 rounded-lg object-cover border border-red-500 shadow-xs"
                 onError={e => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = marketBdLogoImg;
                 }}
               />
-            </div>
+            </button>
 
             <div className="min-w-0 hidden sm:block">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
@@ -825,8 +846,39 @@ export const AdminPage: React.FC = () => {
             )}
           </div>
 
-          {/* Right: Site Switch, Notifications & Admin Profile */}
+          {/* Right: Site Switch, Quick Controls, Notifications & Admin Profile */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* Marketplace Quick Link */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 text-[11px] font-bold cursor-pointer transition"
+              title={bn ? 'মার্কেটপ্লেস সাইটে যান' : 'View Live Marketplace'}
+            >
+              <Globe className="w-3.5 h-3.5 text-red-600" />
+              <span>{bn ? 'মার্কেটপ্লেস' : 'Marketplace'}</span>
+            </button>
+
+            {/* Language Switch */}
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
+              className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 text-[11px] font-black cursor-pointer transition"
+              title="Switch Language"
+            >
+              {language === 'bn' ? 'EN' : 'বাংলা'}
+            </button>
+
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer transition"
+              aria-label="Toggle theme"
+            >
+              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
+
             {/* Site Status Chip */}
             <button
               type="button"
@@ -935,6 +987,22 @@ export const AdminPage: React.FC = () => {
                       )}
                     </div>
                   )}
+
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigateAdmin('gateways');
+                        setTimeout(() => {
+                          document.getElementById('admin-fcm-push-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 150);
+                      }}
+                      className="w-full py-2 px-3 rounded-xl bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-700 dark:text-red-300 font-black text-[11px] flex items-center justify-between cursor-pointer transition"
+                    >
+                      <span>{bn ? '📢 FCM পুশ নোটিফিকেশন সেন্টার' : '📢 FCM Push Notification Center'}</span>
+                      <span>➔</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

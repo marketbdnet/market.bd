@@ -39,6 +39,7 @@ export function parseNotificationRoute(rawUrl?: string | null): ParsedNotificati
   const cleaned = String(rawUrl || '')
     .trim()
     .replace(/^https?:\/\/[^/#]+/i, '')
+    .replace(/^\/+/, '')
     .replace(/^#/, '')
     .replace(/^\/+/, '');
 
@@ -370,17 +371,17 @@ export async function registerAndSyncDeviceToken(user: {
   } catch {}
 
   // Also persist token record in Firestore /fcm_tokens/{docId} when authenticated with Firebase Auth
-  if (auth.currentUser && auth.currentUser.uid === user.id) {
+  if (auth.currentUser && auth.currentUser.uid === user.id && token && token.length <= 512) {
     const docId = makeFirestoreSafeTokenId(token);
     safeFirestoreSetDoc(
       doc(db, 'fcm_tokens', docId),
       {
-        token,
-        userId: user.id,
+        token: token.slice(0, 512),
+        userId: user.id.slice(0, 128),
         platform,
         deviceName: typeof navigator !== 'undefined' ? String(navigator.userAgent || '').slice(0, 120) : platform,
-        phone: user.phone || '',
-        email: user.email || '',
+        phone: String(user.phone || '').slice(0, 30),
+        email: String(user.email || '').slice(0, 150),
         isActive: true,
         updatedAt: new Date().toISOString()
       },

@@ -22,12 +22,13 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email_verified == true && (
-          request.auth.token.email == "admin@marketbd.net" ||
-          request.auth.token.email == "official.marketbd@gmail.com" ||
-          request.auth.token.email == "official.marketsbd@gmail.com" ||
-          request.auth.token.email == "graphicsdesign23@gmail.com"
-        )) ||
+        (request.auth.token.email_verified == true &&
+          request.auth.token.email is string && (
+            request.auth.token.email.lower() == "admin@marketbd.net" ||
+            request.auth.token.email.lower() == "official.marketbd@gmail.com" ||
+            request.auth.token.email.lower() == "official.marketsbd@gmail.com" ||
+            request.auth.token.email.lower() == "graphicsdesign23@gmail.com"
+          )) ||
         request.auth.token.admin == true
       );
     }
@@ -70,6 +71,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 100
         && (!('role' in request.resource.data) || request.resource.data.role in ['buyer', 'seller'] || isAdmin());
       allow update: if isValidId(userId)
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 100))
         && (isAdmin() || (
           isOwner(userId)
           && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || request.resource.data.role in ['buyer', 'seller'])

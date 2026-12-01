@@ -20,6 +20,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   safeFirestoreSetDoc,
+  canWriteUserDocToFirestore,
   doc,
   getDoc,
   query,
@@ -212,7 +213,13 @@ export const AuthModal: React.FC = () => {
             storage.setItem('marketbd_registered_users', JSON.stringify(existingUsers));
 
             // Persist into Firestore /users/{uid}
-            safeFirestoreSetDoc(doc(db, 'users', u.uid), userProfileData, { merge: true }).catch(() => {});
+            if (canWriteUserDocToFirestore(u.uid, u)) {
+              safeFirestoreSetDoc(
+                doc(db, 'users', u.uid),
+                { ...userProfileData, name: String(userProfileData.name || 'Google User').slice(0, 100) },
+                { merge: true }
+              ).catch(() => {});
+            }
 
             login(userProfileData);
             setIsSocialLoading(null);
@@ -274,7 +281,13 @@ export const AuthModal: React.FC = () => {
             storage.setItem('marketbd_registered_users', JSON.stringify(existingUsers));
 
             // Persist into Firestore /users/{uid}
-            safeFirestoreSetDoc(doc(db, 'users', u.uid), userProfileData, { merge: true }).catch(() => {});
+            if (canWriteUserDocToFirestore(u.uid, u)) {
+              safeFirestoreSetDoc(
+                doc(db, 'users', u.uid),
+                { ...userProfileData, name: String(userProfileData.name || 'Facebook User').slice(0, 100) },
+                { merge: true }
+              ).catch(() => {});
+            }
 
             login(userProfileData);
             setIsSocialLoading(null);
@@ -812,7 +825,14 @@ export const AuthModal: React.FC = () => {
               await updateProfile(newCred.user, { displayName: matchedUser.name });
             }
             matchedUser.id = newCred.user.uid;
-            safeFirestoreSetDoc(doc(db, 'users', newCred.user.uid), sanitizeUserProfileForCloud(matchedUser), { merge: true }).catch(() => {});
+            if (canWriteUserDocToFirestore(newCred.user.uid, newCred.user)) {
+              const safeCloudUser = sanitizeUserProfileForCloud(matchedUser);
+              safeFirestoreSetDoc(
+                doc(db, 'users', newCred.user.uid),
+                { ...safeCloudUser, name: String(safeCloudUser.name || 'MarketBD User').slice(0, 100) },
+                { merge: true }
+              ).catch(() => {});
+            }
           } catch (createErr) {}
 
           await completeOrChallengeLogin({
@@ -1039,7 +1059,14 @@ export const AuthModal: React.FC = () => {
           updateRegisteredUser(targetUser.id, { password: newPassword });
         }
         // Sync updated profile metadata without storing plaintext password in Firestore
-        safeFirestoreSetDoc(doc(db, 'users', targetUser.id), sanitizeUserProfileForCloud(targetUser), { merge: true }).catch(() => {});
+        if (canWriteUserDocToFirestore(targetUser.id)) {
+          const safeCloudUser = sanitizeUserProfileForCloud(targetUser);
+          safeFirestoreSetDoc(
+            doc(db, 'users', targetUser.id),
+            { ...safeCloudUser, name: String(safeCloudUser.name || 'MarketBD User').slice(0, 100) },
+            { merge: true }
+          ).catch(() => {});
+        }
       }
 
       alert(
@@ -1090,7 +1117,14 @@ export const AuthModal: React.FC = () => {
       };
 
       // Persist sanitized profile into Firestore /users/{uid} (never store plaintext password in cloud DB)
-      safeFirestoreSetDoc(doc(db, 'users', firebaseUid), sanitizeUserProfileForCloud(newUser), { merge: true }).catch(() => {});
+      if (canWriteUserDocToFirestore(firebaseUid)) {
+        const safeCloudUser = sanitizeUserProfileForCloud(newUser);
+        safeFirestoreSetDoc(
+          doc(db, 'users', firebaseUid),
+          { ...safeCloudUser, name: String(safeCloudUser.name || 'MarketBD User').slice(0, 100) },
+          { merge: true }
+        ).catch(() => {});
+      }
 
       try {
         const credMapRaw = storage.getItem('marketbd_credentials_store');

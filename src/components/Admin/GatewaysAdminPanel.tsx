@@ -18,7 +18,7 @@ import {
   AlertTriangle,
   Mail
 } from 'lucide-react';
-import { auth, db, doc, getDoc, safeFirestoreSetDoc, GoogleAuthProvider, signInWithPopup } from '../../lib/firebase';
+import { auth, db, doc, getDoc, safeFirestoreSetDoc, isFirebaseAdminUser, GoogleAuthProvider, signInWithPopup } from '../../lib/firebase';
 import { requestWebPushPermission, sendLocalBrowserPushNotification } from '../../services/pushNotificationService';
 import { checkAndExpireAds } from '../../utils/adExpiryEngine';
 import {
@@ -36,6 +36,7 @@ import {
   savePaymentGatewayConfig,
 } from '../../services/paymentGateway';
 import { storage } from '../../utils/storage';
+import { FcmNotificationCenterPanel } from './FcmNotificationCenterPanel';
 
 const DEFAULT_OTP_TEMPLATE = 'Your MarketBD.Net OTP is {otp}. Do not reply.';
 
@@ -378,21 +379,23 @@ export const GatewaysAdminPanel: React.FC = () => {
     storage.setItem('marketbd_sms_sid', smsSid.trim());
     storage.setItem('marketbd_live_mode', String(smsIsLive));
 
-    const firestoreSaved = await safeFirestoreSetDoc(
-      doc(db, 'settings', 'sms_config'),
-      {
-        providerId,
-        providerName: providerName.trim(),
-        apiUrl: smsApiUrl.trim(),
-        senderId: resolvedSenderId,
-        otpTemplate: cleanTemplate,
-        maskingEnabled: smsMaskingEnabled,
-        noReplyMode: smsNoReplyMode,
-        isLiveMode: smsIsLive,
-        updatedAt: savedAt,
-      },
-      { merge: true }
-    );
+    const firestoreSaved = isFirebaseAdminUser(auth.currentUser)
+      ? await safeFirestoreSetDoc(
+          doc(db, 'settings', 'sms_config'),
+          {
+            providerId,
+            providerName: providerName.trim(),
+            apiUrl: smsApiUrl.trim(),
+            senderId: resolvedSenderId,
+            otpTemplate: cleanTemplate,
+            maskingEnabled: smsMaskingEnabled,
+            noReplyMode: smsNoReplyMode,
+            isLiveMode: smsIsLive,
+            updatedAt: savedAt,
+          },
+          { merge: true }
+        )
+      : false;
 
     setNeedsGoogleSync(!firestoreSaved);
 
@@ -632,18 +635,20 @@ export const GatewaysAdminPanel: React.FC = () => {
     storage.setItem('marketbd_rocket_merchant_id', rocketMerchantId.trim());
     storage.setItem('marketbd_ssl_store_id', sslStoreId.trim());
 
-    await safeFirestoreSetDoc(
-      doc(db, 'settings', 'payment_gateway'),
-      {
-        isLiveMode: paymentLiveMode,
-        autoSettle,
-        hasBkashConfigured: Boolean(bkashAppKey.trim()),
-        hasNagadConfigured: Boolean(nagadMerchantId.trim()),
-        hasRocketConfigured: Boolean(rocketMerchantId.trim()),
-        hasSslConfigured: Boolean(sslStoreId.trim()),
-      },
-      { merge: true }
-    );
+    if (isFirebaseAdminUser(auth.currentUser)) {
+      await safeFirestoreSetDoc(
+        doc(db, 'settings', 'payment_gateway'),
+        {
+          isLiveMode: paymentLiveMode,
+          autoSettle,
+          hasBkashConfigured: Boolean(bkashAppKey.trim()),
+          hasNagadConfigured: Boolean(nagadMerchantId.trim()),
+          hasRocketConfigured: Boolean(rocketMerchantId.trim()),
+          hasSslConfigured: Boolean(sslStoreId.trim()),
+        },
+        { merge: true }
+      );
+    }
 
     setPaymentMsg(
       bn
@@ -1680,6 +1685,9 @@ export const GatewaysAdminPanel: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* 6. Free Firebase Cloud Messaging (FCM) Push Notification Management Center */}
+      <FcmNotificationCenterPanel />
     </div>
   );
 };

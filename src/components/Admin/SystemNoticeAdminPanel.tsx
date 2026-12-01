@@ -267,7 +267,14 @@ export const SystemNoticeAdminPanel: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('marketbd:open_admin_fcm_center'))}
+            className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer transition"
+          >
+            <span>{language === 'bn' ? '📢 ফ্রি FCM পুশ ঘোষণা পাঠান ➔' : '📢 Send Free FCM Push ➔'}</span>
+          </button>
           <span className="px-3.5 py-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full text-xs font-extrabold flex items-center gap-1.5 shadow-md">
             <Sparkles className="w-4 h-4 text-emerald-400 animate-spin-slow" />
             <span>3D Lighting Active</span>
