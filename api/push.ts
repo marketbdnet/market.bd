@@ -73,7 +73,9 @@ interface PushState {
   dedup: Record<string, number>;
 }
 
-const DEFAULT_PROJECT_ID = 'quantum-heading-1mbw7';
+const DEFAULT_PROJECT_ID = 'marketbdnet';
+const DEFAULT_PUBLIC_VAPID_KEY =
+  'BHmZUJ4rPBjjI3_iKzbsJ8k3wrcivaRheZv0iSI664GJPWbsM79zovm4dtQmoWBFgFMCm37KZQ98-SnZ2kxuGW0';
 const MAX_HISTORY = 500;
 const DEDUP_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -192,7 +194,7 @@ function parseServiceAccountFromEnv(): PushServiceAccountConfig | null {
 
 function resolvePushCredentials(state: PushState) {
   const envVapid = getEnvTrimmed('FCM_VAPID_KEY', 'VITE_FIREBASE_VAPID_KEY', 'FIREBASE_VAPID_KEY');
-  const vapidPublicKey = envVapid || String(state.config?.vapidPublicKey || '').trim();
+  const vapidPublicKey = envVapid || String(state.config?.vapidPublicKey || '').trim() || DEFAULT_PUBLIC_VAPID_KEY;
 
   const envLegacy = getEnvTrimmed('FCM_SERVER_KEY', 'FIREBASE_SERVER_KEY');
   const legacyServerKey = envLegacy || String(state.config?.legacyServerKey || '').trim();

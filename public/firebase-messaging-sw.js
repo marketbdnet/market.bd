@@ -23,9 +23,10 @@ if (typeof firebase !== 'undefined' && firebase.apps && firebase.messaging) {
   try {
     if (!firebase.apps.length) {
       firebase.initializeApp({
-        projectId: 'quantum-heading-1mbw7',
-        appId: '1:402023120166:web:cca63ab4d221b2b674d5e7',
-        messagingSenderId: '402023120166'
+        apiKey: 'AIzaSyABj8fEtvGXPjwHlpTmNMlPkd6_TQ0WgTw',
+        projectId: 'marketbdnet',
+        appId: '1:1021638538195:web:3f5390251b7b97fb61b526',
+        messagingSenderId: '1021638538195'
       });
     }
     var messaging = firebase.messaging();

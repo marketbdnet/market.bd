@@ -110,7 +110,7 @@ export interface StoredGatewaySecrets {
 const SECRETS_FILE = path.join(process.cwd(), '.gateway_secrets.json');
 const TMP_SECRETS_FILE = path.join(os.tmpdir(), '.marketbd_gateway_secrets.json');
 const FIRESTORE_CFG_URL =
-  'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents/settings/sms_config';
+  'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents/settings/sms_config';
 const DEFAULT_TEMPLATE = 'Your MarketBD.Net OTP is {otp}. Do not reply.';
 const OTP_TTL_MS = 5 * 60 * 1000;
 

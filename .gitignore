@@ -20,9 +20,12 @@ downloaded_prod_bundle.js
 eval_bundle.js
 backups/
 
-# Runtime sync-state cache (regenerated at runtime; move to a real DB)
+# Runtime sync-state cache & local secrets (never commit private keys)
 server_sync_state.json
+server_push_state.json
 .gateway_secrets.json
+.push_secrets.json
+public/assets/aistudio/*.json
 
 # Android Build Outputs & Gradle Cache
 android/.gradle/

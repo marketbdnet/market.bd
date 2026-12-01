@@ -3,7 +3,7 @@ import { verifyAdminRequest } from '../admin-auth.js';
 import { fetchWithTimeout, safeParseJsonBody } from '../_lib/http.js';
 
 const FIRESTORE_BASE_URL =
-  'https://firestore.googleapis.com/v1/projects/quantum-heading-1mbw7/databases/ai-studio-marketbd-58cc526e-10d5-498a-b77b-be2f1e9c76d1/documents';
+  'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents';
 
 const ALLOWED_ORIGINS = new Set([
   'https://marketbd.net',
