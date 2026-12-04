@@ -359,47 +359,65 @@ describe('Unified SMS Provider & Payment Gateway Config APIs', () => {
     }
   });
 
-  it('calculates real verified revenue without fabricating amounts from demo/catalog featured ads', async () => {
+  it('calculates real verified revenue strictly from verified paid deposits with zero dummy product paymentInfo', async () => {
     const { calculateRealVerifiedRevenue } = await import('../src/utils/revenueHelper');
+    const { LIVE_SYNCED_ADS } = await import('../src/data/liveSyncedAds');
+
     const demoCatalogProducts: any[] = [
       { id: 'cat-1', status: 'active', adType: 'featured', isFeatured: true },
       { id: 'cat-2', status: 'active', adType: 'top_ad' },
       { id: 'cat-3', status: 'active', adType: 'urgent', isUrgent: true },
+      {
+        id: 'unverified-boost-ad',
+        status: 'active',
+        adType: 'featured',
+        paymentInfo: { method: 'bkash', senderNumber: '01711223344', trxId: 'TRXUNVERIFIED', amount: 599 },
+      },
     ];
-    expect(calculateRealVerifiedRevenue(demoCatalogProducts, [])).toBe(0);
 
-    const withRealPayments = calculateRealVerifiedRevenue(
-      [
-        ...demoCatalogProducts,
-        {
-          id: 'real-ad-1',
-          status: 'active',
-          adType: 'featured',
-          paymentInfo: { method: 'bkash', senderNumber: '01711223344', trxId: 'TRXREAL01', amount: 599 },
-        },
-      ],
-      [
-        {
-          paymentId: 'PAY-1',
-          orderId: 'ORD-100',
-          userId: 'u1',
-          customerName: 'Hasan',
-          customerMobile: '01711223344',
-          paymentMethod: 'bKash',
-          marketbdAccountNumber: '01723230230',
-          senderMobileNumber: '01711223344',
-          transactionId: 'TRXPAID99',
-          expectedAmount: 299,
-          submittedAmount: 299,
-          amountMatched: true,
-          paymentDate: new Date().toISOString(),
-          status: 'paid',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      ]
-    );
-    expect(withRealPayments).toBe(898);
+    expect(LIVE_SYNCED_ADS.some((ad: any) => Boolean(ad?.paymentInfo))).toBe(false);
+    expect(calculateRealVerifiedRevenue(demoCatalogProducts, [])).toBe(0);
+    expect(calculateRealVerifiedRevenue(LIVE_SYNCED_ADS, [])).toBe(0);
+
+    const withRealPayments = calculateRealVerifiedRevenue(demoCatalogProducts, [
+      {
+        paymentId: 'PAY-1',
+        orderId: 'ORD-100',
+        userId: 'u1',
+        customerName: 'Hasan',
+        customerMobile: '01711223344',
+        paymentMethod: 'bKash',
+        marketbdAccountNumber: '01723230230',
+        senderMobileNumber: '01711223344',
+        transactionId: 'TRXPAID99',
+        expectedAmount: 299,
+        submittedAmount: 299,
+        amountMatched: true,
+        paymentDate: new Date().toISOString(),
+        status: 'paid',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        paymentId: 'PAY-2',
+        orderId: 'ORD-101',
+        userId: 'u2',
+        customerName: 'Pending',
+        customerMobile: '01811223344',
+        paymentMethod: 'Nagad',
+        marketbdAccountNumber: '01723230230',
+        senderMobileNumber: '01811223344',
+        transactionId: 'TRXPENDING1',
+        expectedAmount: 199,
+        submittedAmount: 199,
+        amountMatched: true,
+        paymentDate: new Date().toISOString(),
+        status: 'pending_verification',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+    expect(withRealPayments).toBe(299);
   });
 
   it('returns HTTP 422 JSON (not 503) with NOT_CONFIGURED when SMS and Email providers are unconfigured', async () => {

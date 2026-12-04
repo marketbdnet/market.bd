@@ -2,36 +2,32 @@ import { Product } from '../types';
 import { PaymentRecord } from '../types/payment';
 
 /**
- * Computes real verified platform revenue ONLY from actual approved/paid transactions
- * and active ads with verified real payment amounts/TrxIDs.
- * Never fabricates default amounts from seeded/demo catalog ads.
+ * Computes real verified platform revenue ONLY from actual approved/paid deposits
+ * (`PaymentRecord` with `status === 'paid'` and positive `submittedAmount`).
+ * Never fabricates or counts unverified `product.paymentInfo` or seeded/demo ads.
  */
 export function calculateRealVerifiedRevenue(
-  products: Product[],
+  _products: Product[],
   payments: PaymentRecord[]
 ): number {
-  const paidPayments = (payments || []).filter(p => p && p.status === 'paid');
-  const paidTotal = paidPayments.reduce((sum, p) => sum + (Number(p.submittedAmount) || 0), 0);
+  const seenKeys = new Set<string>();
+  let paidTotal = 0;
 
-  const countedOrderIds = new Set(
-    (payments || [])
-      .map(p => String(p.orderId || '').trim())
-      .filter(Boolean)
-  );
-  const countedTrxIds = new Set(
-    (payments || [])
-      .map(p => String(p.transactionId || '').trim().toUpperCase())
-      .filter(Boolean)
-  );
+  for (const p of payments || []) {
+    if (!p || p.status !== 'paid') continue;
+    const amount = Number(p.submittedAmount) || 0;
+    if (amount <= 0) continue;
 
-  const boostTotal = (products || []).reduce((sum, p) => {
-    if (!p || p.status !== 'active') return sum;
-    const paidAmount = Number(p.paymentInfo?.amount) || 0;
-    const trxId = String(p.paymentInfo?.trxId || '').trim().toUpperCase();
-    if (paidAmount <= 0 || !trxId) return sum;
-    if (countedOrderIds.has(p.id) || countedTrxIds.has(trxId)) return sum;
-    return sum + paidAmount;
-  }, 0);
+    const dedupKey =
+      String(p.paymentId || '').trim() ||
+      `${String(p.paymentMethod || '').toLowerCase()}:${String(p.transactionId || '').trim().toUpperCase()}`;
+    if (dedupKey) {
+      if (seenKeys.has(dedupKey)) continue;
+      seenKeys.add(dedupKey);
+    }
 
-  return paidTotal + boostTotal;
+    paidTotal += amount;
+  }
+
+  return paidTotal;
 }

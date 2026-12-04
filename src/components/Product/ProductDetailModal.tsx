@@ -6,7 +6,6 @@ import { EMPTY_REACTION } from '../../utils/reactionUtils';
 import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
 import { ShareModal } from './ShareModal';
 import { WatermarkedImage } from './WatermarkedImage';
-import { getMarketBdTenure } from '../../utils/tenure';
 import { SEOHelmet } from '../SEO/SEOHelmet';
 import { isPhoneVisibleToBuyers, formatPhoneDisplay, maskPhoneNumber } from '../../utils/phoneUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin, isAdOwner } from '../../utils/authOwnership';
@@ -16,7 +15,6 @@ import {
   MessageSquare,
   ShieldCheck,
   MapPin,
-  Clock,
   Heart,
   GitCompare,
   Share2,
@@ -25,7 +23,9 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  ArrowLeft,
   QrCode,
   Eye,
   EyeOff,
@@ -34,8 +34,24 @@ import {
   Check,
   ShieldAlert,
   Trash2,
-  Edit3
+  Edit3,
+  Tag
 } from 'lucide-react';
+
+function formatConditionLabel(condition: string | undefined, language: 'bn' | 'en'): string {
+  switch (condition) {
+    case 'brand_new':
+      return language === 'bn' ? 'নতুন' : 'Brand New';
+    case 'used_like_new':
+      return language === 'bn' ? 'নতুনের মতো' : 'Like New';
+    case 'used_good':
+      return language === 'bn' ? 'ব্যবহৃত' : 'Used';
+    case 'refurbished':
+      return language === 'bn' ? 'রিফার্বিশড' : 'Refurbished';
+    default:
+      return condition || (language === 'bn' ? 'ব্যবহৃত' : 'Used');
+  }
+}
 
 export const ProductDetailModal: React.FC = () => {
   const {
@@ -71,6 +87,7 @@ export const ProductDetailModal: React.FC = () => {
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [showPhone, setShowPhone] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -90,10 +107,11 @@ export const ProductDetailModal: React.FC = () => {
     [selectedProduct, products]
   );
 
-  // Reset gallery index, phone reveal, and feedback whenever a different product is opened
+  // Reset gallery index, phone reveal, extra details, and feedback whenever a different product is opened
   React.useEffect(() => {
     setActiveImageIdx(0);
     setShowPhone(false);
+    setShowMoreDetails(false);
     setInlineFeedback(null);
   }, [selectedProduct?.id]);
 
@@ -120,7 +138,7 @@ export const ProductDetailModal: React.FC = () => {
     : [dynamicFallback1, dynamicFallback2].filter(Boolean) as string[];
 
   if (productImages.length === 0) {
-    productImages.push('https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80');
+    productImages.push(dynamicFallback1 || '');
   }
 
   const currentImage = productImages[activeImageIdx] || productImages[0];
@@ -129,6 +147,17 @@ export const ProductDetailModal: React.FC = () => {
   const isCompared = compareList.some(p => p.id === selectedProduct.id);
   const isFollowingSeller = followedSellers.includes(selectedProduct.seller?.id || '');
   const productReaction = reactions[selectedProduct.id] || EMPTY_REACTION;
+
+  const extraSpecEntries = Object.entries(selectedProduct.specifications || {}).filter(([key]) => {
+    const k = key.toLowerCase();
+    return k !== 'brand' && k !== 'ব্র্যান্ড' && k !== 'condition' && k !== 'কন্ডিশন' && k !== 'model' && k !== 'মডেল';
+  });
+
+  const modelValue =
+    selectedProduct.model ||
+    selectedProduct.specifications?.Model ||
+    selectedProduct.specifications?.['মডেল'] ||
+    '';
 
   const handleRevealPhone = () => {
     setShowPhone(!showPhone);
@@ -195,7 +224,7 @@ export const ProductDetailModal: React.FC = () => {
     const threadId = openChatForProduct(selectedProduct);
     if (!threadId) {
       setShowOfferModal(false);
-      return; // not logged in — auth modal was opened instead
+      return;
     }
     sendMessage(
       threadId,
@@ -233,14 +262,22 @@ export const ProductDetailModal: React.FC = () => {
     });
   };
 
+  const locationSummary = [
+    selectedProduct.location?.thana,
+    selectedProduct.location?.district,
+    selectedProduct.location?.division
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 min-h-screen py-6 px-4">
+    <div className="bg-[#F4F6F8] dark:bg-slate-950 min-h-screen py-5 sm:py-7 px-4">
       <SEOHelmet product={selectedProduct} />
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-6xl mx-auto space-y-4">
         {inlineFeedback && (
           <div
             role="status"
-            className={`mb-4 px-4 py-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-3 shadow-xs animate-in fade-in ${
+            className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-3 ${
               inlineFeedback.type === 'error'
                 ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
                 : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
@@ -261,128 +298,122 @@ export const ProductDetailModal: React.FC = () => {
           </div>
         )}
 
-        {/* Actions Bar */}
-        <div className="flex items-center justify-end mb-4">
-          <div className="flex items-center gap-2">
+        {/* Clean Top Navigation & Actions Bar */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
+              onClick={() => setSelectedProduct(null)}
+              className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{language === 'bn' ? 'পেছনে যান' : 'Back'}</span>
+            </button>
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+              <span className="capitalize">{selectedProduct.category?.replace(/_/g, ' ')}</span>
+              {selectedProduct.location?.district && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="truncate">{selectedProduct.location.district}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
               onClick={() => toggleWishlist(selectedProduct.id)}
-              className={`p-2 rounded-lg border bg-white dark:bg-slate-900 transition flex items-center gap-1 text-xs font-semibold cursor-pointer ${
+              className={`px-3 py-2 rounded-lg border bg-white dark:bg-slate-900 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
                 isWishlisted
-                  ? 'text-red-500 border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/60'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:text-red-500'
+                  ? 'text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/40'
+                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-slate-300'
               }`}
             >
-              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-red-500' : ''}`} />
+              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
               <span>{isWishlisted ? (language === 'bn' ? 'সেভ করা' : 'Saved') : (language === 'bn' ? 'সেভ' : 'Save')}</span>
             </button>
 
             <button
-              onClick={() => toggleCompare(selectedProduct)}
-              className={`p-2 rounded-lg border bg-white dark:bg-slate-900 transition flex items-center gap-1 text-xs font-semibold cursor-pointer ${
-                isCompared
-                  ? 'text-pink-600 dark:text-pink-400 border-pink-200 dark:border-pink-900 bg-pink-50 dark:bg-pink-950/60'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:text-pink-600'
-              }`}
-            >
-              <GitCompare className="w-4 h-4" />
-              <span>{language === 'bn' ? 'তুলনা করুন' : 'Compare'}</span>
-            </button>
-
-            <button
+              type="button"
               onClick={() => setShowShareModal(true)}
-              className="p-2 rounded-lg border border-pink-200 dark:border-pink-900/60 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 hover:bg-pink-100 dark:hover:bg-pink-900/80 transition flex items-center gap-1 text-xs font-bold cursor-pointer"
+              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-300 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Share2 className="w-4 h-4" />
-              <span>{language === 'bn' ? 'শেয়ার করুন' : 'Share Ad'}</span>
-            </button>
-
-            <button
-              onClick={() => setShowQRModal(true)}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:text-pink-600 dark:hover:text-pink-400 transition flex items-center gap-1 text-xs font-semibold cursor-pointer"
-            >
-              <QrCode className="w-4 h-4" />
-              <span>QR Code</span>
+              <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>{language === 'bn' ? 'শেয়ার' : 'Share'}</span>
             </button>
           </div>
         </div>
 
-        {/* Owner or Admin Management Control Bar */}
+        {/* Owner or Admin Management Bar (Only visible to Owner / Admin) */}
         {(isOwner || isAdmin) && (
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 dark:from-pink-950/40 dark:via-rose-950/40 dark:to-amber-950/30 border border-pink-200 dark:border-pink-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-pink-600 text-white flex items-center justify-center font-black shadow-xs shrink-0">
-                {isAdmin ? <ShieldAlert className="w-5 h-5" /> : <Edit3 className="w-5 h-5" />}
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span>
-                    {isAdmin
-                      ? (language === 'bn' ? '🛡️ এডমিন নিয়ন্ত্রণ প্যানেল (Admin Controls)' : '🛡️ Admin Controls')
-                      : (language === 'bn' ? '👤 এটি আপনার পোস্টকৃত বিজ্ঞাপন (Your Advertisement)' : '👤 Your Advertisement')}
-                  </span>
-                  {selectedProduct.status === 'sold' && (
-                    <span className="text-[10px] bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded-full">
-                      {language === 'bn' ? 'বিক্রি শেষ / সোলেড' : 'Sold'}
-                    </span>
-                  )}
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {language === 'bn'
-                    ? 'আপনি চাইলে বিজ্ঞাপনটি যেকোনো সময় ইডিট, সোলেড মার্ক অথবা চিরতরে মুছে (Delete) ফেলতে পারেন।'
-                    : 'You can edit details, mark as sold, or permanently remove this ad anytime.'}
-                </p>
-              </div>
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs">
+              {isAdmin ? (
+                <ShieldAlert className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />
+              ) : (
+                <Edit3 className="w-4 h-4 text-emerald-600 shrink-0" />
+              )}
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                {isAdmin
+                  ? (language === 'bn' ? 'এডমিন নিয়ন্ত্রণ প্যানেল' : 'Admin Controls')
+                  : (language === 'bn' ? 'আপনার বিজ্ঞাপন' : 'Your Advertisement')}
+              </span>
+              {selectedProduct.status === 'sold' && (
+                <span className="text-slate-500 dark:text-slate-400 font-medium">
+                  · {language === 'bn' ? 'বিক্রি হয়েছে' : 'Sold'}
+                </span>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap self-end sm:self-auto">
-              {/* Edit Button */}
+            <div className="flex items-center gap-2 flex-wrap">
               <button
+                type="button"
                 onClick={() => {
                   setEditingAd(selectedProduct);
                   setSelectedProduct(null);
                   setActiveTab('post-ad');
                 }}
-                className="px-3.5 py-2 bg-pink-600 hover:bg-pink-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>{language === 'bn' ? 'বিজ্ঞাপন ইডিট' : 'Edit Ad'}</span>
+                <span>{language === 'bn' ? 'ইডিট' : 'Edit'}</span>
               </button>
 
-              {/* Mark Sold Toggle */}
               <button
+                type="button"
                 onClick={() => updateProductStatus(selectedProduct.id, selectedProduct.status === 'sold' ? 'active' : 'sold')}
-                className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs rounded-lg border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>
                   {selectedProduct.status === 'sold'
                     ? (language === 'bn' ? 'সক্রিয় করুন' : 'Reactivate')
-                    : (language === 'bn' ? 'সোলেড' : 'Mark Sold')}
+                    : (language === 'bn' ? 'সোল্ড মার্ক' : 'Mark Sold')}
                 </span>
               </button>
 
-              {/* 🗑️ Delete Button */}
               <button
+                type="button"
                 onClick={() => openDeleteModal(selectedProduct)}
-                className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer hover:scale-105"
-                title={language === 'bn' ? 'বিজ্ঞাপনটি স্থায়ীভাবে মুছে ফেলুন' : 'Permanently Delete this Ad'}
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{language === 'bn' ? 'মুছে ফেলুন (Delete)' : 'Delete'}</span>
+                <span>{language === 'bn' ? 'মুছে ফেলুন' : 'Delete'}</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* Main Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column: Image Gallery & Description & Specs (2 Cols) */}
-          <div className="lg:col-span-2 space-y-6">
+        {/* Main 2-Column Layout: Clean Bikroy Sequence */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Gallery, Core Info, Common Specs, Description & Optional Extras */}
+          <div className="lg:col-span-8 space-y-5">
             {/* Gallery Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <div className="relative w-full h-[380px] sm:h-[450px] bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden mb-3">
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-3 sm:p-4 border border-slate-200/90 dark:border-slate-800">
+              <div className="relative w-full h-[300px] sm:h-[420px] bg-[#F8FAFC] dark:bg-slate-800/80 rounded-lg overflow-hidden">
                 <WatermarkedImage
-                  src={getOptimizedImageUrl(currentImage, 800)}
+                  src={getOptimizedImageUrl(currentImage, 900)}
                   alt={selectedProduct.title || 'Product'}
                   loading="eager"
                   watermarkSize="lg"
@@ -390,38 +421,46 @@ export const ProductDetailModal: React.FC = () => {
                   className="w-full h-full"
                 />
 
-                {/* Slider Controls */}
                 {productImages.length > 1 && (
                   <>
                     <button
+                      type="button"
                       onClick={() =>
                         setActiveImageIdx(prev => (prev === 0 ? productImages.length - 1 : prev - 1))
                       }
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-slate-900/60 text-white hover:bg-slate-900/80 transition cursor-pointer"
+                      aria-label="Previous image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-slate-900/65 text-white hover:bg-slate-900/85 transition cursor-pointer"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
+                      type="button"
                       onClick={() =>
                         setActiveImageIdx(prev => (prev === productImages.length - 1 ? 0 : prev + 1))
                       }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-slate-900/60 text-white hover:bg-slate-900/80 transition cursor-pointer"
+                      aria-label="Next image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-slate-900/65 text-white hover:bg-slate-900/85 transition cursor-pointer"
                     >
                       <ChevronRight className="w-5 h-5" />
                     </button>
+                    <span className="absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-md bg-slate-900/70 text-white text-[11px] font-medium tabular-nums">
+                      {activeImageIdx + 1} / {productImages.length}
+                    </span>
                   </>
                 )}
               </div>
 
-              {/* Thumbnails */}
               {productImages.length > 1 && (
-                <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                <div className="flex items-center gap-2.5 overflow-x-auto pt-3 pb-0.5">
                   {productImages.map((img, idx) => (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => setActiveImageIdx(idx)}
-                      className={`w-20 h-16 rounded-lg overflow-hidden border-2 transition shrink-0 cursor-pointer ${
-                        activeImageIdx === idx ? 'border-pink-600 scale-105' : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'
+                      className={`w-16 h-14 rounded-lg overflow-hidden border-2 transition shrink-0 cursor-pointer ${
+                        activeImageIdx === idx
+                          ? 'border-emerald-600'
+                          : 'border-slate-200 dark:border-slate-700 opacity-70 hover:opacity-100'
                       }`}
                     >
                       <WatermarkedImage
@@ -438,278 +477,267 @@ export const ProductDetailModal: React.FC = () => {
               )}
             </div>
 
-            {/* 2. Product Name & Price, 3. Location & Posted Date, 4. Product Details & Specs, 5. Full Description */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-6">
-              <div>
-                {/* 2. Product Name & Price */}
-                <div className="space-y-2.5" data-testid="product-name-and-price">
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 leading-snug">
-                    {language === 'bn' && selectedProduct.titleBn ? selectedProduct.titleBn : selectedProduct.title}
-                  </h1>
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <span className="text-2xl sm:text-3xl font-black text-pink-600 dark:text-pink-400">
-                      ৳{selectedProduct.price.toLocaleString()}
-                    </span>
-                    {selectedProduct.originalPrice && (
-                      <span className="text-sm text-slate-400 dark:text-slate-500 line-through">
-                        ৳{selectedProduct.originalPrice.toLocaleString()}
-                      </span>
-                    )}
-                    {selectedProduct.isNegotiable && (
-                      <span className="inline-block text-xs bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold px-2.5 py-0.5 rounded">
-                        {language === 'bn' ? '⚡ দাম আলোচনা সাপেক্ষ' : '⚡ Price Negotiable'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* 3. Location & Posted Date */}
-                <div
-                  className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 mt-3 pb-4 border-b border-slate-100 dark:border-slate-800"
-                  data-testid="product-location-and-date"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex items-center gap-1 font-medium">
-                      <MapPin className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                      {selectedProduct.location.thana}, {selectedProduct.location.district}, {selectedProduct.location.division}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1.5 text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                      <Clock className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>{formatPostDateTime(selectedProduct.postedAt, language)}</span>
-                      <span className="text-[11px] font-bold text-emerald-600/80 dark:text-emerald-400/80">
-                        ({formatPostedAt(selectedProduct.postedAt, language)})
-                      </span>
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 font-bold px-2.5 py-1 rounded-full border border-pink-100 dark:border-pink-900/50">
-                      <Eye className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />
-                      <span>{selectedProduct.views || 1} {language === 'bn' ? 'বার দেখা হয়েছে' : 'views'}</span>
-                    </span>
-                  </div>
-
-                  {/* Reaction Buttons (Like, Dislike, Love) */}
-                  <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700">
-                    <button
-                      onClick={() => toggleReaction(selectedProduct.id, 'like')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                        productReaction.userReaction === 'like'
-                          ? 'bg-pink-600 text-white shadow-xs'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-pink-50'
-                      }`}
-                      title="Like"
-                    >
-                      <span>👍</span>
-                      <span className="tabular-nums">{productReaction.likes}</span>
-                    </button>
-
-                    <button
-                      onClick={() => toggleReaction(selectedProduct.id, 'love')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                        productReaction.userReaction === 'love'
-                          ? 'bg-red-500 text-white shadow-xs'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-red-50'
-                      }`}
-                      title="Love"
-                    >
-                      <span>❤️</span>
-                      <span className="tabular-nums">{productReaction.loves}</span>
-                    </button>
-
-                    <button
-                      onClick={() => toggleReaction(selectedProduct.id, 'dislike')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                        productReaction.userReaction === 'dislike'
-                          ? 'bg-slate-700 text-white shadow-xs'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-200'
-                      }`}
-                      title="Dislike"
-                    >
-                      <span>👎</span>
-                      <span className="tabular-nums">{productReaction.dislikes}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Direct Social Media Share Bar */}
-                <div className="mt-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/80 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                    <Share2 className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                    {language === 'bn' ? 'সোশ্যাল মিডিয়ায় শেয়ার করুন:' : 'Share on Social Media:'}
+            {/* Core Info Card: Title, Price, Location & Date, Common Specs, Description & Collapsible Modern Info */}
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-7 border border-slate-200/90 dark:border-slate-800 space-y-6">
+              {/* 1. Title & Price */}
+              <div className="space-y-2" data-testid="product-name-and-price">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 leading-snug text-balance">
+                  {language === 'bn' && selectedProduct.titleBn ? selectedProduct.titleBn : selectedProduct.title}
+                </h1>
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <span className="text-2xl sm:text-3xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    ৳{selectedProduct.price.toLocaleString()}
                   </span>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      onClick={() => setShowShareModal(true)}
-                      className="px-3 py-1.5 bg-[#1877F2] text-white text-xs font-bold rounded-xl hover:opacity-90 transition flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Facebook</span>
-                    </button>
-                    <button
-                      onClick={() => setShowShareModal(true)}
-                      className="px-3 py-1.5 bg-[#0A66C2] text-white text-xs font-bold rounded-xl hover:opacity-90 transition flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>LinkedIn</span>
-                    </button>
-                    <button
-                      onClick={() => setShowShareModal(true)}
-                      className="px-3 py-1.5 bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold rounded-xl hover:opacity-90 transition flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Twitter</span>
-                    </button>
-                    <button
-                      onClick={() => setShowShareModal(true)}
-                      className="px-3 py-1.5 bg-[#229ED9] text-white text-xs font-bold rounded-xl hover:opacity-90 transition flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Telegram</span>
-                    </button>
-                    <button
-                      onClick={() => setShowShareModal(true)}
-                      className="px-3 py-1.5 bg-[#25D366] text-white text-xs font-bold rounded-xl hover:opacity-90 transition flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>WhatsApp</span>
-                    </button>
-                  </div>
+                  {selectedProduct.originalPrice && (
+                    <span className="text-sm text-slate-400 dark:text-slate-500 line-through tabular-nums">
+                      ৳{selectedProduct.originalPrice.toLocaleString()}
+                    </span>
+                  )}
+                  {selectedProduct.isNegotiable && (
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      · {language === 'bn' ? 'আলোচনা সাপেক্ষ' : 'Negotiable'}
+                    </span>
+                  )}
                 </div>
+              </div>
+
+              {/* 2. Clean 1-line Location & Posted Date */}
+              <div
+                className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 pb-5 border-b border-slate-100 dark:border-slate-800"
+                data-testid="product-location-and-date"
+              >
+                <span>
+                  {language === 'bn' ? 'পোস্ট করা হয়েছে' : 'Posted'}: {formatPostedAt(selectedProduct.postedAt, language)}
+                </span>
+                {locationSummary && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{locationSummary}</span>
+                    </span>
+                  </>
+                )}
               </div>
 
               {/* Specifications Table */}
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
-                  <span>{language === 'bn' ? 'টেকনিক্যাল স্পেসিফিকেশন' : 'Specifications'}</span>
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'কন্ডিশন' : 'Condition'}:</span>
-                    <strong className="text-slate-800 dark:text-slate-200">{selectedProduct.condition}</strong>
+              {/* Common & simple essentials shown upfront */}
+              <div className="space-y-3">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {language === 'bn' ? 'মূল তথ্য' : 'Key Details'}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
+                  <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                    <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'কন্ডিশন' : 'Condition'}</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      {formatConditionLabel(selectedProduct.condition, language)}
+                    </span>
                   </div>
                   {selectedProduct.brand && (
-                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'ব্র্যান্ড' : 'Brand'}:</span>
-                      <strong className="text-slate-800 dark:text-slate-200">{selectedProduct.brand}</strong>
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                      <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'ব্র্যান্ড' : 'Brand'}</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">{selectedProduct.brand}</span>
+                    </div>
+                  )}
+                  {modelValue && (
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                      <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'মডেল' : 'Model'}</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">{modelValue}</span>
                     </div>
                   )}
                   {selectedProduct.warranty && (
-                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'ওয়ারেন্টি' : 'Warranty'}:</span>
-                      <strong className="text-pink-600 dark:text-pink-400 font-bold">{selectedProduct.warranty}</strong>
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                      <span className="text-slate-500 dark:text-slate-400">{language === 'bn' ? 'ওয়ারেন্টি' : 'Warranty'}</span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">{selectedProduct.warranty}</span>
                     </div>
                   )}
-                  {Object.entries(selectedProduct.specifications).map(([key, val], i) => (
-                    <div key={i} className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">{key}:</span>
-                      <strong className="text-slate-800 dark:text-slate-200">{val}</strong>
-                    </div>
-                  ))}
                 </div>
               </div>
 
-              {/* Highlights & Features */}
-              {selectedProduct.features && selectedProduct.features.length > 0 && (
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2.5 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>{language === 'bn' ? 'বিশেষ ফিচার ও সুবিধাসমূহ' : 'Item Highlights & Features'}</span>
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedProduct.features.map((feat, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-lg border border-emerald-200 dark:border-emerald-800"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                        <span>{feat}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Description Text */}
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">
-                  {language === 'bn' ? 'বিস্তারিত বর্ণনা' : 'Description'}
-                </h3>
-                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+              <div className="pt-2 space-y-2.5">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {language === 'bn' ? 'বিবরণ' : 'Description'}
+                </h2>
+                <p className="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                   {language === 'bn' && selectedProduct.descriptionBn
                     ? selectedProduct.descriptionBn
                     : selectedProduct.description}
                 </p>
               </div>
 
-              {/* Questions & Answers Section */}
+              {/* Collapsible Optional / Modern Details (Hidden by default; Click to View) */}
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-3">
-                  {language === 'bn' ? 'প্রশ্ন ও উত্তর (Q&A)' : 'Questions & Answers'}
-                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreDetails(prev => !prev)}
+                  className="w-full py-2.5 px-4 rounded-lg bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition cursor-pointer"
+                >
+                  <span>
+                    {showMoreDetails
+                      ? (language === 'bn' ? 'অতিরিক্ত তথ্য লুকান' : 'Hide extra details & Q&A')
+                      : (language === 'bn'
+                          ? 'বিস্তারিত স্পেসিফিকেশন, ফিচার ও প্রশ্নোত্তর দেখুন'
+                          : 'View full specifications, features & Q&A')}
+                  </span>
+                  {showMoreDetails ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+                </button>
 
-                {selectedProduct.questions && selectedProduct.questions.length > 0 ? (
-                  <div className="space-y-3 mb-4">
-                    {selectedProduct.questions.map(q => (
-                      <div key={q.id} className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg text-xs space-y-1">
-                        <p className="font-bold text-slate-800 dark:text-slate-200">Q: {q.question}</p>
-                        <p className="text-slate-400 text-[10px]">{q.askedBy} • {q.askedDate}</p>
-                        {q.answer && (
-                          <div className="mt-2 pl-3 border-l-2 border-pink-600 text-pink-900 dark:text-pink-300 font-medium">
-                            <p>Ans: {q.answer}</p>
-                          </div>
-                        )}
+                {showMoreDetails && (
+                  <div className="mt-5 space-y-6 animate-in fade-in duration-200">
+                    {/* Additional Technical Specs */}
+                    {extraSpecEntries.length > 0 && (
+                      <div className="space-y-2.5">
+                        <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                          {language === 'bn' ? 'বিস্তারিত স্পেসিফিকেশন' : 'Technical Specifications'}
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-xs sm:text-sm">
+                          {extraSpecEntries.map(([key, val], i) => (
+                            <div key={i} className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                              <span className="text-slate-500 dark:text-slate-400">{key}</span>
+                              <span className="font-semibold text-slate-800 dark:text-slate-200">{val}</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-400 mb-3 italic">
-                    {language === 'bn' ? 'এখনো কোনো প্রশ্ন করা হয়নি। প্রথম প্রশ্ন করুন!' : 'No questions yet. Ask the seller!'}
-                  </p>
-                )}
+                    )}
 
-                <form onSubmit={handleAskQuestion} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newQuestionInput}
-                    onChange={e => setNewQuestionInput(e.target.value)}
-                    placeholder={
-                      language === 'bn'
-                        ? 'বিক্রেতাকে প্রোডাক্ট নিয়ে প্রশ্ন করুন...'
-                        : 'Ask seller a question about this item...'
-                    }
-                    className="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-lg text-xs focus:outline-none focus:border-pink-600 placeholder-slate-400 dark:placeholder-slate-500"
-                  />
-                  <button
-                    type="submit"
-                    className="bg-pink-600 text-white font-bold text-xs px-4 py-2 rounded-lg hover:bg-pink-700 transition cursor-pointer"
-                  >
-                    {language === 'bn' ? 'পাঠান' : 'Ask'}
-                  </button>
-                </form>
+                    {/* Features & Highlights */}
+                    {selectedProduct.features && selectedProduct.features.length > 0 && (
+                      <div className="space-y-2.5">
+                        <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                          {language === 'bn' ? 'বিশেষ সুবিধাসমূহ' : 'Highlights & Features'}
+                        </h3>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                          {selectedProduct.features.map((feat, idx) => (
+                            <li key={idx} className="flex items-center gap-2">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Quiet Stats, Reactions & Tools */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{formatPostDateTime(selectedProduct.postedAt, language)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{selectedProduct.views || 1} {language === 'bn' ? 'বার দেখা হয়েছে' : 'views'}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleReaction(selectedProduct.id, 'like')}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-medium flex items-center gap-1 cursor-pointer transition ${
+                            productReaction.userReaction === 'like'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <span>👍</span>
+                          <span className="tabular-nums">{productReaction.likes}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(selectedProduct)}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-medium flex items-center gap-1 cursor-pointer transition ${
+                            isCompared
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-300'
+                              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <GitCompare className="w-3.5 h-3.5" />
+                          <span>{language === 'bn' ? 'তুলনা' : 'Compare'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowQRModal(true)}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                        >
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>QR</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Questions & Answers */}
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        {language === 'bn' ? 'প্রশ্ন ও উত্তর (Q&A)' : 'Questions & Answers'}
+                      </h3>
+
+                      {selectedProduct.questions && selectedProduct.questions.length > 0 ? (
+                        <div className="space-y-2.5">
+                          {selectedProduct.questions.map(q => (
+                            <div key={q.id} className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg text-xs space-y-1">
+                              <p className="font-semibold text-slate-800 dark:text-slate-200">{q.question}</p>
+                              <p className="text-slate-400 text-[11px]">{q.askedBy} · {q.askedDate}</p>
+                              {q.answer && (
+                                <p className="mt-1.5 text-emerald-700 dark:text-emerald-400 font-medium">
+                                  {language === 'bn' ? 'উত্তর: ' : 'Reply: '}{q.answer}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-400">
+                          {language === 'bn' ? 'এখনো কোনো প্রশ্ন করা হয়নি।' : 'No questions yet.'}
+                        </p>
+                      )}
+
+                      <form onSubmit={handleAskQuestion} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newQuestionInput}
+                          onChange={e => setNewQuestionInput(e.target.value)}
+                          placeholder={
+                            language === 'bn'
+                              ? 'বিক্রেতাকে কিছু জিজ্ঞাসা করুন...'
+                              : 'Ask the seller a question...'
+                          }
+                          className="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-lg text-xs focus:outline-none focus:border-emerald-600 placeholder-slate-400"
+                        />
+                        <button
+                          type="submit"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded-lg transition cursor-pointer"
+                        >
+                          {language === 'bn' ? 'পাঠান' : 'Ask'}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Right Column: 6. Seller Information & Verification Status FIRST, 7. Call, Chat & Contact Options SECOND */}
-          <div className="space-y-6">
-            {/* 6. Seller Information & Verification Status Card */}
+          {/* Right Column: Seller Information FIRST, Call & Chat Options SECOND */}
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+            {/* Seller Info Card */}
             <div
-              className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4"
+              className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200/90 dark:border-slate-800 space-y-4"
               data-testid="seller-info-section"
             >
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  {language === 'bn' ? 'বিক্রেতার তথ্য' : 'Seller Information'}
-                </h4>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {language === 'bn' ? 'বিক্রেতা' : 'For sale by'}
+                </span>
                 <button
+                  type="button"
                   onClick={() => toggleFollowSeller(selectedProduct.seller.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                  className={`text-xs font-semibold transition cursor-pointer ${
                     isFollowingSeller
-                      ? 'bg-emerald-500 text-white shadow-xs'
-                      : 'bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 hover:bg-pink-100 dark:hover:bg-pink-900 border border-pink-200 dark:border-pink-900/60'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'
                   }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>
-                    {isFollowingSeller
-                      ? language === 'bn' ? 'ফলো করা হচ্ছে' : 'Following'
-                      : language === 'bn' ? 'ফলো করুন' : '+ Follow Seller'}
-                  </span>
+                  {isFollowingSeller
+                    ? (language === 'bn' ? '✓ ফলো করা হচ্ছে' : '✓ Following')
+                    : (language === 'bn' ? '+ ফলো করুন' : '+ Follow')}
                 </button>
               </div>
 
@@ -717,228 +745,177 @@ export const ProductDetailModal: React.FC = () => {
                 <img
                   src={selectedProduct.seller.avatar}
                   alt={selectedProduct.seller.name}
-                  className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                  className="w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                  referrerPolicy="no-referrer"
                 />
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base flex items-center gap-1.5 flex-wrap">
-                    <span>{selectedProduct.seller.name}</span>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm sm:text-base flex items-center gap-1.5">
+                    <span className="truncate">{selectedProduct.seller.name}</span>
                     {selectedProduct.seller.isVerified && (
-                      <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-extrabold px-2 py-0.5 rounded-full">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>{language === 'bn' ? 'ভেরিফায়েড' : 'Verified'}</span>
-                      </span>
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"
+                        aria-label="Verified Seller"
+                      />
                     )}
                   </h3>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    <span className="flex items-center gap-0.5 text-amber-500 font-bold">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-0.5 text-amber-500 font-semibold">
                       <Star className="w-3.5 h-3.5 fill-amber-400" />
                       {selectedProduct.seller.rating}
                     </span>
-                    <span>({selectedProduct.seller.totalReviews} reviews)</span>
-                  </div>
-                  {selectedProduct.seller.badge && (
-                    <span className="inline-block mt-1 text-[10px] bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 font-extrabold px-2 py-0.5 rounded border border-pink-100 dark:border-pink-900/60">
-                      {selectedProduct.seller.badge}
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {language === 'bn' ? 'সদস্য' : 'Member'} {selectedProduct.seller.memberSince}
                     </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Contact Options Card */}
+            <div
+              className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200/90 dark:border-slate-800 space-y-2.5"
+              data-testid="contact-options-section"
+            >
+              {!isPhoneVisibleToBuyers(selectedProduct) ? (
+                <div className="space-y-2">
+                  <div className="w-full bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-medium py-2.5 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 text-xs">
+                    <EyeOff className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>
+                      {language === 'bn'
+                        ? 'ফোন নম্বর গোপন রাখা হয়েছে · চ্যাটে কথা বলুন'
+                        : 'Phone hidden · Use Chat below'}
+                    </span>
+                  </div>
+
+                  {(isOwner || isAdmin) && selectedProduct.seller?.phone && (
+                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg flex items-center justify-between text-xs">
+                      <span className="font-mono text-slate-600 dark:text-slate-300">
+                        {formatPhoneDisplay(selectedProduct.seller.phone)}
+                      </span>
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAd(selectedProduct);
+                            setSelectedProduct(null);
+                            setActiveTab('post-ad');
+                          }}
+                          className="text-xs font-semibold text-emerald-600 hover:underline cursor-pointer"
+                        >
+                          {language === 'bn' ? 'নম্বর চালু করুন' : 'Show'}
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-              </div>
-
-              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="p-2 bg-pink-50 dark:bg-pink-950/60 rounded-xl border border-pink-200/80 dark:border-pink-800/60 flex items-center justify-between gap-1.5 text-[11px] font-extrabold text-pink-900 dark:text-pink-300">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400 shrink-0" />
-                    <span>{getMarketBdTenure(selectedProduct.seller.memberSince, language)}</span>
-                  </span>
-                  <span className="text-[10px] text-pink-600 dark:text-pink-400 font-medium">({selectedProduct.seller.memberSince})</span>
+              ) : (
+                <div>
+                  {!showPhone ? (
+                    <button
+                      type="button"
+                      onClick={handleRevealPhone}
+                      className="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span className="tabular-nums">
+                        {language === 'bn'
+                          ? `ফোন নম্বর দেখুন (${maskPhoneNumber(selectedProduct.seller?.phone)})`
+                          : `Call (${maskPhoneNumber(selectedProduct.seller?.phone)})`}
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <a
+                        href={`tel:${(selectedProduct.seller?.phone || '').replace(/[^\d+]/g, '')}`}
+                        className="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+                      >
+                        <Phone className="w-4 h-4" />
+                        <span className="tabular-nums">
+                          {formatPhoneDisplay(selectedProduct.seller?.phone || '')}
+                        </span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedProduct.seller?.phone) {
+                            navigator.clipboard.writeText(selectedProduct.seller.phone);
+                            setInlineFeedback({
+                              type: 'success',
+                              text: language === 'bn' ? 'ফোন নম্বর কপি করা হয়েছে' : 'Phone number copied!'
+                            });
+                          }
+                        }}
+                        className="w-full py-1 text-[11px] text-slate-500 dark:text-slate-400 hover:text-emerald-600 flex items-center justify-center gap-1 font-medium cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>{language === 'bn' ? 'নম্বর কপি করুন' : 'Copy number'}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                {selectedProduct.seller.responseRate && (
-                  <div className="flex justify-between px-1">
-                    <span className="text-slate-400">{language === 'bn' ? 'রেসপন্স রেট:' : 'Response Rate:'}</span>
-                    <strong className="text-pink-600 dark:text-pink-400">{selectedProduct.seller.responseRate}</strong>
-                  </div>
-                )}
-              </div>
+              )}
 
-              {/* Rate Seller Transaction Button */}
+              {/* Chat with Seller */}
               <button
+                type="button"
+                onClick={handleStartChat}
+                className="w-full min-h-[44px] bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-semibold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>{language === 'bn' ? 'সরাসরি চ্যাট করুন' : 'Chat with Seller'}</span>
+              </button>
+
+              {/* Make an Offer */}
+              <button
+                type="button"
                 onClick={() => {
                   if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
-                    openAuthModal('general');
+                    openAuthModal('chat');
                     return;
                   }
-                  setShowRatingModal(true);
+                  setShowOfferModal(true);
                 }}
-                className="w-full py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                className="w-full min-h-[40px] bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold py-2 px-4 rounded-lg border border-slate-200 dark:border-slate-700 transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer"
               >
-                <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
-                <span>{language === 'bn' ? 'লেনদেন মূল্যায়ন করুন (Rate Seller)' : 'Rate Transaction'}</span>
+                <Tag className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>{language === 'bn' ? 'দাম প্রস্তাব করুন' : 'Make an Offer'}</span>
               </button>
             </div>
 
-            {/* 7. Call, Chat & Contact Options Card */}
-            <div
-              className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4"
-              data-testid="contact-options-section"
-            >
-              <div>
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold block uppercase">
-                  {language === 'bn' ? 'বিক্রয় মূল্য ও যোগাযোগ' : 'Price & Contact Seller'}
+            {/* Quiet Safety & Actions Footer */}
+            <div className="bg-white dark:bg-slate-900 rounded-xl px-4 py-3.5 border border-slate-200/90 dark:border-slate-800 space-y-2.5 text-xs">
+              <p className="text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  {language === 'bn'
+                    ? 'পণ্য সরাসরি দেখে ও যাচাই করে মূল্য পরিশোধ করুন।'
+                    : 'Inspect the item in person before paying.'}
                 </span>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-3xl font-black text-pink-600 dark:text-pink-400">
-                    ৳{selectedProduct.price.toLocaleString()}
-                  </span>
-                  {selectedProduct.originalPrice && (
-                    <span className="text-sm text-slate-400 dark:text-slate-500 line-through">
-                      ৳{selectedProduct.originalPrice.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-                {selectedProduct.isNegotiable && (
-                  <span className="inline-block mt-1 text-xs bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold px-2.5 py-0.5 rounded">
-                    {language === 'bn' ? '⚡ দাম আলোচনা সাপেক্ষ' : '⚡ Price Negotiable'}
-                  </span>
-                )}
-              </div>
-
-              {/* Primary Call to Action Buttons */}
-              <div className="space-y-2.5 pt-2">
-                {/* Phone reveal or hidden badge */}
-                {!isPhoneVisibleToBuyers(selectedProduct) ? (
-                  <div className="space-y-2">
-                    <div className="w-full bg-amber-50/90 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-bold py-3 px-4 rounded-xl border border-amber-200 dark:border-amber-800 flex items-center justify-center gap-2 text-xs shadow-2xs">
-                      <EyeOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                      <span>
-                        {language === 'bn'
-                          ? '🔒 বিক্রেতা মোবাইল নম্বর গোপন রেখেছেন (চ্যাটে কথা বলুন)'
-                          : '🔒 Seller hid phone number (Use Chat below)'}
-                      </span>
-                    </div>
-
-                    {/* If current viewer is owner or admin, show their private number indicator + edit shortcut */}
-                    {(isOwner || isAdmin) && selectedProduct.seller?.phone && (
-                      <div className="p-2.5 bg-slate-50 dark:bg-slate-800/80 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-mono">
-                          <Eye className="w-3.5 h-3.5 text-pink-600" />
-                          <span className="font-bold">{language === 'bn' ? 'আপনার পোস্টের নম্বর:' : 'Your Phone:'}</span>
-                          <span>{formatPhoneDisplay(selectedProduct.seller.phone)}</span>
-                        </div>
-                        {isOwner && (
-                          <button
-                            onClick={() => {
-                              setEditingAd(selectedProduct);
-                              setSelectedProduct(null);
-                              setActiveTab('post-ad');
-                            }}
-                            className="text-[11px] font-extrabold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                            <span>{language === 'bn' ? 'নম্বর অন করুন' : 'Turn ON'}</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {!showPhone ? (
-                      <button
-                        onClick={handleRevealPhone}
-                        className="w-full bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-2xs cursor-pointer"
-                      >
-                        <Phone className="w-4 h-4 fill-white" />
-                        <span>
-                          {language === 'bn'
-                            ? `ফোন নম্বর দেখুন (${maskPhoneNumber(selectedProduct.seller?.phone)})`
-                            : `Show Phone Number (${maskPhoneNumber(selectedProduct.seller?.phone)})`}
-                        </span>
-                      </button>
-                    ) : (
-                      <div className="space-y-1.5 animate-in fade-in">
-                        <a
-                          href={`tel:${(selectedProduct.seller?.phone || '').replace(/[^\d+]/g, '')}`}
-                          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-md cursor-pointer"
-                        >
-                          <Phone className="w-4 h-4 fill-white" />
-                          <span>
-                            {language === 'bn' ? 'সরাসরি কল করুন: ' : 'Call Seller: '}
-                            {formatPhoneDisplay(selectedProduct.seller?.phone || '')}
-                          </span>
-                        </a>
-                        <div className="flex items-center justify-between px-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                          <span>{language === 'bn' ? 'কল করতে সরাসরি ট্যাপ করুন' : 'Tap to call seller directly'}</span>
-                          <button
-                            onClick={() => {
-                              if (selectedProduct.seller?.phone) {
-                                navigator.clipboard.writeText(selectedProduct.seller.phone);
-                                setInlineFeedback({
-                                  type: 'success',
-                                  text: language === 'bn' ? 'ফোন নম্বর কপি করা হয়েছে' : 'Phone number copied!'
-                                });
-                              }
-                            }}
-                            className="text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                          >
-                            <Copy className="w-3 h-3" />
-                            <span>{language === 'bn' ? 'কপি করুন' : 'Copy'}</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Live Chat */}
+              </p>
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 <button
                   type="button"
-                  onClick={handleStartChat}
-                  className="w-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+                  onClick={() => setShowFullSafetyModal(true)}
+                  className="hover:text-emerald-600 cursor-pointer"
                 >
-                  <MessageSquare className="w-4 h-4 text-pink-600 dark:text-pink-400" />
-                  <span>{language === 'bn' ? 'সরাসরি চ্যাট করুন' : 'Chat with Seller'}</span>
+                  {language === 'bn' ? 'নিরাপত্তা নির্দেশিকা' : 'Safety tips'}
                 </button>
-
-                {/* Make an Offer */}
                 <button
+                  type="button"
                   onClick={() => {
                     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
-                      openAuthModal('chat');
+                      openAuthModal('general');
                       return;
                     }
-                    setShowOfferModal(true);
+                    setShowRatingModal(true);
                   }}
-                  className="w-full bg-pink-50 dark:bg-pink-950/60 hover:bg-pink-100 dark:hover:bg-pink-900/80 text-pink-700 dark:text-pink-300 font-extrabold py-3 px-4 rounded-xl border border-pink-200 dark:border-pink-900/60 transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+                  className="hover:text-emerald-600 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{language === 'bn' ? 'দাম অফার করুন (Make Offer)' : 'Make an Offer'}</span>
+                  {language === 'bn' ? 'রিভিউ দিন' : 'Rate seller'}
                 </button>
-              </div>
-            </div>
-
-            {/* Safety Tips Card */}
-            <div className="bg-amber-50/90 dark:bg-amber-950/40 rounded-2xl p-5 border border-amber-200/80 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 space-y-3 text-xs shadow-xs">
-              <div className="flex items-center gap-2 font-black text-amber-950 dark:text-amber-100 text-sm">
-                <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>{language === 'bn' ? 'লেনদেনে বিশেষ সতর্কতা নির্দেশিকা' : 'Transaction Safety Guidelines'}</span>
-              </div>
-              <ul className="list-disc pl-4 space-y-1.5 text-amber-900 dark:text-amber-200 font-medium">
-                <li>{language === 'bn' ? 'কখনো কোনো অগ্রিম পেমেন্ট (বিকাশ/নগদ/বুকিং মানি) করবেন না।' : 'Never send advance payments or booking fee before receiving item.'}</li>
-                <li>{language === 'bn' ? 'পণ্য সরাসরি নিজে পরীক্ষা করে, কার্যকারিতা যাচাই করে মূল্য পরিশোধ করুন।' : 'Always inspect the product physically before paying.'}</li>
-                <li>{language === 'bn' ? 'জনবহুল ও নিরাপদ স্থানে (যেমন শপিংমল/ব্যাংক এলাকা) দেখা করুন।' : 'Meet in public, high-security locations.'}</li>
-                <li className="text-red-700 dark:text-red-400 font-bold">{language === 'bn' ? 'সতর্কতা: ক্রেতা-বিক্রেতার যেকোনো লেনদেনের জন্য MarketBD.Net দায়ী থাকবে না।' : 'Notice: MarketBD.Net holds no liability for any buyer-seller transactions.'}</li>
-              </ul>
-
-              <div className="flex gap-2 pt-1">
                 <button
-                  onClick={() => setShowFullSafetyModal(true)}
-                  className="flex-1 py-2.5 px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{language === 'bn' ? 'সতর্কতা নির্দেশিকা' : 'Safety Guide'}</span>
-                </button>
-
-                <button
+                  type="button"
                   onClick={() => {
                     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
                       openAuthModal('general');
@@ -946,36 +923,27 @@ export const ProductDetailModal: React.FC = () => {
                     }
                     setShowReportModal(true);
                   }}
-                  className="py-2.5 px-3 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                  title="Report Abuse / Offensive Content"
+                  className="hover:text-red-600 cursor-pointer"
                 >
-                  <AlertTriangle className="w-4 h-4" />
-                  <span>{language === 'bn' ? 'রিপোর্ট' : 'Report'}</span>
+                  {language === 'bn' ? 'রিপোর্ট' : 'Report ad'}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 8. Similar Products – Strictly at the bottom AFTER all product info, seller info, and contact sections */}
+        {/* Similar Products – Strictly at the bottom AFTER all product info, seller info, and contact sections */}
         {similarProducts.length > 0 && (
           <section
             data-testid="similar-products-section"
-            className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800"
+            className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800"
           >
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100">
-                  {language === 'bn' ? 'অনুরূপ বিজ্ঞাপন (Similar Products)' : 'Similar Products'}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {language === 'bn'
-                    ? 'একই ক্যাটাগরি ও কাছাকাছি দামের বাছাইকৃত সক্রিয় বিজ্ঞাপনসমূহ'
-                    : 'Active & approved listings from matching category, brand, and location'}
-                </p>
-              </div>
-              <span className="text-xs font-bold text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/60 px-3 py-1 rounded-full border border-pink-100 dark:border-pink-900/50">
-                {similarProducts.length} {language === 'bn' ? 'টি বিজ্ঞাপন' : 'Ads'}
+            <div className="flex items-baseline justify-between mb-4">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                {language === 'bn' ? 'অনুরূপ বিজ্ঞাপন' : 'Similar Ads'}
+              </h2>
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {similarProducts.length} {language === 'bn' ? 'টি' : 'items'}
               </span>
             </div>
 
@@ -1000,7 +968,7 @@ export const ProductDetailModal: React.FC = () => {
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }
                     }}
-                    className="group text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs hover:shadow-md hover:border-pink-300 dark:hover:border-pink-700 transition flex flex-col cursor-pointer"
+                    className="group text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 overflow-hidden hover:border-emerald-400 dark:hover:border-emerald-600 transition flex flex-col cursor-pointer"
                   >
                     <div className="relative aspect-[4/3] w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <WatermarkedImage
@@ -1011,29 +979,20 @@ export const ProductDetailModal: React.FC = () => {
                         imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         className="w-full h-full"
                       />
-                      {item.seller?.isVerified && (
-                        <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-0.5 bg-emerald-600/95 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                          <span>{language === 'bn' ? 'ভেরিফায়েড' : 'Verified'}</span>
-                        </span>
-                      )}
                     </div>
 
                     <div className="p-3 flex flex-col flex-1 justify-between gap-2">
-                      <div>
-                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-2 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition">
-                          {itemTitle}
-                        </h3>
-                      </div>
+                      <h3 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition">
+                        {itemTitle}
+                      </h3>
 
-                      <div className="space-y-1">
-                        <p className="text-sm sm:text-base font-black text-pink-600 dark:text-pink-400">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           ৳{Number(item.price || 0).toLocaleString()}
                         </p>
                         {itemLoc && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-                            <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span className="truncate">{itemLoc}</span>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {itemLoc}
                           </p>
                         )}
                       </div>

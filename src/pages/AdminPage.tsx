@@ -441,15 +441,25 @@ export const AdminPage: React.FC = () => {
   React.useEffect(() => {
     if (!isAdmin) return;
     let active = true;
-    fetchAllPayments()
-      .then(list => {
-        if (active) setVerifiedPayments(list);
-      })
-      .catch(() => {});
+    const syncPayments = () => {
+      fetchAllPayments()
+        .then(list => {
+          if (active) setVerifiedPayments(list);
+        })
+        .catch(() => {});
+    };
+    syncPayments();
+    const handlePaymentsUpdated = () => syncPayments();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('marketbd:payments_updated', handlePaymentsUpdated);
+    }
     return () => {
       active = false;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('marketbd:payments_updated', handlePaymentsUpdated);
+      }
     };
-  }, [isAdmin, products.length]);
+  }, [isAdmin, products.length, adminTab]);
 
   const navigateAdmin = React.useCallback(
     (tab: AdminTabType, navItem?: AdminNavItem) => {

@@ -8,19 +8,15 @@ import { Product, AdType, Condition } from '../../types';
 import { storage as safeStorage, safeParseJSON } from '../../utils/storage';
 import { validateBangladeshiPhone, formatPhoneDisplay } from '../../utils/phoneUtils';
 import { checkMonthlyFreeAdQuota, validateTransactionId } from '../../utils/adLimitHelper';
-import { getLiveCategoryCount } from '../../utils/categoryCounts';
 import { isEffectiveLoggedIn } from '../../utils/authOwnership';
 import { LiveCameraModal } from './LiveCameraModal';
-import { DirectPaymentModal } from './DirectPaymentModal';
+import { submitManualPayment } from '../../services/paymentService';
+import { PaymentMethod } from '../../types/payment';
 import {
-  Upload,
   Plus,
   CheckCircle2,
-  Zap,
-  Star,
   MapPin,
   Tag,
-  DollarSign,
   FileText,
   Image as ImageIcon,
   Lock,
@@ -34,14 +30,11 @@ import {
   Phone,
   Eye,
   EyeOff,
-  Sparkles,
-  PartyPopper,
   Clock,
   ShieldCheck,
   ArrowLeft,
   ArrowRight,
   Camera,
-  Smartphone,
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
@@ -718,8 +711,6 @@ export const CategoryForms: React.FC = () => {
   const [paymentError, setPaymentError] = useState('');
   const [copiedNumber, setCopiedNumber] = useState(false);
   const [isLiveCameraOpen, setIsLiveCameraOpen] = useState(false);
-  const [isDirectPayModalOpen, setIsDirectPayModalOpen] = useState(false);
-  const [isAutoPaid, setIsAutoPaid] = useState(false);
 
   useEffect(() => {
     if (!availablePayMethods.includes(payMethod)) {
@@ -1118,6 +1109,33 @@ export const CategoryForms: React.FC = () => {
     } else {
       const newAd = addNewAd(adPayload);
       setSelectedProduct(newAd);
+
+      if (adType !== 'regular' && amount > 0 && trxId.trim()) {
+        const paymentMethodMap: Record<PaidPayMethod, PaymentMethod> = {
+          bkash: 'bKash',
+          nagad: 'Nagad',
+          rocket: 'Rocket',
+          upay: 'Upay',
+          bank: 'Bank',
+        };
+        submitManualPayment({
+          orderId: newAd.id,
+          userId: currentUser.id,
+          customerName: currentUser.name || 'MarketBD Seller',
+          customerMobile: finalPhone,
+          customerEmail: currentUser.email || undefined,
+          paymentMethod: paymentMethodMap[payMethod] || 'bKash',
+          recipientAccountNumber: currentPaymentNumber,
+          senderMobileNumber: senderNumber.trim(),
+          transactionId: trxId.trim(),
+          submittedAmount: amount,
+          expectedAmount: amount,
+          customerNote:
+            adType === 'urgent'
+              ? 'Urgent Ad Boost (৳49)'
+              : `Featured Ad (${featuredPlan === '7' ? '7 Days' : '30 Days'})`,
+        }).catch(() => {});
+      }
     }
 
     setStep(4);
@@ -1125,33 +1143,33 @@ export const CategoryForms: React.FC = () => {
 
   if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4 text-center animate-in fade-in duration-300">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-xl space-y-5">
-          <div className="w-16 h-16 bg-pink-50 dark:bg-pink-950/80 text-pink-600 dark:text-pink-400 rounded-full flex items-center justify-center mx-auto border border-pink-100 dark:border-pink-800 shadow-sm">
-            <Lock className="w-8 h-8" />
+      <div className="max-w-2xl mx-auto py-12 px-4 text-center">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-8 border border-slate-200 dark:border-slate-800 space-y-5">
+          <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800">
+            <Lock className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               {language === 'bn' ? 'বিজ্ঞাপন পোস্ট করতে প্রথমে লগইন করুন' : 'Log in first to post an ad'}
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
               {language === 'bn'
-                ? 'MarketBD.Net-তে বিনামূল্যে বিজ্ঞাপন দিতে ও কাস্টমার মেসেজ ম্যানেজ করতে আপনার একাউন্টে সাইন ইন বা রেজিস্ট্রেশন সম্পন্ন করুন।'
-                : 'To post ads and receive direct buyer calls/messages on MarketBD.Net, please log in or create an account.'}
+                ? 'MarketBD.Net-তে সহজে বিজ্ঞাপন দিতে ও ক্রেতাদের মেসেজ পেতে আপনার অ্যাকাউন্টে লগইন করুন।'
+                : 'To post ads and receive buyer inquiries on MarketBD.Net, please log in or create an account.'}
             </p>
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               onClick={() => openAuthModal('post-ad')}
-              className="w-full sm:w-auto px-8 py-3 bg-pink-600 hover:bg-pink-700 text-white font-extrabold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm"
+              className="w-full sm:w-auto px-7 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               <span>{language === 'bn' ? 'লগইন / সাইনআপ করুন' : 'Log In / Register'}</span>
             </button>
             <button
               onClick={() => setActiveTab('home')}
-              className="w-full sm:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition text-sm"
+              className="w-full sm:w-auto px-6 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium rounded-lg transition text-sm cursor-pointer"
             >
               {language === 'bn' ? 'হোমে ফিরে যান' : 'Back to Home'}
             </button>
@@ -1298,7 +1316,7 @@ export const CategoryForms: React.FC = () => {
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                   }`}
                 >
-                  <div className="w-14 h-10 rounded-lg bg-[#F4F7FA] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shrink-0 overflow-hidden">
+                  <div className="w-12 h-9 rounded-lg bg-[#F4F7FA] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shrink-0 overflow-hidden">
                     <img
                       src={catImg}
                       alt={language === 'bn' ? cat.nameBn : cat.nameEn}
@@ -1311,9 +1329,6 @@ export const CategoryForms: React.FC = () => {
                     <h3 className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
                       {language === 'bn' ? cat.nameBn : cat.nameEn}
                     </h3>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                      {getLiveCategoryCount(products, cat.id).toLocaleString()} {language === 'bn' ? 'টি বিজ্ঞাপন' : 'ads'}
-                    </span>
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
@@ -1530,355 +1545,7 @@ export const CategoryForms: React.FC = () => {
                 )}
               </div>
 
-              {/* Essential Category-Specific Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {(category === 'vehicles' || category === 'cars' || category === 'car' || category === 'motorcycles' || category === 'bike' || category === 'bikes') && (
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {language === 'bn' ? 'যানবাহনের ধরন' : 'Vehicle Type'} <span className="text-red-500">*</span>
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {[
-                        { id: 'cars', nameBn: 'কার ও এসইউভি', nameEn: 'Cars' },
-                        { id: 'motorbikes', nameBn: 'মোটরবাইক', nameEn: 'Motorbikes' },
-                        { id: 'bicycles', nameBn: 'বাইসাইকেল', nameEn: 'Bicycles' },
-                        { id: 'others', nameBn: 'অন্যান্য', nameEn: 'Others' }
-                      ].map(sub => (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => {
-                            setVehicleSubCategory(sub.id as any);
-                            setBrand('');
-                            setModel('');
-                            setIsCustomBrand(false);
-                            setIsCustomModel(false);
-                          }}
-                          className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border whitespace-nowrap ${
-                            vehicleSubCategory === sub.id
-                              ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                          }`}
-                        >
-                          {language === 'bn' ? sub.nameBn : sub.nameEn}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Brand */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    {language === 'bn' ? fieldLabels.brandLabelBn : fieldLabels.brandLabelEn}
-                  </label>
-                  {categoryBrands.length > 0 ? (
-                    <select
-                      value={isCustomBrand ? 'OTHER' : brand}
-                      onChange={e => {
-                        const val = e.target.value;
-                        if (val === 'OTHER') {
-                          setIsCustomBrand(true);
-                          setBrand('');
-                          setModel('');
-                        } else {
-                          setIsCustomBrand(false);
-                          setBrand(val);
-                          setModel('');
-                          setIsCustomModel(false);
-                        }
-                      }}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
-                      {categoryBrands.map(b => (
-                        <option key={b.brandEn} value={b.brandEn}>
-                          {language === 'bn' ? b.brandBn : b.brandEn}
-                        </option>
-                      ))}
-                      <option value="OTHER">{language === 'bn' ? 'অন্যান্য (নিজে লিখুন)' : 'Other (Type manually)'}</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={brand}
-                      onChange={e => setBrand(e.target.value)}
-                      placeholder={language === 'bn' ? fieldLabels.brandPlaceholderBn : fieldLabels.brandPlaceholderEn}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  )}
-                  {isCustomBrand && (
-                    <input
-                      type="text"
-                      value={brand}
-                      onChange={e => setBrand(e.target.value)}
-                      placeholder={language === 'bn' ? 'নাম লিখুন...' : 'Enter name...'}
-                      className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  )}
-                </div>
-
-                {/* Model */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    {language === 'bn' ? fieldLabels.modelLabelBn : fieldLabels.modelLabelEn}
-                  </label>
-                  {availableModels.length > 0 && !isCustomBrand ? (
-                    <select
-                      value={isCustomModel ? 'OTHER' : model}
-                      onChange={e => {
-                        const val = e.target.value;
-                        if (val === 'OTHER') {
-                          setIsCustomModel(true);
-                          setModel('');
-                        } else {
-                          setIsCustomModel(false);
-                          setModel(val);
-                        }
-                      }}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
-                      {availableModels.map(m => (
-                        <option key={m.en} value={m.en}>
-                          {language === 'bn' ? `${m.bn} (${m.en})` : m.en}
-                        </option>
-                      ))}
-                      <option value="OTHER">{language === 'bn' ? 'অন্যান্য (নিজে লিখুন)' : 'Other (Type manually)'}</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={model}
-                      onChange={e => setModel(e.target.value)}
-                      placeholder={language === 'bn' ? fieldLabels.modelPlaceholderBn : fieldLabels.modelPlaceholderEn}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  )}
-                  {isCustomModel && availableModels.length > 0 && (
-                    <input
-                      type="text"
-                      value={model}
-                      onChange={e => setModel(e.target.value)}
-                      placeholder={language === 'bn' ? 'মডেল লিখুন...' : 'Enter model...'}
-                      className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  )}
-                </div>
-
-                {/* Essential Specs for Mobiles / Computers */}
-                {(category === 'mobiles' || category === 'electronics') && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">RAM</label>
-                      <select
-                        value={ram}
-                        onChange={e => setRam(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                      >
-                        <option value="">{language === 'bn' ? 'নির্বাচন করুন' : 'Select RAM'}</option>
-                        <option value="2 GB">2 GB</option>
-                        <option value="3 GB">3 GB</option>
-                        <option value="4 GB">4 GB</option>
-                        <option value="6 GB">6 GB</option>
-                        <option value="8 GB">8 GB</option>
-                        <option value="12 GB">12 GB</option>
-                        <option value="16 GB">16 GB</option>
-                        <option value="24 GB">24 GB</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        {language === 'bn' ? 'স্টোরেজ (Storage)' : 'Storage'}
-                      </label>
-                      <select
-                        value={storage}
-                        onChange={e => setStorage(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                      >
-                        <option value="">{language === 'bn' ? 'নির্বাচন করুন' : 'Select Storage'}</option>
-                        <option value="32 GB">32 GB</option>
-                        <option value="64 GB">64 GB</option>
-                        <option value="128 GB">128 GB</option>
-                        <option value="256 GB">256 GB</option>
-                        <option value="512 GB">512 GB</option>
-                        <option value="1 TB">1 TB</option>
-                      </select>
-                    </div>
-                  </>
-                )}
-
-                {/* Essential Specs for Property */}
-                {category === 'property' && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        {language === 'bn' ? 'আয়তন (Sqft / কাঠা)' : 'Size (Sqft / Katha)'}
-                      </label>
-                      <input
-                        type="text"
-                        value={sqft}
-                        onChange={e => setSqft(e.target.value)}
-                        placeholder={language === 'bn' ? 'যেমন: 1250 Sqft বা ৫ কাঠা' : 'e.g. 1250 Sqft or 5 Katha'}
-                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          {language === 'bn' ? 'বেডরুম' : 'Beds'}
-                        </label>
-                        <input
-                          type="text"
-                          value={bedrooms}
-                          onChange={e => setBedrooms(e.target.value)}
-                          placeholder="e.g. 3"
-                          className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                          {language === 'bn' ? 'বাথরুম' : 'Baths'}
-                        </label>
-                        <input
-                          type="text"
-                          value={bathrooms}
-                          onChange={e => setBathrooms(e.target.value)}
-                          placeholder="e.g. 2"
-                          className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* Essential Specs for Jobs */}
-                {category === 'jobs' && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        {language === 'bn' ? 'চাকরির ধরন' : 'Job Type'}
-                      </label>
-                      <select
-                        value={jobType}
-                        onChange={e => setJobType(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                      >
-                        <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
-                        <option value="Full Time (ফুল টাইম)">Full Time</option>
-                        <option value="Part Time (পার্ট টাইম)">Part Time</option>
-                        <option value="Work From Home / Remote">Remote</option>
-                        <option value="Contractual / Internship">Contractual / Internship</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        {language === 'bn' ? 'মাসিক বেতন' : 'Salary Range'}
-                      </label>
-                      <input
-                        type="text"
-                        value={jobSalary}
-                        onChange={e => setJobSalary(e.target.value)}
-                        placeholder={language === 'bn' ? 'যেমন: ২৫,০০০ - ৩৫,০০০' : 'e.g. 25,000 - 35,000'}
-                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                      />
-                    </div>
-                  </>
-                )}
-
-                {/* Essential Spec for Fashion */}
-                {category === 'fashion' && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {language === 'bn' ? 'সাইজ' : 'Size'}
-                    </label>
-                    <select
-                      value={clothingSize}
-                      onChange={e => setClothingSize(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select Size'}</option>
-                      <option value="S (Small)">S</option>
-                      <option value="M (Medium)">M</option>
-                      <option value="L (Large)">L</option>
-                      <option value="XL (Extra Large)">XL</option>
-                      <option value="XXL (2XL)">XXL</option>
-                      <option value="Free Size">Free Size</option>
-                    </select>
-                  </div>
-                )}
-
-                {/* Essential Spec for Home & Furniture */}
-                {(category === 'home_furniture' || category === 'furniture') && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {language === 'bn' ? 'উপাদান (Material)' : 'Material'}
-                    </label>
-                    <input
-                      type="text"
-                      value={furnitureMaterial}
-                      onChange={e => setFurnitureMaterial(e.target.value)}
-                      placeholder={language === 'bn' ? 'যেমন: সেগুন কাঠ, মেটাল' : 'e.g. Teak Wood, Metal'}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  </div>
-                )}
-
-                {/* Essential Spec for Books / Sports */}
-                {(category === 'books_sports' || category === 'books') && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {language === 'bn' ? 'লেখক / ধরন' : 'Author / Type'}
-                    </label>
-                    <input
-                      type="text"
-                      value={author}
-                      onChange={e => setAuthor(e.target.value)}
-                      placeholder={language === 'bn' ? 'যেমন: হুমায়ূন আহমেদ / ক্রিকেট ব্যাট' : 'e.g. Author or Item type'}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  </div>
-                )}
-
-                {/* Essential Spec for Services & Construction */}
-                {(category === 'services' || category === 'repair_construction') && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {language === 'bn' ? 'সার্ভিস এলাকা' : 'Service Area'}
-                    </label>
-                    <input
-                      type="text"
-                      value={serviceArea}
-                      onChange={e => setServiceArea(e.target.value)}
-                      placeholder={language === 'bn' ? 'যেমন: ঢাকা সিটি / সারা বাংলাদেশ' : 'e.g. Dhaka City / Nationwide'}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
-                    />
-                  </div>
-                )}
-
-                {/* Essential Spec for Baby & Kids */}
-                {(category === 'baby_kids' || category === 'baby') && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {language === 'bn' ? 'শিশুর বয়স' : 'Age Group'}
-                    </label>
-                    <select
-                      value={babyAgeGroup}
-                      onChange={e => setBabyAgeGroup(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
-                    >
-                      <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select Age'}</option>
-                      <option value="0-6 Months">0-6 Months</option>
-                      <option value="6-12 Months">6-12 Months</option>
-                      <option value="1-3 Years">1-3 Years</option>
-                      <option value="3-5 Years">3-5 Years</option>
-                      <option value="5-12 Years">5-12 Years</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {/* Condition & Price (Bikroy-style clean inline selectors) */}
+              {/* Condition, Price & Description (Clean Bikroy-style upfront flow) */}
               <div className="space-y-4 pt-1">
                 <div>
                   <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-1.5">
@@ -1970,23 +1637,385 @@ export const CategoryForms: React.FC = () => {
                 </div>
               </div>
 
-              {/* Progressive Disclosure for Secondary Specs & Features */}
-              <div>
+              {/* Progressive Disclosure Drawer: Optional Brand, Model, Technical Specs & Features */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-3">
                 <button
                   type="button"
                   onClick={() => setShowMoreAdOptions(!showMoreAdOptions)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                  className="w-full flex items-center justify-between gap-2 text-left text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 cursor-pointer"
                 >
-                  {showMoreAdOptions ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   <span>
                     {showMoreAdOptions
                       ? (language === 'bn' ? 'অতিরিক্ত তথ্য লুকান' : 'Hide extra details')
-                      : (language === 'bn' ? '+ আরও তথ্য ও ফিচার যোগ করুন (ঐচ্ছিক)' : '+ Add more specs & features (Optional)')}
+                      : (language === 'bn' ? '+ ব্র্যান্ড, মডেল ও অতিরিক্ত তথ্য যোগ করুন (ঐচ্ছিক)' : '+ Add brand, model & extra details (Optional)')}
                   </span>
+                  {showMoreAdOptions ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
                 </button>
 
                 {showMoreAdOptions && (
-                  <div className="mt-3 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+                    {/* Brand, Model & Category-Relevant Fields */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {(category === 'vehicles' || category === 'cars' || category === 'car' || category === 'motorcycles' || category === 'bike' || category === 'bikes') && (
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            {language === 'bn' ? 'যানবাহনের ধরন' : 'Vehicle Type'}
+                          </label>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {[
+                              { id: 'cars', nameBn: 'কার ও এসইউভি', nameEn: 'Cars' },
+                              { id: 'motorbikes', nameBn: 'মোটরবাইক', nameEn: 'Motorbikes' },
+                              { id: 'bicycles', nameBn: 'বাইসাইকেল', nameEn: 'Bicycles' },
+                              { id: 'others', nameBn: 'অন্যান্য', nameEn: 'Others' }
+                            ].map(sub => (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => {
+                                  setVehicleSubCategory(sub.id as any);
+                                  setBrand('');
+                                  setModel('');
+                                  setIsCustomBrand(false);
+                                  setIsCustomModel(false);
+                                }}
+                                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border whitespace-nowrap ${
+                                  vehicleSubCategory === sub.id
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                                }`}
+                              >
+                                {language === 'bn' ? sub.nameBn : sub.nameEn}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Brand */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {language === 'bn' ? fieldLabels.brandLabelBn : fieldLabels.brandLabelEn}
+                        </label>
+                        {categoryBrands.length > 0 ? (
+                          <select
+                            value={isCustomBrand ? 'OTHER' : brand}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === 'OTHER') {
+                                setIsCustomBrand(true);
+                                setBrand('');
+                                setModel('');
+                              } else {
+                                setIsCustomBrand(false);
+                                setBrand(val);
+                                setModel('');
+                                setIsCustomModel(false);
+                              }
+                            }}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                          >
+                            <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
+                            {categoryBrands.map(b => (
+                              <option key={b.brandEn} value={b.brandEn}>
+                                {language === 'bn' ? b.brandBn : b.brandEn}
+                              </option>
+                            ))}
+                            <option value="OTHER">{language === 'bn' ? 'অন্যান্য (নিজে লিখুন)' : 'Other (Type manually)'}</option>
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            value={brand}
+                            onChange={e => setBrand(e.target.value)}
+                            placeholder={language === 'bn' ? fieldLabels.brandPlaceholderBn : fieldLabels.brandPlaceholderEn}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        )}
+                        {isCustomBrand && (
+                          <input
+                            type="text"
+                            value={brand}
+                            onChange={e => setBrand(e.target.value)}
+                            placeholder={language === 'bn' ? 'নাম লিখুন...' : 'Enter name...'}
+                            className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        )}
+                      </div>
+
+                      {/* Model */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {language === 'bn' ? fieldLabels.modelLabelBn : fieldLabels.modelLabelEn}
+                        </label>
+                        {availableModels.length > 0 && !isCustomBrand ? (
+                          <select
+                            value={isCustomModel ? 'OTHER' : model}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === 'OTHER') {
+                                setIsCustomModel(true);
+                                setModel('');
+                              } else {
+                                setIsCustomModel(false);
+                                setModel(val);
+                              }
+                            }}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                          >
+                            <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
+                            {availableModels.map(m => (
+                              <option key={m.en} value={m.en}>
+                                {language === 'bn' ? `${m.bn} (${m.en})` : m.en}
+                              </option>
+                            ))}
+                            <option value="OTHER">{language === 'bn' ? 'অন্যান্য (নিজে লিখুন)' : 'Other (Type manually)'}</option>
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            value={model}
+                            onChange={e => setModel(e.target.value)}
+                            placeholder={language === 'bn' ? fieldLabels.modelPlaceholderBn : fieldLabels.modelPlaceholderEn}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        )}
+                        {isCustomModel && availableModels.length > 0 && (
+                          <input
+                            type="text"
+                            value={model}
+                            onChange={e => setModel(e.target.value)}
+                            placeholder={language === 'bn' ? 'মডেল লিখুন...' : 'Enter model...'}
+                            className="w-full mt-2 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        )}
+                      </div>
+
+                      {/* Optional Specs for Mobiles / Electronics */}
+                      {(category === 'mobiles' || category === 'electronics') && (
+                        <>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">RAM</label>
+                            <select
+                              value={ram}
+                              onChange={e => setRam(e.target.value)}
+                              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                            >
+                              <option value="">{language === 'bn' ? 'নির্বাচন করুন' : 'Select RAM'}</option>
+                              <option value="2 GB">2 GB</option>
+                              <option value="3 GB">3 GB</option>
+                              <option value="4 GB">4 GB</option>
+                              <option value="6 GB">6 GB</option>
+                              <option value="8 GB">8 GB</option>
+                              <option value="12 GB">12 GB</option>
+                              <option value="16 GB">16 GB</option>
+                              <option value="24 GB">24 GB</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                              {language === 'bn' ? 'স্টোরেজ (Storage)' : 'Storage'}
+                            </label>
+                            <select
+                              value={storage}
+                              onChange={e => setStorage(e.target.value)}
+                              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                            >
+                              <option value="">{language === 'bn' ? 'নির্বাচন করুন' : 'Select Storage'}</option>
+                              <option value="32 GB">32 GB</option>
+                              <option value="64 GB">64 GB</option>
+                              <option value="128 GB">128 GB</option>
+                              <option value="256 GB">256 GB</option>
+                              <option value="512 GB">512 GB</option>
+                              <option value="1 TB">1 TB</option>
+                            </select>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Optional Specs for Property */}
+                      {category === 'property' && (
+                        <>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                              {language === 'bn' ? 'আয়তন (Sqft / কাঠা)' : 'Size (Sqft / Katha)'}
+                            </label>
+                            <input
+                              type="text"
+                              value={sqft}
+                              onChange={e => setSqft(e.target.value)}
+                              placeholder={language === 'bn' ? 'যেমন: 1250 Sqft বা ৫ কাঠা' : 'e.g. 1250 Sqft or 5 Katha'}
+                              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                {language === 'bn' ? 'বেডরুম' : 'Beds'}
+                              </label>
+                              <input
+                                type="text"
+                                value={bedrooms}
+                                onChange={e => setBedrooms(e.target.value)}
+                                placeholder="e.g. 3"
+                                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                {language === 'bn' ? 'বাথরুম' : 'Baths'}
+                              </label>
+                              <input
+                                type="text"
+                                value={bathrooms}
+                                onChange={e => setBathrooms(e.target.value)}
+                                placeholder="e.g. 2"
+                                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                              />
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Optional Specs for Jobs */}
+                      {category === 'jobs' && (
+                        <>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                              {language === 'bn' ? 'চাকরির ধরন' : 'Job Type'}
+                            </label>
+                            <select
+                              value={jobType}
+                              onChange={e => setJobType(e.target.value)}
+                              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                            >
+                              <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select'}</option>
+                              <option value="Full Time (ফুল টাইম)">Full Time</option>
+                              <option value="Part Time (পার্ট টাইম)">Part Time</option>
+                              <option value="Work From Home / Remote">Remote</option>
+                              <option value="Contractual / Internship">Contractual / Internship</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                              {language === 'bn' ? 'মাসিক বেতন' : 'Salary Range'}
+                            </label>
+                            <input
+                              type="text"
+                              value={jobSalary}
+                              onChange={e => setJobSalary(e.target.value)}
+                              placeholder={language === 'bn' ? 'যেমন: ২৫,০০০ - ৩৫,০০০' : 'e.g. 25,000 - 35,000'}
+                              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      {/* Optional Spec for Fashion */}
+                      {category === 'fashion' && (
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            {language === 'bn' ? 'সাইজ' : 'Size'}
+                          </label>
+                          <select
+                            value={clothingSize}
+                            onChange={e => setClothingSize(e.target.value)}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                          >
+                            <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select Size'}</option>
+                            <option value="S (Small)">S</option>
+                            <option value="M (Medium)">M</option>
+                            <option value="L (Large)">L</option>
+                            <option value="XL (Extra Large)">XL</option>
+                            <option value="XXL (2XL)">XXL</option>
+                            <option value="Free Size">Free Size</option>
+                          </select>
+                        </div>
+                      )}
+
+                      {/* Optional Spec for Home & Furniture */}
+                      {(category === 'home_furniture' || category === 'furniture') && (
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            {language === 'bn' ? 'উপাদান (Material)' : 'Material'}
+                          </label>
+                          <input
+                            type="text"
+                            value={furnitureMaterial}
+                            onChange={e => setFurnitureMaterial(e.target.value)}
+                            placeholder={language === 'bn' ? 'যেমন: সেগুন কাঠ, মেটাল' : 'e.g. Teak Wood, Metal'}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        </div>
+                      )}
+
+                      {/* Optional Spec for Books / Sports */}
+                      {(category === 'books_sports' || category === 'books') && (
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            {language === 'bn' ? 'লেখক / ধরন' : 'Author / Type'}
+                          </label>
+                          <input
+                            type="text"
+                            value={author}
+                            onChange={e => setAuthor(e.target.value)}
+                            placeholder={language === 'bn' ? 'যেমন: হুমায়ূন আহমেদ / ক্রিকেট ব্যাট' : 'e.g. Author or Item type'}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        </div>
+                      )}
+
+                      {/* Optional Spec for Services & Construction */}
+                      {(category === 'services' || category === 'repair_construction') && (
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            {language === 'bn' ? 'সার্ভিস এলাকা' : 'Service Area'}
+                          </label>
+                          <input
+                            type="text"
+                            value={serviceArea}
+                            onChange={e => setServiceArea(e.target.value)}
+                            placeholder={language === 'bn' ? 'যেমন: ঢাকা সিটি / সারা বাংলাদেশ' : 'e.g. Dhaka City / Nationwide'}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                          />
+                        </div>
+                      )}
+
+                      {/* Optional Spec for Baby & Kids */}
+                      {(category === 'baby_kids' || category === 'baby') && (
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            {language === 'bn' ? 'শিশুর বয়স' : 'Age Group'}
+                          </label>
+                          <select
+                            value={babyAgeGroup}
+                            onChange={e => setBabyAgeGroup(e.target.value)}
+                            className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                          >
+                            <option value="">{language === 'bn' ? 'বেছে নিন' : 'Select Age'}</option>
+                            <option value="0-6 Months">0-6 Months</option>
+                            <option value="6-12 Months">6-12 Months</option>
+                            <option value="1-3 Years">1-3 Years</option>
+                            <option value="3-5 Years">3-5 Years</option>
+                            <option value="5-12 Years">5-12 Years</option>
+                          </select>
+                        </div>
+                      )}
+
+                      {/* Warranty (Optional) */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {language === 'bn' ? 'ওয়ারেন্টি (ঐচ্ছিক)' : 'Warranty (Optional)'}
+                        </label>
+                        <input
+                          type="text"
+                          value={warranty}
+                          onChange={e => setWarranty(e.target.value)}
+                          placeholder={language === 'bn' ? 'যেমন: ৬ মাস অফিসিয়াল' : 'e.g. 6 Months Official'}
+                          className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600"
+                        />
+                      </div>
+                    </div>
+
                     {/* Optional Technical Specs per category */}
                     {category === 'mobiles' && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2021,7 +2050,7 @@ export const CategoryForms: React.FC = () => {
                       </div>
                     )}
 
-                    {category === 'vehicles' && (
+                    {(category === 'vehicles' || category === 'cars' || category === 'car' || category === 'motorcycles' || category === 'bike' || category === 'bikes') && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <input
                           type="text"
@@ -2063,7 +2092,7 @@ export const CategoryForms: React.FC = () => {
                         <option value="East Facing (পূর্বমুখী)">East Facing</option>
                         <option value="North Facing (উত্তরমুখী)">North Facing</option>
                         <option value="West Facing (পশ্চিমমুখী)">West Facing</option>
-                        <option value="Corner Plot (কোরনার প্লট)">Corner Plot</option>
+                        <option value="Corner Plot (কর্নার প্লট)">Corner Plot</option>
                       </select>
                     )}
 
@@ -2103,6 +2132,17 @@ export const CategoryForms: React.FC = () => {
                         })}
                       </div>
                     </div>
+
+                    {/* Home Delivery Toggle */}
+                    <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={isDeliveryAvailable}
+                        onChange={e => setIsDeliveryAvailable(e.target.checked)}
+                        className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                      />
+                      <span>{language === 'bn' ? 'হোম ডেলিভারি / কুরিয়ার সুবিধা আছে' : 'Home delivery / courier available'}</span>
+                    </label>
                   </div>
                 )}
               </div>
@@ -2288,53 +2328,42 @@ export const CategoryForms: React.FC = () => {
         );
       })()}
 
-      {/* STEP 3: Ad Promotion Boost & bKash / Nagad Payment */}
+      {/* STEP 3: Promotion Plan & Payment */}
       {step === 3 && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-5">
           <div>
-            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" />
-              <span>{language === 'bn' ? '৩. আপনার বিজ্ঞাপন দ্রুত বিক্রি করতে প্রমোশন বেছে নিন' : '3. Select Promotion Boost'}</span>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+              {language === 'bn' ? 'পোস্টের ধরন নির্বাচন করুন' : 'Choose how to publish'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {language === 'bn' ? 'পেইড প্রমোশন বেছে নিলে সরাসরি বিকাশ বা নগদ-এ পেমেন্ট করার অপশন পাবেন।' : 'Select a boost plan or post for free.'}
+              {language === 'bn'
+                ? 'ফ্রি বিজ্ঞাপন দিন অথবা দ্রুত বিক্রির জন্য প্রমোশন বেছে নিন।'
+                : 'Publish for free or select a promotion plan to sell faster.'}
             </p>
           </div>
 
-          {/* Monthly Free Ad Quota Status Box (Requirement 1) */}
-          <div className="p-3.5 rounded-xl border bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="space-y-0.5">
-              <span className="font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <span>📊</span>
-                <span>{language === 'bn' ? 'আপনার মাসিক ফ্রি বিজ্ঞাপনের কোটা হিসাব:' : 'Monthly Free Ad Quota Status:'}</span>
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {language === 'bn'
-                  ? 'প্রতি মাসে ৫টি ভিন্ন ক্যাটাগরিতে ৫টি ফ্রি বিজ্ঞাপন দেওয়া যাবে (একই ক্যাটাগরিতে মাসে সর্বোচ্চ ১টি)।'
-                  : 'Post up to 5 free ads in 5 different categories per month (max 1 per category).'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              <span className={`px-2.5 py-1 rounded-lg font-mono font-black text-xs ${
-                freeQuota.freeAdsRemaining > 0
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                  : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-300 dark:border-red-800'
-              }`}>
-                {language === 'bn' ? `মোট ব্যবহৃত: ${freeQuota.totalFreeAdsThisMonth}/৫` : `Used: ${freeQuota.totalFreeAdsThisMonth}/5`}
-              </span>
-              <span className={`px-2.5 py-1 rounded-lg font-mono font-black text-xs ${
-                freeQuota.categoryCountThisMonth === 0
-                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-800'
-                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
-              }`}>
-                {language === 'bn' ? `এই ক্যাটাগরিতে: ${freeQuota.categoryCountThisMonth}/১` : `In this cat: ${freeQuota.categoryCountThisMonth}/1`}
-              </span>
-            </div>
+          {/* Quiet Free Quota Line */}
+          <div className={`px-3.5 py-2.5 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+            freeQuota.canPostFree
+              ? 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+              : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+          }`}>
+            <span>
+              {language === 'bn'
+                ? 'মাসিক ফ্রি কোটা: মাসে ৫টি ভিন্ন ক্যাটাগরিতে ১টি করে ফ্রি বিজ্ঞাপন।'
+                : 'Monthly free quota: up to 5 free ads across 5 categories (1 per category).'}
+            </span>
+            <span className="font-semibold tabular-nums shrink-0">
+              {language === 'bn'
+                ? `ব্যবহৃত ${freeQuota.totalFreeAdsThisMonth}/৫ · এই ক্যাটাগরিতে ${freeQuota.categoryCountThisMonth}/১`
+                : `Used ${freeQuota.totalFreeAdsThisMonth}/5 · Category ${freeQuota.categoryCountThisMonth}/1`}
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             {/* Regular */}
-            <div
+            <button
+              type="button"
               onClick={() => {
                 if (!editingAd && !freeQuota.canPostFree) {
                   setPaymentError(language === 'bn' ? freeQuota.messageBn! : freeQuota.messageEn!);
@@ -2344,56 +2373,65 @@ export const CategoryForms: React.FC = () => {
                 setAdType('regular');
                 setPaymentError('');
               }}
-              className={`p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 hover:scale-[1.02] relative ${
-                !editingAd && !freeQuota.canPostFree ? 'opacity-80 border-dashed border-red-400 bg-red-50/20 dark:bg-red-950/20' : ''
+              className={`p-4 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
+                !editingAd && !freeQuota.canPostFree ? 'opacity-65 border-dashed border-slate-300 dark:border-slate-700' : ''
               } ${
                 adType === 'regular'
-                  ? 'border-pink-500 bg-slate-950 text-white shadow-lg ring-2 ring-pink-500/50'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-pink-400'
+                  ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-1 ring-emerald-600'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400'
               }`}
             >
-              <h3 className="font-extrabold text-sm">
-                {language === 'bn' ? 'ফ্রি রেগুলার বিজ্ঞাপন' : 'Free Regular Ad'}
-              </h3>
-              <p className="text-xs opacity-80 mt-1 leading-relaxed">
-                {language === 'bn' ? 'বিনামূল্যে সাধারণ ক্যাটাগরি লিস্টে থাকবে।' : 'Free standard placement.'}
-              </p>
-              {!editingAd && !freeQuota.canPostFree ? (
-                <span className="inline-block mt-3 text-[11px] font-bold text-red-500 bg-red-100 dark:bg-red-950/90 px-2 py-0.5 rounded border border-red-300 dark:border-red-800">
-                  {freeQuota.blockReason === 'category_limit'
-                    ? (language === 'bn' ? '⚠️ ক্যাটাগরি কোটা শেষ (১/১)' : '⚠️ Category limit (1/1)')
-                    : (language === 'bn' ? '⚠️ মাসিক কোটা শেষ (৫/৫)' : '⚠️ Monthly limit (5/5)')}
-                </span>
-              ) : (
-                <span className="inline-block mt-4 text-xs font-black text-emerald-400 bg-emerald-950/80 px-2.5 py-1 rounded-md border border-emerald-600">
-                  ৳0 (ফ্রি পেমেন্ট)
-                </span>
-              )}
-            </div>
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                  {language === 'bn' ? 'ফ্রি রেগুলার' : 'Free Regular'}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  {language === 'bn' ? 'সাধারণ ক্যাটাগরি লিস্টে থাকবে।' : 'Standard listing in category feed.'}
+                </p>
+              </div>
+              <div className="mt-4">
+                {!editingAd && !freeQuota.canPostFree ? (
+                  <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+                    {freeQuota.blockReason === 'category_limit'
+                      ? (language === 'bn' ? 'এই ক্যাটাগরির ফ্রি সীমা পূর্ণ (১/১)' : 'Category quota reached (1/1)')
+                      : (language === 'bn' ? 'মাসিক ফ্রি সীমা পূর্ণ (৫/৫)' : 'Monthly quota reached (5/5)')}
+                  </span>
+                ) : (
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    ৳0 ({language === 'bn' ? 'বিনামূল্যে' : 'Free'})
+                  </span>
+                )}
+              </div>
+            </button>
 
             {/* Urgent */}
-            <div
+            <button
+              type="button"
               onClick={() => {
                 setAdType('urgent');
                 setPaymentError('');
               }}
-              className={`p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 hover:scale-[1.02] relative ${
+              className={`p-4 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
                 adType === 'urgent'
-                  ? 'border-pink-500 bg-slate-950 text-white shadow-lg ring-2 ring-pink-500/50'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-pink-400'
+                  ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-1 ring-emerald-600'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400'
               }`}
             >
-              <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-2xs">⚡ URGENT ৳49</span>
-              <h3 className="font-extrabold text-sm mt-2">
-                {language === 'bn' ? 'জরুরি বিক্রি (Urgent Ad)' : 'Urgent Sale Badge'}
-              </h3>
-              <p className="text-xs opacity-80 mt-1 leading-relaxed">
-                {language === 'bn' ? 'লাল ব্রাইট ইমারজেন্সি ব্যাজ এবং ৫ গুণ দ্রুত ক্রেতাদের রেসপন্স।' : 'Red emergency badge & 5x faster calls.'}
-              </p>
-              <span className="inline-block mt-4 text-xs font-black text-red-400 bg-red-950/80 px-2.5 py-1 rounded-md border border-red-600">
-                ৳49 / ৭ দিন
-              </span>
-            </div>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                    {language === 'bn' ? 'জরুরি বিক্রি (Urgent)' : 'Urgent Boost'}
+                  </h3>
+                  <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">Urgent</span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  {language === 'bn' ? 'বিশেষ জরুরি ব্যাজ সহ দ্রুত ক্রেতা আকর্ষণ।' : 'Highlighted urgent badge for faster responses.'}
+                </p>
+              </div>
+              <div className="mt-4 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                ৳49 <span className="text-xs font-normal text-slate-500">/ {language === 'bn' ? '৭ দিন' : '7 days'}</span>
+              </div>
+            </button>
 
             {/* Featured */}
             <div
@@ -2401,21 +2439,24 @@ export const CategoryForms: React.FC = () => {
                 setAdType('featured');
                 setPaymentError('');
               }}
-              className={`p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 hover:scale-[1.02] relative ${
+              className={`p-4 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
                 adType === 'featured'
-                  ? 'border-pink-500 bg-slate-950 text-white shadow-lg ring-2 ring-pink-500/50'
-                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-pink-400'
+                  ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-1 ring-emerald-600'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400'
               }`}
             >
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded shadow-2xs">⭐ FEATURED</span>
-              <h3 className="font-extrabold text-sm mt-2">
-                {language === 'bn' ? 'ফিচার্ড প্রমোশন' : 'Top Featured Ad'}
-              </h3>
-              <p className="text-xs opacity-80 mt-1 leading-relaxed">
-                {language === 'bn' ? 'হোমপেজ ও সার্চ রেজাল্টের সবার উপরে প্রিমিয়াম অবস্থান।' : 'Top placement on homepage & search.'}
-              </p>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                    {language === 'bn' ? 'ফিচার্ড প্রমোশন' : 'Top Featured'}
+                  </h3>
+                  <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Featured</span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  {language === 'bn' ? 'হোমপেজ ও সার্চের শীর্ষে প্রদর্শিত হবে।' : 'Top placement on homepage & search.'}
+                </p>
+              </div>
 
-              {/* Sub-duration Selector */}
               <div className="mt-3 flex items-center gap-2" onClick={e => e.stopPropagation()}>
                 <button
                   type="button"
@@ -2423,10 +2464,10 @@ export const CategoryForms: React.FC = () => {
                     setAdType('featured');
                     setFeaturedPlan('7');
                   }}
-                  className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-black border transition ${
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                     adType === 'featured' && featuredPlan === '7'
-                      ? 'bg-pink-600 text-white border-pink-400 shadow-2xs'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                   }`}
                 >
                   7 Days (৳99)
@@ -2437,10 +2478,10 @@ export const CategoryForms: React.FC = () => {
                     setAdType('featured');
                     setFeaturedPlan('30');
                   }}
-                  className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-black border transition ${
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                     adType === 'featured' && featuredPlan === '30'
-                      ? 'bg-pink-600 text-white border-pink-400 shadow-2xs'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                   }`}
                 >
                   30 Days (৳199)
@@ -2449,80 +2490,39 @@ export const CategoryForms: React.FC = () => {
             </div>
           </div>
 
-          {/* bKash / Nagad / Rocket Payment Option Box for Paid Ads */}
+          {/* Payment Box for Paid Boosts */}
           {adType !== 'regular' && (
-            <div className="bg-slate-950 p-5 rounded-2xl border-2 border-pink-500 shadow-xl space-y-4 text-white animate-in fade-in">
-              {/* Direct Online Payment Option (Requirement 5) */}
-              <div className="bg-gradient-to-r from-pink-900/60 via-purple-900/60 to-slate-900 p-4 rounded-xl border border-pink-500/60 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="space-y-1 text-center sm:text-left">
-                  <span className="bg-pink-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                    {language === 'bn' ? '⚡ সহজ ও দ্রুত' : 'Instant Auto Pay'}
-                  </span>
-                  <h4 className="text-xs font-black text-white">
-                    {language === 'bn' ? 'সরাসরি বিকাশ / নগদ / রকেট ওটিপি ও পিন দিয়ে পেমেন্ট করুন' : 'Direct Auto Payment via OTP & PIN'}
-                  </h4>
-                  <p className="text-[11px] text-slate-300">
-                    {language === 'bn'
-                      ? 'আপনার বিকাশ/নগদ/রকেট নম্বর দিয়ে ওটিপি ও পিন দিলেই স্বয়ংক্রিয়ভাবে পরিশোধ হয়ে যাবে।'
-                      : 'Enter mobile number, OTP and PIN for instant automated transaction.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsDirectPayModalOpen(true)}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 active:scale-95 text-white text-xs font-black rounded-xl shadow-lg transition cursor-pointer flex items-center justify-center gap-2 shrink-0"
-                >
-                  <Smartphone className="w-4 h-4" />
-                  <span>{language === 'bn' ? 'সরাসরি অটো পেমেন্ট করুন' : 'Pay Direct with OTP/PIN'}</span>
-                </button>
-              </div>
-
-              {isAutoPaid && (
-                <div className="p-3 bg-emerald-950/90 border border-emerald-500 rounded-xl flex items-center justify-between text-xs text-emerald-300">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                    <div>
-                      <span className="font-extrabold block">
-                        {language === 'bn' ? '✅ অটো পেমেন্ট সফলভাবে ভেরিফাই হয়েছে!' : '✅ Auto Payment Verified Successfully!'}
-                      </span>
-                      <span className="text-[11px] text-emerald-400/80 font-mono">
-                        TrxID: {trxId} | Mobile: {senderNumber}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="px-2 py-0.5 bg-emerald-800 text-emerald-100 rounded text-[10px] font-black">VERIFIED</span>
-                </div>
-              )}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-pink-600 text-white flex items-center justify-center font-black text-lg shadow-sm shrink-0">
-                    <CreditCard className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <CreditCard className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">
-                      {language === 'bn' ? 'বিকাশ / নগদ / রকেট পেমেন্ট অপশন' : 'bKash / Nagad / Rocket Direct Payment'}
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {language === 'bn' ? 'পেমেন্ট মাধ্যম ও তথ্য' : 'Payment Details'}
                     </h3>
-                    <p className="text-xs font-bold text-pink-400">
+                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {language === 'bn'
-                        ? `প্রদেয় পরিমাণ: ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} BDT`
-                        : `Pay Amount: ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} BDT`}
+                        ? `প্রদেয়: ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'}`
+                        : `Amount: ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'}`}
                     </p>
                   </div>
                 </div>
 
-                {/* Clear prominent Payment Method Selector Logos (only Admin-enabled methods shown) */}
+                {/* Payment Method Selectors */}
                 <div className="flex items-center gap-2 flex-wrap">
                   {availablePayMethods.includes('bkash') && (
                     <button
                       type="button"
                       onClick={() => setPayMethod('bkash')}
-                      className={`px-3 py-1.5 rounded-xl transition border flex items-center gap-2 cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg transition border flex items-center cursor-pointer ${
                         payMethod === 'bkash'
-                          ? 'bg-pink-950/90 border-pink-400 ring-2 ring-pink-500 shadow-lg scale-105'
-                          : 'bg-slate-900 border-slate-700 hover:bg-slate-800 opacity-80 hover:opacity-100'
+                          ? 'bg-white dark:bg-slate-900 border-emerald-600 ring-1 ring-emerald-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 opacity-75 hover:opacity-100'
                       }`}
                     >
-                      <BkashLogo className="h-7 w-auto shrink-0" />
+                      <BkashLogo className="h-6 w-auto shrink-0" />
                     </button>
                   )}
 
@@ -2530,13 +2530,13 @@ export const CategoryForms: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPayMethod('nagad')}
-                      className={`px-3 py-1.5 rounded-xl transition border flex items-center gap-2 cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg transition border flex items-center cursor-pointer ${
                         payMethod === 'nagad'
-                          ? 'bg-orange-950/90 border-orange-400 ring-2 ring-orange-500 shadow-lg scale-105'
-                          : 'bg-slate-900 border-slate-700 hover:bg-slate-800 opacity-80 hover:opacity-100'
+                          ? 'bg-white dark:bg-slate-900 border-emerald-600 ring-1 ring-emerald-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 opacity-75 hover:opacity-100'
                       }`}
                     >
-                      <NagadLogo className="h-7 w-auto shrink-0" />
+                      <NagadLogo className="h-6 w-auto shrink-0" />
                     </button>
                   )}
 
@@ -2544,13 +2544,13 @@ export const CategoryForms: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPayMethod('rocket')}
-                      className={`px-3 py-1.5 rounded-xl transition border flex items-center gap-2 cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg transition border flex items-center cursor-pointer ${
                         payMethod === 'rocket'
-                          ? 'bg-purple-950/90 border-purple-400 ring-2 ring-purple-500 shadow-lg scale-105'
-                          : 'bg-slate-900 border-slate-700 hover:bg-slate-800 opacity-80 hover:opacity-100'
+                          ? 'bg-white dark:bg-slate-900 border-emerald-600 ring-1 ring-emerald-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 opacity-75 hover:opacity-100'
                       }`}
                     >
-                      <RocketLogo className="h-7 w-auto shrink-0" />
+                      <RocketLogo className="h-6 w-auto shrink-0" />
                     </button>
                   )}
 
@@ -2558,13 +2558,13 @@ export const CategoryForms: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPayMethod('upay')}
-                      className={`px-3 py-2 rounded-xl transition border flex items-center gap-1.5 cursor-pointer text-xs font-black ${
+                      className={`px-3 py-1.5 rounded-lg transition border text-xs font-semibold cursor-pointer ${
                         payMethod === 'upay'
-                          ? 'bg-indigo-950/90 border-indigo-400 ring-2 ring-indigo-500 text-white shadow-lg scale-105'
-                          : 'bg-slate-900 border-slate-700 text-indigo-300 hover:bg-slate-800 opacity-80 hover:opacity-100'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      <span>upay (উপায়)</span>
+                      upay (উপায়)
                     </button>
                   )}
 
@@ -2572,23 +2572,23 @@ export const CategoryForms: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPayMethod('bank')}
-                      className={`px-3 py-2 rounded-xl transition border flex items-center gap-1.5 cursor-pointer text-xs font-black ${
+                      className={`px-3 py-1.5 rounded-lg transition border text-xs font-semibold cursor-pointer ${
                         payMethod === 'bank'
-                          ? 'bg-emerald-950/90 border-emerald-400 ring-2 ring-emerald-500 text-white shadow-lg scale-105'
-                          : 'bg-slate-900 border-slate-700 text-emerald-300 hover:bg-slate-800 opacity-80 hover:opacity-100'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      <span>{language === 'bn' ? 'ব্যাংক ট্রান্সফার' : 'Bank Deposit'}</span>
+                      {language === 'bn' ? 'ব্যাংক ট্রান্সফার' : 'Bank Deposit'}
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Payment Number Card */}
-              <div className="bg-slate-900 p-4 rounded-xl border border-pink-500/50 shadow-2xs space-y-3">
+              {/* Recipient Number Card */}
+              <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-bold text-pink-400 uppercase tracking-wider block">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
                       {payMethod === 'bkash'
                         ? 'bKash Personal / Merchant Number'
                         : payMethod === 'nagad'
@@ -2599,14 +2599,12 @@ export const CategoryForms: React.FC = () => {
                         ? `${paymentAccounts?.bankAccount?.bankName || 'Bank'} Account Number`
                         : 'Rocket Personal / Wallet Number'}
                     </span>
-                    <div className="text-2xl font-black text-white tracking-widest font-mono flex items-center gap-2">
-                      <PhoneCall className="w-6 h-6 text-emerald-400" />
-                      <span className="bg-slate-950 px-3 py-1 rounded-lg border border-slate-800 text-yellow-300">
-                        {currentPaymentNumber}
-                      </span>
+                    <div className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-wider font-mono flex items-center gap-2">
+                      <PhoneCall className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{currentPaymentNumber}</span>
                     </div>
                     {payMethod === 'bank' && paymentAccounts?.bankAccount && (
-                      <p className="text-[11px] text-slate-300 font-medium">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {paymentAccounts.bankAccount.accountName} • {paymentAccounts.bankAccount.branchName} (Routing: {paymentAccounts.bankAccount.routingNumber})
                       </p>
                     )}
@@ -2615,22 +2613,19 @@ export const CategoryForms: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCopyNumber}
-                    className="self-start sm:self-auto px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white text-xs font-black rounded-xl transition flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
+                    className="self-start sm:self-auto px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
                   >
-                    {copiedNumber ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-                    <span>{copiedNumber ? (language === 'bn' ? 'কপি হয়েছে!' : 'Copied!') : (language === 'bn' ? 'নম্বর কপি করুন' : 'Copy Number')}</span>
+                    {copiedNumber ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedNumber ? (language === 'bn' ? 'কপি হয়েছে' : 'Copied') : (language === 'bn' ? 'নম্বর কপি করুন' : 'Copy Number')}</span>
                   </button>
                 </div>
 
-                <div className="text-[11px] text-slate-300 bg-black/80 p-3 rounded-xl border border-pink-500/40 leading-relaxed">
-                  <p className="font-bold text-pink-400 mb-1">
-                    {language === 'bn' ? 'পেমেন্ট নির্দেশিকা (Payment Instructions):' : 'Payment Steps:'}
-                  </p>
+                <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-lg border border-slate-200/80 dark:border-slate-700 leading-relaxed">
                   {payMethod === 'bank' ? (
                     <ol className="list-decimal list-inside space-y-1">
-                      <li>{language === 'bn' ? `উপরোক্ত ব্যাংক একাউন্টে (${paymentAccounts?.bankAccount?.bankName}) NPSB / BEFTN / ডিপোজিট করুন।` : 'Transfer to the official bank account above via NPSB / BEFTN / deposit.'}</li>
-                      <li>{language === 'bn' ? `ঠিক ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} টাকা পাঠিয়ে রসিদ বা ট্রানজেকশন রেফারেন্স সংগ্রহ করুন।` : `Send exact ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} and keep your reference ID.`}</li>
-                      <li>{language === 'bn' ? 'নিচে আপনার নম্বর ও রেফারেন্স/TrxID দিন।' : 'Enter your phone number and Reference / TrxID below.'}</li>
+                      <li>{language === 'bn' ? `উপরের ব্যাংক একাউন্টে (${paymentAccounts?.bankAccount?.bankName}) ডিপোজিট করুন।` : 'Transfer to the official bank account above.'}</li>
+                      <li>{language === 'bn' ? `ঠিক ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} পাঠিয়ে রেফারেন্স সংগ্রহ করুন।` : `Send exact ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} and keep your reference ID.`}</li>
+                      <li>{language === 'bn' ? 'নিচে আপনার নম্বর ও TrxID/রেফারেন্স দিন।' : 'Enter your phone number and Reference / TrxID below.'}</li>
                     </ol>
                   ) : (
                     <ol className="list-decimal list-inside space-y-1">
@@ -2638,62 +2633,61 @@ export const CategoryForms: React.FC = () => {
                         {language === 'bn'
                           ? `${payMethod === 'bkash' ? 'bKash App' : payMethod === 'nagad' ? 'Nagad App' : payMethod === 'upay' ? 'Upay App' : 'Rocket App'} অথবা ${
                               payMethod === 'bkash' ? '*247#' : payMethod === 'nagad' ? '*167#' : payMethod === 'upay' ? '*268#' : '*322#'
-                            } ডায়াল করুন।`
-                          : `Open ${payMethod === 'bkash' ? 'bKash App' : payMethod === 'nagad' ? 'Nagad App' : payMethod === 'upay' ? 'Upay App' : 'Rocket App'} or dial ${
-                              payMethod === 'bkash' ? '*247#' : payMethod === 'nagad' ? '*167#' : payMethod === 'upay' ? '*268#' : '*322#'
-                            }.`}
+                            } ডায়াল করে ${currentPaymentNumber} নম্বরে ঠিক ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} পাঠান।`
+                          : `Send exact ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} to ${currentPaymentNumber} via app or dial.`}
                       </li>
                       <li>
                         {language === 'bn'
-                          ? `Send Money / Payment অপশনে গিয়ে ${currentPaymentNumber} নম্বরে ঠিক ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'} পাঠান।`
-                          : `Select Send Money / Payment to ${currentPaymentNumber} with exact ৳${adType === 'urgent' ? '49' : featuredPlan === '7' ? '99' : '199'}.`}
-                      </li>
-                      <li>
-                        {language === 'bn'
-                          ? 'পেমেন্ট সম্পন্ন হওয়ার পর আপনার নম্বর ও TrxID নিচে টাইপ করুন।'
-                          : 'Enter your sender mobile number and Transaction ID (TrxID) below.'}
+                          ? 'পেমেন্ট শেষে আপনার সেন্ডার নম্বর ও TrxID নিচে লিখুন।'
+                          : 'Enter your sender number and Transaction ID (TrxID) below.'}
                       </li>
                     </ol>
                   )}
                 </div>
               </div>
 
-              {/* Payment Details Input Form */}
+              {/* Payment Inputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">
-                    {language === 'bn' ? 'আপনার সেন্ডার ফোন নম্বর (Sender Mobile)' : 'Sender Phone Number'} *
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {language === 'bn' ? 'আপনার সেন্ডার নম্বর' : 'Sender Phone Number'} *
                   </label>
                   <input
                     type="text"
                     value={senderNumber}
                     onChange={e => setSenderNumber(e.target.value)}
-                    placeholder="e.g. 017XXXXXXXX"
-                    className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white placeholder-slate-500 focus:outline-none focus:border-pink-500"
+                    placeholder="017XXXXXXXX"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-600 tabular-nums"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-200 mb-1">
-                    {language === 'bn' ? 'ট্রানজেকশন আইডি (Transaction ID / TrxID)' : 'Transaction ID (TrxID)'} *
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {language === 'bn' ? 'ট্রানজেকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'} *
                   </label>
                   <input
                     type="text"
                     value={trxId}
                     onChange={e => setTrxId(e.target.value)}
                     placeholder="e.g. 9B7X82KA"
-                    className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white uppercase placeholder-slate-500 focus:outline-none focus:border-pink-500"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 uppercase focus:outline-none focus:border-emerald-600"
                   />
                 </div>
               </div>
 
-              {/* Payment Error Message */}
               {paymentError && (
-                <div className="p-3 bg-red-950/80 border border-red-700 rounded-lg text-xs text-red-200 font-bold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+                <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{paymentError}</span>
                 </div>
               )}
+            </div>
+          )}
+
+          {paymentError && adType === 'regular' && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{paymentError}</span>
             </div>
           )}
 
@@ -2701,101 +2695,71 @@ export const CategoryForms: React.FC = () => {
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold rounded-xl text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer flex items-center gap-1.5"
+              className="min-h-[44px] px-5 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold rounded-xl text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer flex items-center gap-1.5"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-600 dark:text-slate-400" />
-              <span>{language === 'bn' ? 'পিছনে (Back)' : 'Back'}</span>
+              <ArrowLeft className="w-4 h-4" />
+              <span>{language === 'bn' ? 'পেছনে' : 'Back'}</span>
             </button>
             <button
               type="button"
               onClick={handleSubmitAd}
-              className="px-8 py-3 bg-pink-600 hover:bg-pink-700 text-white font-black rounded-xl text-xs shadow-md transition cursor-pointer flex items-center gap-2"
+              className="min-h-[44px] px-7 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center gap-2"
             >
-              <span>{language === 'bn' ? 'বিজ্ঞাপন সাবমিট করুন (Publish Ad)' : 'Publish Ad Now'}</span>
+              <span>{language === 'bn' ? 'বিজ্ঞাপন পোস্ট করুন' : 'Publish Ad'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}
 
-      {/* STEP 4: Grand Celebratory Success / Under Review Message */}
+      {/* STEP 4: Clean Under Review Confirmation */}
       {step === 4 && (
-        <div className="bg-gradient-to-b from-amber-50/70 via-white to-amber-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 rounded-3xl p-6 sm:p-10 border-2 border-amber-400 dark:border-amber-600 shadow-2xl text-center space-y-6 animate-in zoom-in-95 duration-300 relative overflow-hidden">
-          {/* Confetti & Decorative Sparkles Background Elements */}
-          <div className="absolute top-2 left-4 text-2xl animate-bounce">⏳</div>
-          <div className="absolute top-4 right-6 text-2xl animate-pulse">✨</div>
-          <div className="absolute bottom-4 left-6 text-2xl animate-pulse">⭐</div>
-          <div className="absolute bottom-2 right-4 text-2xl animate-bounce">⏱️</div>
-
-          {/* Glowing Badge */}
-          <div className="relative inline-block">
-            <div className="w-20 h-20 bg-gradient-to-tr from-amber-400 via-yellow-500 to-orange-500 rounded-full flex items-center justify-center mx-auto shadow-xl ring-8 ring-amber-100 dark:ring-amber-950 animate-pulse">
-              <Clock className="w-10 h-10 text-slate-950" />
-            </div>
-            <div className="absolute -bottom-1 -right-1 bg-amber-400 text-slate-950 p-1.5 rounded-full shadow-md">
-              <Sparkles className="w-4 h-4" />
-            </div>
+        <div className="bg-white dark:bg-slate-900 rounded-xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 text-center space-y-5">
+          <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-full flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400">
+            <Clock className="w-7 h-7" />
           </div>
 
-          {/* Grand Heading */}
-          <div className="space-y-2">
-            <span className="inline-block bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 text-xs font-black px-4 py-1.5 rounded-full border border-amber-300 dark:border-amber-700 tracking-wider uppercase">
-              ⏳ {language === 'bn' ? 'বিজ্ঞাপন পর্যালোচনায় গৃহীত (Under Review)' : 'Ad Submitted for Review'} ⏳
+          <div className="space-y-1.5">
+            <span className="inline-block text-xs font-semibold text-amber-700 dark:text-amber-400">
+              {language === 'bn' ? 'পর্যালোচনায় গৃহীত (Under Review)' : 'Submitted for Review'}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               {language === 'bn' ? 'বিজ্ঞাপনটি সফলভাবে জমা হয়েছে!' : 'Ad Successfully Submitted!'}
             </h2>
           </div>
 
-          {/* 30-Minute Auto-Approval Live Status Banner */}
-          <div className="max-w-lg mx-auto bg-amber-50/90 dark:bg-amber-950/50 border-2 border-amber-400 dark:border-amber-600 rounded-2xl p-4 text-left shadow-sm space-y-2.5">
-            <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-extrabold text-sm sm:text-base">
-              <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 animate-spin-slow" />
-              <span>{language === 'bn' ? 'আপনার বিজ্ঞাপনটি বর্তমানে আন্ডার রিভিউতে রয়েছে' : 'Your Ad is Currently Under Review'}</span>
-            </div>
-            <p className="text-xs text-amber-900/90 dark:text-amber-300 leading-relaxed font-medium">
+          <div className="max-w-lg mx-auto bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-left space-y-2">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               {language === 'bn'
-                ? 'এডমিন টিম শীঘ্রই বিজ্ঞাপনটি পর্যালোচনা করবেন। যদি আগামী ৩০ মিনিটের মধ্যে কোনো কারণে এডমিন সিদ্ধান্ত না নেন, তবে সিস্টেম থেকে স্বয়ংক্রিয়ভাবে (Auto-Approved) বিজ্ঞাপনটি অনুমোদিত ও প্ল্যাটফর্মে সরাসরি লাইভ হয়ে যাবে!'
-                : 'Our moderation team is reviewing your ad. If not reviewed by an admin within 30 minutes, the system will automatically approve and publish your ad!'}
+                ? 'এডমিন টিম দ্রুত বিজ্ঞাপনটি যাচাই করে প্রকাশ করবেন। ৩০ মিনিটের মধ্যে রিভিউ না হলে সিস্টেম স্বয়ংক্রিয়ভাবে বিজ্ঞাপনটি অনুমোদন করে দেবে।'
+                : 'Our team is reviewing your ad. If not reviewed within 30 minutes, the system automatically approves and publishes it.'}
             </p>
-            <div className="pt-2 border-t border-amber-200 dark:border-amber-800/80 flex items-center justify-between text-[11px] font-bold text-amber-900 dark:text-amber-300">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>{language === 'bn' ? '৩০ মিনিট স্বয়ংক্রিয় এপ্রুভাল সক্রিয়' : '30-Min Auto-Approval Active'}</span>
-              </span>
-              <span className="bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 px-2.5 py-0.5 rounded-full font-black text-[10px] animate-pulse">
-                ⏳ {language === 'bn' ? 'আন্ডার রিভিউ' : 'UNDER REVIEW'}
-              </span>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>{language === 'bn' ? '৩০ মিনিটে স্বয়ংক্রিয় অনুমোদন সক্রিয়' : '30-Min Auto-Approval Active'}</span>
             </div>
           </div>
 
-          {/* Ad Summary Box */}
-          <div className="max-w-md mx-auto bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-4 text-left">
-            <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-700 shrink-0 border border-slate-200 dark:border-slate-600">
+          <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700 flex items-center gap-3.5 text-left">
+            <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700">
               {images.length > 0 ? (
-                <WatermarkedImage src={images[0]} alt="" watermarkSize="sm" className="w-full h-full" />
+                <WatermarkedImage src={images[0]} alt="" watermarkSize="sm" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-slate-400">
-                  <ImageIcon className="w-6 h-6" />
+                  <ImageIcon className="w-5 h-5" />
                 </div>
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-bold px-2 py-0.5 rounded flex items-center gap-1">
-                  ⏳ {language === 'bn' ? 'রিভিউতে অপেক্ষমাণ' : 'Pending Review'}
-                </span>
-              </div>
-              <h4 className="font-extrabold text-sm text-slate-900 dark:text-white truncate mt-0.5">
+              <h4 className="font-semibold text-sm text-slate-900 dark:text-white truncate">
                 {title || 'Untitled Ad'}
               </h4>
-              <p className="text-xs font-black text-pink-600 dark:text-pink-400 mt-0.5">
-                ৳{Number(price || 0).toLocaleString()} BDT
+              <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+                ৳{Number(price || 0).toLocaleString()}
               </p>
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-2.5 max-w-lg mx-auto">
             <button
               type="button"
@@ -2803,10 +2767,10 @@ export const CategoryForms: React.FC = () => {
                 if (setEditingAd) setEditingAd(null);
                 setActiveTab('product-details');
               }}
-              className="flex-1 px-4 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl text-xs shadow-lg shadow-emerald-200 dark:shadow-none transition-all duration-200 hover:scale-105 cursor-pointer flex items-center justify-center gap-1.5"
+              className="flex-1 min-h-[42px] px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Eye className="w-4 h-4" />
-              <span>{language === 'bn' ? 'বিজ্ঞাপনটি এখনই দেখুন' : 'View Ad Now'}</span>
+              <span>{language === 'bn' ? 'বিজ্ঞাপনটি দেখুন' : 'View Ad'}</span>
             </button>
             <button
               type="button"
@@ -2814,7 +2778,7 @@ export const CategoryForms: React.FC = () => {
                 if (setEditingAd) setEditingAd(null);
                 setActiveTab('dashboard');
               }}
-              className="flex-1 px-4 py-3.5 bg-pink-600 hover:bg-pink-700 text-white font-extrabold rounded-2xl text-xs shadow-lg shadow-pink-200 dark:shadow-none transition-all duration-200 hover:scale-105 cursor-pointer flex items-center justify-center gap-1.5"
+              className="flex-1 min-h-[42px] px-4 py-2.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-semibold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{language === 'bn' ? 'আমার বিজ্ঞাপনসমূহ' : 'My Listings'}</span>
@@ -2829,7 +2793,7 @@ export const CategoryForms: React.FC = () => {
                 setDescription('');
                 setImages([]);
               }}
-              className="flex-1 px-4 py-3.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold rounded-2xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700"
+              className="flex-1 min-h-[42px] px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700"
             >
               <Plus className="w-4 h-4" />
               <span>{language === 'bn' ? 'নতুন পোস্ট' : 'Post Another'}</span>
@@ -2849,27 +2813,6 @@ export const CategoryForms: React.FC = () => {
           }
         }}
         onUseNativeCamera={() => cameraInputRef.current?.click()}
-        language={language}
-      />
-
-      {/* Direct bKash / Nagad / Rocket Automated OTP & PIN Payment Modal (Requirement 5) */}
-      <DirectPaymentModal
-        isOpen={isDirectPayModalOpen}
-        onClose={() => setIsDirectPayModalOpen(false)}
-        method={payMethod === 'bkash' || payMethod === 'nagad' || payMethod === 'rocket' ? payMethod : 'bkash'}
-        amount={adType === 'urgent' ? 49 : featuredPlan === '7' ? 99 : 199}
-        planName={
-          adType === 'urgent'
-            ? (language === 'bn' ? '⚡ জরুরি বিক্রি প্রমোশন (৳৪৯)' : 'Urgent Sale (৳49)')
-            : (language === 'bn' ? `⭐ ফিচার্ড প্রমোশন (${featuredPlan === '7' ? '৭ দিন' : '৩০ দিন'})` : `Featured Promotion (${featuredPlan === '7' ? '7 Days' : '30 Days'})`)
-        }
-        onSuccess={(paymentResult) => {
-          setPayMethod(paymentResult.method);
-          setSenderNumber(paymentResult.senderNumber);
-          setTrxId(paymentResult.trxId);
-          setIsAutoPaid(true);
-          setPaymentError('');
-        }}
         language={language}
       />
     </div>

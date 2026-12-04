@@ -46,7 +46,7 @@ export const BillingInvoicesAdminPanel: React.FC = () => {
         adTitle: p.orderId,
         amount: Number(p.submittedAmount) || 0,
         method: p.paymentMethod,
-        purpose: `Order ${p.orderId} (${p.paymentMethod})`,
+        purpose: p.customerNote ? `${p.customerNote} (${p.orderId})` : `Order ${p.orderId} (${p.paymentMethod})`,
         status:
           p.status === 'paid'
             ? 'Completed'
@@ -57,46 +57,7 @@ export const BillingInvoicesAdminPanel: React.FC = () => {
         source: 'manual_payment',
       }));
 
-      const seenOrderIds = new Set(paymentRows.map(r => r.adTitle).filter(Boolean));
-      const seenTrxIds = new Set(
-        paymentRows.map(r => String(r.trxId || '').trim().toUpperCase()).filter(Boolean)
-      );
-
-      const boostedAdRows: TransactionRecord[] = products
-        .filter(p => {
-          const paidAmt = Number(p.paymentInfo?.amount) || 0;
-          const trx = String(p.paymentInfo?.trxId || '').trim().toUpperCase();
-          if (paidAmt <= 0 || !trx) return false;
-          if (seenOrderIds.has(p.id) || seenTrxIds.has(trx)) return false;
-          return true;
-        })
-        .map(p => ({
-          id: `boost-${p.id}`,
-          trxId: String(p.paymentInfo?.trxId || '').trim(),
-          userPhone: p.paymentInfo?.senderNumber || p.seller?.phone || 'N/A',
-          customerName: p.seller?.name || 'Seller',
-          adTitle: p.title,
-          amount: Number(p.paymentInfo?.amount) || 0,
-          method: p.paymentInfo?.method || 'bKash',
-          purpose:
-            p.adType === 'featured'
-              ? 'Featured Ad'
-              : p.adType === 'top_ad'
-              ? 'Top Ad Boost'
-              : p.adType === 'urgent'
-              ? 'Urgent Ad'
-              : 'Ad Boost',
-          status:
-            p.status === 'active'
-              ? 'Completed'
-              : p.status === 'rejected'
-              ? 'Failed'
-              : 'Pending',
-          date: p.postedAt ? new Date(p.postedAt).toLocaleString() : new Date().toLocaleString(),
-          source: 'ad_boost',
-        }));
-
-      setTransactions([...paymentRows, ...boostedAdRows]);
+      setTransactions(paymentRows);
     } catch (err) {
       console.error('Failed to load real billing records:', err);
     } finally {
@@ -106,6 +67,13 @@ export const BillingInvoicesAdminPanel: React.FC = () => {
 
   useEffect(() => {
     loadRealTransactions();
+    const handlePaymentsUpdated = () => {
+      loadRealTransactions();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('marketbd:payments_updated', handlePaymentsUpdated);
+      return () => window.removeEventListener('marketbd:payments_updated', handlePaymentsUpdated);
+    }
   }, [products.length]);
 
   const totalRevenue = transactions

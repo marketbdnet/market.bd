@@ -213,6 +213,31 @@ describe('Enterprise Admin Dashboard Architecture & Real Telemetry', () => {
     const revenueZero = calculateRealVerifiedRevenue([], []);
     expect(revenueZero).toBe(0);
 
+    const unverifiedAdOnly = calculateRealVerifiedRevenue(
+      [
+        {
+          id: 'dummy-boost-1',
+          title: 'Test Ad',
+          category: 'mobiles',
+          price: 1000,
+          isNegotiable: true,
+          condition: 'used_good',
+          images: [],
+          description: 'Test',
+          location: { division: 'Dhaka', district: 'Dhaka', thana: 'Banani' },
+          seller: { id: 'u1', name: 'Test', avatar: '', phone: '01700000000', location: { division: 'Dhaka', district: 'Dhaka', thana: 'Banani' }, memberSince: '2026', isVerified: true, rating: 5, totalReviews: 1 },
+          postedAt: '2026-09-10T00:00:00Z',
+          views: 1,
+          likes: 0,
+          adType: 'urgent',
+          status: 'active',
+          paymentInfo: { method: 'bkash', senderNumber: '01723230230', trxId: 'DUMMYTRX1', amount: 49 },
+        },
+      ],
+      []
+    );
+    expect(unverifiedAdOnly).toBe(0);
+
     const emptyBars = computeMonthlyVerifiedRevenue([], 2026, false);
     expect(emptyBars).toHaveLength(12);
     expect(emptyBars.every(b => b.amount === 0 && b.pct === 0)).toBe(true);

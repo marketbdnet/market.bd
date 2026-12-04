@@ -56,6 +56,21 @@ describe('MarketBD 4-Part Audit: Category Box Sizing, Subcategory Images, Bikroy
     expect(formSource).toContain('getCategoryImageUrl');
     expect(formSource).toContain('showMoreAdOptions');
     expect(formSource).toContain('setStep(4)');
+
+    // Clean Bikroy-style sequence upfront: Photos -> Title -> Condition -> Price -> Description -> Optional Specs Drawer -> Location
+    const idxTitle = formSource.indexOf('id="ad-title-input"');
+    const idxPrice = formSource.indexOf("placeholder={language === 'bn' ? 'যেমন: 45000'");
+    const idxDesc = formSource.indexOf('value={description}');
+    const idxToggle = formSource.indexOf('{showMoreAdOptions && (');
+    const idxBrandInsideDrawer = formSource.indexOf('fieldLabels.brandLabelBn', idxToggle);
+    const idxLocation = formSource.indexOf('aria-label="Division"');
+
+    expect(idxTitle).toBeGreaterThan(-1);
+    expect(idxPrice).toBeGreaterThan(idxTitle);
+    expect(idxDesc).toBeGreaterThan(idxPrice);
+    expect(idxToggle).toBeGreaterThan(idxDesc);
+    expect(idxBrandInsideDrawer).toBeGreaterThan(idxToggle);
+    expect(idxLocation).toBeGreaterThan(idxBrandInsideDrawer);
   });
 
   it('configures Android MainActivity and Manifest for direct native Camera capture & runtime permission', () => {

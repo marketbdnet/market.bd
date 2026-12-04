@@ -1,8 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Calendar, Upload, Save, Power, CheckCircle2, Eye, Trash2 } from 'lucide-react';
+import {
+  Calendar,
+  Upload,
+  Save,
+  Power,
+  CheckCircle2,
+  Eye,
+  Trash2,
+  AlertTriangle,
+  Cloud,
+  Loader2,
+  Rocket,
+} from 'lucide-react';
 import { useMarket } from '../../context/MarketContext';
 import { FestivalGreetingConfig } from '../../types';
 import { FestivalGreetingDisplay, isFestivalScheduleActive } from '../Navbar/FestivalGreetingDisplay';
+import { compressImageFileToDataUrl, estimateDataUrlBytes } from '../../utils/imageUtils';
+import {
+  auth,
+  db,
+  doc,
+  safeFirestoreSetDoc,
+  isFirebaseAdminUser,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+} from '../../lib/firebase';
 
 interface FestivalPreset {
   id: FestivalGreetingConfig['presetId'];
@@ -121,11 +144,21 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
   const bn = language === 'bn';
 
   const [draft, setDraft] = useState<FestivalGreetingConfig>(festivalGreeting);
-  const [savedBanner, setSavedBanner] = useState('');
+  const [savedBanner, setSavedBanner] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
+  const [isCompressingImage, setIsCompressingImage] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [needsGoogleSync, setNeedsGoogleSync] = useState(() => !isFirebaseAdminUser(auth.currentUser));
 
   useEffect(() => {
     setDraft(festivalGreeting);
   }, [festivalGreeting]);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      setNeedsGoogleSync(!isFirebaseAdminUser(fbUser));
+    });
+    return () => unsub();
+  }, []);
 
   const applyPreset = (preset: FestivalPreset) => {
     setDraft(prev => ({
@@ -140,39 +173,182 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
     }));
   };
 
-  const handleBannerImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setDraft(prev => ({ ...prev, bannerImageUrl: String(reader.result || '') }));
-    };
-    reader.readAsDataURL(file);
+    if (!file.type.startsWith('image/')) {
+      setSavedBanner({
+        type: 'error',
+        text: bn ? '❌ অনুগ্রহ করে একটি সঠিক ইমেজ ফাইল (JPG/PNG/WebP) নির্বাচন করুন।' : '❌ Please select a valid image file.',
+      });
+      return;
+    }
+
+    setIsCompressingImage(true);
+    setSavedBanner(null);
+    try {
+      const compressedDataUrl = await compressImageFileToDataUrl(file, {
+        maxWidth: 1200,
+        maxHeight: 600,
+        maxDataUrlLength: 240_000,
+      });
+      const sizeKb = Math.max(1, Math.round(estimateDataUrlBytes(compressedDataUrl) / 1024));
+      setDraft(prev => ({
+        ...prev,
+        bannerImageUrl: compressedDataUrl,
+        enabled: true,
+        bannerEnabled: true,
+      }));
+      setSavedBanner({
+        type: 'success',
+        text: bn
+          ? `✅ ছবিটি অপ্টিমাইজড হয়েছে (${sizeKb} KB) এবং শুভেচ্ছা চালু করা হয়েছে! ওয়েবসাইটে লাইভ করতে নিচের পাবলিশ বাটনে ক্লিক করুন।`
+          : `✅ Image optimized (${sizeKb} KB) and greeting enabled! Click Publish below to sync live.`,
+      });
+    } catch (err: any) {
+      setSavedBanner({
+        type: 'error',
+        text: err?.message || (bn ? '❌ ছবিটি আপলোড করা যায়নি।' : '❌ Failed to process image.'),
+      });
+    } finally {
+      setIsCompressingImage(false);
+    }
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateFestivalGreeting({
-      ...draft,
-      updatedAt: new Date().toISOString(),
+  const persistFestivalConfig = async (cfgToSave: FestivalGreetingConfig) => {
+    const serializedLen = JSON.stringify(cfgToSave).length;
+    if (serializedLen > 880_000) {
+      setSavedBanner({
+        type: 'error',
+        text: bn
+          ? '❌ ছবির সাইজ অনেক বড়। অনুগ্রহ করে ছবিটি পুনরায় আপলোড করুন অথবা ছোট ছবি ব্যবহার করুন।'
+          : '❌ Image payload too large for cloud sync. Please re-upload a smaller image.',
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    setSavedBanner(null);
+
+    // 1. Update local state + LocalStorage + /api/sync/state
+    updateFestivalGreeting(cfgToSave);
+
+    // 2. Directly persist to Firebase Firestore if Google Admin is authenticated
+    const isAdminCloud = isFirebaseAdminUser(auth.currentUser);
+    const firestoreSaved = isAdminCloud
+      ? await safeFirestoreSetDoc(
+          doc(db, 'settings', 'festival_greeting'),
+          { value: cfgToSave, updatedAt: cfgToSave.updatedAt },
+          { merge: true }
+        )
+      : false;
+
+    setNeedsGoogleSync(!firestoreSaved);
+    setIsSaving(false);
+
+    if (!firestoreSaved) {
+      setSavedBanner({
+        type: 'warning',
+        text: bn
+          ? '⚠️ আপনার বর্তমান ব্রাউজারে সেভ হয়েছে, কিন্তু স্থায়ী Firestore ক্লাউড সিঙ্ক হয়নি (Google Admin দিয়ে সাইন-ইন না থাকায়)। ওয়েবসাইটের সব ভিজিটর ও Android App-এ দেখাতে নিচের "Google Admin দিয়ে স্থায়ী ক্লাউড সিঙ্ক করুন" বাটনে ক্লিক করুন!'
+          : '⚠️ Saved locally only. Sign in with Google Admin below so all visitors on Website & Android App see this permanently.',
+      });
+      return;
+    }
+
+    setSavedBanner({
+      type: 'success',
+      text: cfgToSave.enabled
+        ? bn
+          ? '✅ গ্রিটিংস ছবি ও শুভেচ্ছা স্থায়ীভাবে Firestore-এ পাবলিশ হয়েছে এবং এখন Website ও Android App-এ লাইভ প্রদর্শিত হচ্ছে!'
+          : '✅ Greeting picture published permanently to Firestore and live on Website & Android App!'
+        : bn
+        ? '✅ উৎসব শুভেচ্ছা সফলভাবে বন্ধ (OFF) করা হয়েছে এবং ক্লাউডে আপডেট হয়েছে।'
+        : '✅ Festival greeting turned OFF and synced to cloud.',
     });
-    setSavedBanner(
-      bn
-        ? '✅ উৎসব শুভেচ্ছা ও ব্যানার সেভ হয়েছে এবং Website ও Android App-এ লাইভ আপডেট হয়েছে!'
-        : '✅ Festival greeting saved and synced live to Website & Android App!'
-    );
-    setTimeout(() => setSavedBanner(''), 4000);
+  };
+
+  const handleSave = async (e: React.FormEvent, forceEnable?: boolean) => {
+    e.preventDefault();
+    const nextEnabled = forceEnable !== undefined ? forceEnable : draft.enabled;
+    const nextCfg: FestivalGreetingConfig = {
+      ...draft,
+      enabled: nextEnabled,
+      bannerEnabled: forceEnable ? true : draft.bannerEnabled,
+      updatedAt: new Date().toISOString(),
+    };
+    setDraft(nextCfg);
+    await persistFestivalConfig(nextCfg);
+  };
+
+  const handleGoogleAdminCloudSync = async () => {
+    try {
+      setIsSaving(true);
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      if (!isFirebaseAdminUser(auth.currentUser)) {
+        setIsSaving(false);
+        setSavedBanner({
+          type: 'error',
+          text: bn
+            ? '❌ এই Google একাউন্টটি Admin নয়। অনুগ্রহ করে অনুমোদিত Admin Gmail দিয়ে সাইন-ইন করুন।'
+            : '❌ Signed-in Google account is not an authorized Admin.',
+        });
+        return;
+      }
+
+      const nextCfg: FestivalGreetingConfig = {
+        ...draft,
+        enabled: draft.bannerImageUrl ? true : draft.enabled,
+        bannerEnabled: draft.bannerImageUrl ? true : draft.bannerEnabled,
+        updatedAt: new Date().toISOString(),
+      };
+      setDraft(nextCfg);
+      updateFestivalGreeting(nextCfg);
+
+      const ok = await safeFirestoreSetDoc(
+        doc(db, 'settings', 'festival_greeting'),
+        { value: nextCfg, updatedAt: nextCfg.updatedAt },
+        { merge: true }
+      );
+      setIsSaving(false);
+
+      if (ok) {
+        setNeedsGoogleSync(false);
+        setSavedBanner({
+          type: 'success',
+          text: bn
+            ? '✅ Google Admin ভেরিফাইড! আপনার গ্রিটিংস ছবি ও শুভেচ্ছা স্থায়ীভাবে Firestore-এ পাবলিশ হয়েছে — এখন Website-এ সবাই দেখতে পাবে!'
+            : '✅ Google Admin verified! Your festival greeting picture is now permanently live on Website & Android App.',
+        });
+      } else {
+        setSavedBanner({
+          type: 'error',
+          text: bn
+            ? '❌ Firestore-এ সেভ করতে সমস্যা হয়েছে। দয়া করে আবার চেষ্টা করুন।'
+            : '❌ Failed to save to Firestore. Please try again.',
+        });
+      }
+    } catch (err: any) {
+      setIsSaving(false);
+      setSavedBanner({
+        type: 'error',
+        text: err?.message || (bn ? '❌ Google Sign-In বাতিল হয়েছে বা ব্যর্থ হয়েছে।' : '❌ Google Sign-In failed.'),
+      });
+    }
   };
 
   const isCurrentlyLive = isFestivalScheduleActive(draft);
+  const imageSizeKb = draft.bannerImageUrl?.startsWith('data:image')
+    ? Math.max(1, Math.round(estimateDataUrlBytes(draft.bannerImageUrl) / 1024))
+    : null;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header Banner */}
       <div className="p-6 bg-gradient-to-r from-rose-900 via-purple-900 to-indigo-900 text-white rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 border border-purple-700/50">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">
               Web + Android Sync
             </span>
@@ -189,11 +365,16 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => {
+          disabled={isSaving}
+          onClick={async () => {
             const nextEnabled = !draft.enabled;
-            const nextCfg = { ...draft, enabled: nextEnabled, updatedAt: new Date().toISOString() };
+            const nextCfg: FestivalGreetingConfig = {
+              ...draft,
+              enabled: nextEnabled,
+              updatedAt: new Date().toISOString(),
+            };
             setDraft(nextCfg);
-            updateFestivalGreeting(nextCfg);
+            await persistFestivalConfig(nextCfg);
           }}
           className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 shadow-md transition cursor-pointer shrink-0 ${
             draft.enabled
@@ -206,6 +387,34 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
         </button>
       </div>
 
+      {/* Google Cloud Sync Alert if not connected to Firebase Admin */}
+      {needsGoogleSync && (
+        <div className="p-4 bg-amber-50 dark:bg-amber-950/60 border-2 border-amber-400 dark:border-amber-600 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-amber-950 dark:text-amber-100 space-y-0.5">
+              <p className="font-black">
+                {bn ? 'ক্লাউড সিঙ্ক যুক্ত নেই (অন্যান্য ডিভাইসে দেখাবে না)' : 'Google Cloud Admin Sync Not Connected'}
+              </p>
+              <p className="font-medium text-amber-800 dark:text-amber-200">
+                {bn
+                  ? 'আপনার আপলোড করা গ্রিটিংস ছবি ওয়েবসাইটের সকল ভিজিটরের কাছে স্থায়ীভাবে দেখাতে Google Admin দিয়ে একবার সিঙ্ক করুন।'
+                  : 'Connect your authorized Google Admin account once so visitors across all devices see your published greeting.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={handleGoogleAdminCloudSync}
+            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
+          >
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Cloud className="w-4 h-4" />}
+            <span>{bn ? 'Google Admin দিয়ে স্থায়ী ক্লাউড সিঙ্ক করুন' : 'Sync Permanently with Google Admin'}</span>
+          </button>
+        </div>
+      )}
+
       {/* Live Preview Panel */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-sm">
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -215,24 +424,40 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
           </span>
           <span
             className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
-              isCurrentlyLive
+              isCurrentlyLive && draft.bannerEnabled
                 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                 : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
             }`}
           >
-            {isCurrentlyLive
+            {!draft.enabled
               ? bn
-                ? '🟢 সময়সূচী অনুযায়ী এখন প্রদর্শিত হচ্ছে'
-                : '🟢 Active & Visible Now'
-              : !draft.enabled
+                ? '🔴 শুভেচ্ছা বন্ধ (OFF) — ওয়েবসাইটে দেখাতে চালু করুন'
+                : '🔴 Turned Off — Enable to display on website'
+              : !draft.bannerEnabled
               ? bn
-                ? '⚪ বন্ধ রাখা হয়েছে'
-                : '⚪ Turned Off'
+                ? '⚠️ ব্যানার ও ছবি প্রদর্শন বন্ধ (OFF)'
+                : '⚠️ Banner display unchecked'
+              : isCurrentlyLive
+              ? bn
+                ? '🟢 সময়সূচী অনুযায়ী এখন ওয়েবসাইটে প্রদর্শনের জন্য সক্রিয়'
+                : '🟢 Active & Visible on Website'
               : bn
               ? '⏳ নির্ধারিত তারিখের অপেক্ষায় বা মেয়াদ শেষ'
               : '⏳ Outside Scheduled Window'}
           </span>
         </div>
+
+        {(!draft.enabled || !draft.bannerEnabled) && (
+          <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-700 text-[11px] font-bold text-rose-800 dark:text-rose-200">
+            {!draft.enabled
+              ? bn
+                ? '⚠️ নিচের ডিজাইনটি কেবল প্রিভিউ — "শুভেচ্ছা চালু" বন্ধ থাকায় এটি এখনো ওয়েবসাইটে দেখা যাচ্ছে না। পাবলিশ করতে নিচের "চালু করে পাবলিশ করুন" বাটনে ক্লিক করুন।'
+                : '⚠️ Preview only — greeting is currently OFF. Click "Publish Live Now" below to make it visible on the website.'
+              : bn
+              ? '⚠️ "ব্যানার ও ছবি প্রদর্শন" বক্সে টিক দেওয়া নেই, তাই ছবিটি ওয়েবসাইটে প্রদর্শিত হবে না।'
+              : '⚠️ "Show Greeting Banner" is unchecked, so the banner image will not appear on the website.'}
+          </div>
+        )}
 
         <div className="p-3 bg-red-600 rounded-2xl flex items-center justify-between gap-2 overflow-hidden">
           <span className="text-xs font-black text-white">MarketBD.Net Navbar:</span>
@@ -240,13 +465,13 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
         </div>
 
         <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-          <FestivalGreetingDisplay variant="banner" previewConfig={{ ...draft, enabled: true }} />
+          <FestivalGreetingDisplay variant="banner" previewConfig={{ ...draft, enabled: true, bannerEnabled: true }} />
         </div>
       </div>
 
       {/* Configuration Form */}
       <form
-        onSubmit={handleSave}
+        onSubmit={(e) => handleSave(e, !draft.enabled ? true : undefined)}
         className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5 shadow-xl"
       >
         {/* Presets */}
@@ -401,9 +626,16 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
 
         {/* Banner Image Upload / URL */}
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            {bn ? 'ব্যানার ছবি URL অথবা ডিভাইস থেকে আপলোড করুন (ঐচ্ছিক)' : 'Banner Image URL or Upload (Optional)'}
-          </label>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+              {bn ? 'গ্রিটিংস / ব্যানার ছবি URL অথবা ডিভাইস থেকে আপলোড করুন' : 'Greetings Picture URL or Upload from Device'}
+            </label>
+            {imageSizeKb !== null && (
+              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                {bn ? `✓ ছবি প্রস্তুত (${imageSizeKb} KB)` : `✓ Image ready (${imageSizeKb} KB)`}
+              </span>
+            )}
+          </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <input
               type="text"
@@ -413,9 +645,9 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
               className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
             />
             <label className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
-              <Upload className="w-3.5 h-3.5" />
-              <span>{bn ? 'ছবি আপলোড' : 'Upload Image'}</span>
-              <input type="file" accept="image/*" onChange={handleBannerImageUpload} className="hidden" />
+              {isCompressingImage ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              <span>{isCompressingImage ? (bn ? 'প্রসেস হচ্ছে...' : 'Processing...') : bn ? 'ছবি আপলোড' : 'Upload Image'}</span>
+              <input type="file" accept="image/*" onChange={handleBannerImageUpload} className="hidden" disabled={isCompressingImage} />
             </label>
             {draft.bannerImageUrl && (
               <button
@@ -480,21 +712,75 @@ export const FestivalGreetingAdminPanel: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="submit"
-          className="w-full py-3.5 bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-700 hover:to-purple-700 text-white font-black text-sm rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Save className="w-4 h-4" />
-          <span>{bn ? 'উৎসব শুভেচ্ছা সেভ ও লাইভ সিঙ্ক করুন' : 'Save & Sync Festival Greeting'}</span>
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            type="submit"
+            disabled={isSaving || isCompressingImage}
+            className="flex-1 py-3.5 bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-700 hover:to-purple-700 text-white font-black text-sm rounded-2xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            {isSaving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : !draft.enabled ? (
+              <Rocket className="w-4 h-4" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            <span>
+              {!draft.enabled
+                ? bn
+                  ? 'চালু করে ওয়েবসাইটে লাইভ পাবলিশ করুন'
+                  : 'Turn ON & Publish Live'
+                : bn
+                ? 'উৎসব শুভেচ্ছা সেভ ও লাইভ সিঙ্ক করুন'
+                : 'Save & Sync Festival Greeting'}
+            </span>
+          </button>
+
+          {!draft.enabled && (
+            <button
+              type="button"
+              disabled={isSaving || isCompressingImage}
+              onClick={(e) => handleSave(e, false)}
+              className="px-4 py-3.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs rounded-2xl transition cursor-pointer shrink-0"
+            >
+              {bn ? 'বন্ধ অবস্থায়ই ড্রাফট সেভ' : 'Save as Draft (OFF)'}
+            </button>
+          )}
+        </div>
 
         {savedBanner && (
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-400 dark:border-emerald-700 rounded-xl text-xs font-black text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{savedBanner}</span>
+          <div
+            className={`p-3.5 rounded-xl text-xs font-black flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 border ${
+              savedBanner.type === 'success'
+                ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-400 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'
+                : savedBanner.type === 'warning'
+                ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-100'
+                : 'bg-rose-50 dark:bg-rose-950/70 border-rose-400 dark:border-rose-700 text-rose-800 dark:text-rose-200'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {savedBanner.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{savedBanner.text}</span>
+            </div>
+            {needsGoogleSync && savedBanner.type === 'warning' && (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={handleGoogleAdminCloudSync}
+                className="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>{bn ? 'Google Admin দিয়ে স্থায়ী সিঙ্ক' : 'Sync with Google Admin'}</span>
+              </button>
+            )}
           </div>
         )}
       </form>
     </div>
   );
 };
+

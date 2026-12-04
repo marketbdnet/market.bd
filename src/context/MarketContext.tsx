@@ -1152,8 +1152,15 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const incomingFestival = d.festivalGreeting || d.festival_greeting;
           if (incomingFestival && typeof incomingFestival === 'object') {
             setFestivalGreetingState(prev => {
+              const prevTs = prev?.updatedAt ? Date.parse(String(prev.updatedAt)) : 0;
+              const incTs = incomingFestival?.updatedAt ? Date.parse(String(incomingFestival.updatedAt)) : 0;
+              if (prevTs > 0 && incTs > 0 && prevTs > incTs) {
+                return prev;
+              }
               const merged = { ...DEFAULT_FESTIVAL_GREETING, ...prev, ...incomingFestival };
-              storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
+              try {
+                storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
+              } catch {}
               return merged;
             });
           }
@@ -1323,7 +1330,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (val && typeof val === 'object') {
             setFestivalGreetingState(prev => {
               const merged = { ...DEFAULT_FESTIVAL_GREETING, ...prev, ...val };
-              storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
+              try {
+                storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
+              } catch {}
               return merged;
             });
           }
@@ -5828,7 +5837,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updatedAt: config.updatedAt || new Date().toISOString(),
         updatedBy: currentUserRef.current?.email || currentUserRef.current?.name || 'Admin',
       };
-      storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(updated));
+      try {
+        storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(updated));
+      } catch {}
       syncToCloud('festival_greeting', updated);
       return updated;
     });

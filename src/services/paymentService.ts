@@ -260,6 +260,12 @@ export async function submitManualPayment(
     const localList = getLocalCachedPayments();
     saveLocalCachedPayments([newPayment, ...localList]);
 
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('marketbd:payments_updated'));
+      } catch {}
+    }
+
     return { success: true, payment: newPayment };
   } catch (err: any) {
     return {
@@ -383,6 +389,12 @@ export async function verifyPayment(
     // Update Local Cache
     const updatedLocalList = localList.map(p => (p.paymentId === paymentId ? updatedPayment : p));
     saveLocalCachedPayments(updatedLocalList);
+
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('marketbd:payments_updated'));
+      } catch {}
+    }
 
     // Send targeted FREE FCM push notification to the paying customer (Zero SMS cost)
     const notifTitle =

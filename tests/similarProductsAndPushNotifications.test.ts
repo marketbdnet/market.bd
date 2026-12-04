@@ -208,6 +208,14 @@ describe('Similar Products & Related Ads', () => {
     expect(idxSeller).toBeGreaterThan(idxDesc);
     expect(idxContact).toBeGreaterThan(idxSeller);
     expect(idxSimilar).toBeGreaterThan(idxContact);
+
+    // Extra specs, features, views & Q&A are tucked inside clickable showMoreDetails drawer (default collapsed)
+    expect(modalSource).toContain('useState(false)');
+    const idxShowMoreToggle = modalSource.indexOf('setShowMoreDetails(prev => !prev)');
+    const idxShowMoreBody = modalSource.indexOf('{showMoreDetails && (');
+    expect(idxShowMoreToggle).toBeGreaterThan(idxDesc);
+    expect(idxShowMoreBody).toBeGreaterThan(idxShowMoreToggle);
+    expect(idxSeller).toBeGreaterThan(idxShowMoreBody);
   });
 });
 

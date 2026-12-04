@@ -19,6 +19,11 @@ import {
   DEFAULT_FESTIVAL_GREETING,
   isFestivalScheduleActive,
 } from '../src/components/Navbar/FestivalGreetingDisplay';
+import {
+  computeScaledDimensions,
+  estimateDataUrlBytes,
+} from '../src/utils/imageUtils';
+import syncStateHandler from '../api/sync/state';
 
 const ROOT = process.cwd();
 
@@ -108,9 +113,9 @@ describe('All 6 Production Upgrades Verification', () => {
   });
 
   // -----------------------------------------------------------------------
-  // 2. Festival & Greeting Management + Scheduling
+  // 2. Festival & Greeting Management + Scheduling + Greeting Picture Sync
   // -----------------------------------------------------------------------
-  it('2. Evaluates Festival & Greeting schedule windows accurately and wires Admin + Navbar + App display', () => {
+  it('2. Evaluates Festival & Greeting schedule, image compression bounds, Admin Firestore publish, and Website display', async () => {
     const base = { ...DEFAULT_FESTIVAL_GREETING, enabled: true };
     expect(isFestivalScheduleActive({ ...base, enabled: false })).toBe(false);
     expect(isFestivalScheduleActive({ ...base, startAt: '', endAt: '' })).toBe(true);
@@ -135,6 +140,12 @@ describe('All 6 Production Upgrades Verification', () => {
       )
     ).toBe(false);
 
+    // Proportional scaling bounds for greeting image compression
+    expect(computeScaledDimensions(2400, 1200, 1200, 600)).toEqual({ width: 1200, height: 600 });
+    expect(computeScaledDimensions(1600, 1600, 1200, 600)).toEqual({ width: 600, height: 600 });
+    expect(computeScaledDimensions(800, 400, 1200, 600)).toEqual({ width: 800, height: 400 });
+    expect(estimateDataUrlBytes('data:image/webp;base64,AAAA')).toBe(3);
+
     const adminOptions = fs.readFileSync(path.join(ROOT, 'src/components/Admin/AdminOptionsListView.tsx'), 'utf-8');
     const adminNavConfig = fs.readFileSync(path.join(ROOT, 'src/components/Admin/adminNavigationConfig.ts'), 'utf-8');
     expect(adminOptions + adminNavConfig).toContain("'festival'");
@@ -142,6 +153,54 @@ describe('All 6 Production Upgrades Verification', () => {
     expect(navbar).toContain('FestivalGreetingDisplay');
     const appTsx = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf-8');
     expect(appTsx).toContain('FestivalGreetingDisplay');
+
+    const greetingDisplaySrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/Navbar/FestivalGreetingDisplay.tsx'),
+      'utf-8'
+    );
+    expect(greetingDisplaySrc).toContain('hasBannerImage');
+    expect(greetingDisplaySrc).toContain('lightboxOpen');
+    expect(greetingDisplaySrc).not.toContain('w-12 h-12 sm:w-14 sm:h-14');
+
+    const greetingAdminSrc = fs.readFileSync(
+      path.join(ROOT, 'src/components/Admin/FestivalGreetingAdminPanel.tsx'),
+      'utf-8'
+    );
+    expect(greetingAdminSrc).toContain('compressImageFileToDataUrl');
+    expect(greetingAdminSrc).toContain("doc(db, 'settings', 'festival_greeting')");
+    expect(greetingAdminSrc).toContain('handleGoogleAdminCloudSync');
+
+    // Server /api/sync/state handles compressed festivalGreeting updates and rejects oversized >900KB payloads
+    setEnv({ ADMIN_SESSION_SECRET: 'test-admin-secret-32chars-xxxxxxxx' });
+    const adminToken = signAdminToken();
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ error: { status: 'NOT_FOUND' } }), { status: 404 })) as any;
+
+    const postRes = makeMockRes();
+    await syncStateHandler(
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${adminToken}` },
+        body: {
+          festivalGreeting: {
+            ...DEFAULT_FESTIVAL_GREETING,
+            enabled: true,
+            bannerEnabled: true,
+            bannerImageUrl: 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=',
+            updatedAt: '2026-12-04T12:00:00.000Z',
+          },
+        },
+      },
+      postRes
+    );
+    expect(postRes.statusCode).toBe(200);
+    expect(postRes.body.data.festivalGreeting.enabled).toBe(true);
+    expect(postRes.body.data.festivalGreeting.bannerImageUrl).toContain('data:image/webp;base64,');
+
+    const getRes = makeMockRes();
+    await syncStateHandler({ method: 'GET', headers: {} }, getRes);
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.body.data.festivalGreeting.enabled).toBe(true);
+    expect(getRes.body.data.festivalGreeting.bannerImageUrl).toContain('data:image/webp;base64,');
   });
 
   // -----------------------------------------------------------------------

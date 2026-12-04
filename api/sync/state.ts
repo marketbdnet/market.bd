@@ -74,7 +74,11 @@ async function hydrateSharedFirestoreSettings() {
       const festJson: any = await festRes.json();
       const val = decodeFirestoreVal(festJson?.fields?.value) || null;
       if (val && typeof val === 'object') {
-        sharedFestivalGreeting = val;
+        const curTs = sharedFestivalGreeting?.updatedAt ? Date.parse(String(sharedFestivalGreeting.updatedAt)) : 0;
+        const incTs = val?.updatedAt ? Date.parse(String(val.updatedAt)) : 0;
+        if (!sharedFestivalGreeting || incTs >= curTs || Number.isNaN(curTs)) {
+          sharedFestivalGreeting = val;
+        }
       }
     }
     lastFirestoreSyncAt = now;
@@ -164,7 +168,17 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
 
       const incomingFestival = updates.festivalGreeting || updates.festival_greeting;
       if (incomingFestival && typeof incomingFestival === 'object') {
-        sharedFestivalGreeting = { ...incomingFestival, updatedAt: new Date().toISOString() };
+        if (JSON.stringify(incomingFestival).length > 900_000) {
+          return res.status(413).json({
+            success: false,
+            message: 'Festival greeting payload exceeds 900KB limit; please compress banner image.',
+          });
+        }
+        sharedFestivalGreeting = {
+          ...incomingFestival,
+          updatedAt: incomingFestival.updatedAt || new Date().toISOString(),
+        };
+        lastFirestoreSyncAt = Date.now();
       }
 
       return res.status(200).json({
