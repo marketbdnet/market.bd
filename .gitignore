@@ -1,0 +1,46 @@
+# Node & Build Outputs
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+*.log
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+
+# Debug/audit build artifacts & backups (should never be committed)
+dist_audit.cjs
+dist_detailed_audit.cjs
+dist_test_*.cjs
+downloaded_prod_bundle.js
+eval_bundle.js
+backups/
+
+# Runtime sync-state cache & local secrets (never commit private keys)
+server_sync_state.json
+server_push_state.json
+.gateway_secrets.json
+.push_secrets.json
+public/assets/aistudio/*.json
+
+# Android Build Outputs & Gradle Cache
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/app/*.iml
+.gradle/
+*.apk
+*.aab
+!update/MarketBD.apk
+
+
+
+.vercel
+.env*

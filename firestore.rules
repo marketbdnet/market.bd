@@ -1,0 +1,246 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened helper functions
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true &&
+          request.auth.token.email is string && (
+            request.auth.token.email.lower() == "admin@marketbd.net" ||
+            request.auth.token.email.lower() == "official.marketbd@gmail.com" ||
+            request.auth.token.email.lower() == "official.marketsbd@gmail.com" ||
+            request.auth.token.email.lower() == "graphicsdesign23@gmail.com"
+          )) ||
+        request.auth.token.admin == true
+      );
+    }
+
+    // Connection test probe used on startup
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Products / Classified Ads - Unified Web & Android Realtime Sync
+    match /products/{productId} {
+      allow list: if true;
+      allow get: if isValidId(productId);
+      allow create: if isValidId(productId)
+        && isSignedIn()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && (isAdmin() || (request.resource.data.sellerId == request.auth.uid && request.resource.data.status == 'pending'));
+      allow update: if isValidId(productId)
+        && isSignedIn()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && (isAdmin() || (
+          (resource.data.sellerId == request.auth.uid || (resource.data.seller is map && resource.data.seller.id == request.auth.uid))
+          && ((resource.data.status in ['active', 'approved']) || !(request.resource.data.status in ['active', 'approved']))
+        ));
+      allow delete: if isValidId(productId) && isSignedIn()
+        && (isAdmin() || resource.data.sellerId == request.auth.uid || (resource.data.seller is map && resource.data.seller.id == request.auth.uid));
+    }
+
+    // User Profiles - Strict PII isolation & self-role escalation prevention
+    match /users/{userId} {
+      allow read: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId)
+        && isSignedIn()
+        && isOwner(userId)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && (!('role' in request.resource.data) || request.resource.data.role in ['buyer', 'seller'] || isAdmin());
+      allow update: if isValidId(userId)
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 100))
+        && (isAdmin() || (
+          isOwner(userId)
+          && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || request.resource.data.role in ['buyer', 'seller'])
+        ));
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    function isValidChatThread(data) {
+      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.productId is string && data.productId.size() > 0 && data.productId.size() <= 128
+        && data.buyerId is string && data.buyerId.size() > 0 && data.buyerId.size() <= 128
+        && (!('buyerName' in data) || (data.buyerName is string && data.buyerName.size() <= 120))
+        && (!('lastMessage' in data) || (data.lastMessage is string && data.lastMessage.size() <= 2000))
+        && (!('messages' in data) || (data.messages is list && data.messages.size() <= 500));
+    }
+
+    function isThreadParticipant(data) {
+      return isSignedIn() && (
+        isAdmin()
+        || data.buyerId == request.auth.uid
+        || (data.seller is map && data.seller.id == request.auth.uid)
+      );
+    }
+
+    // Chat System & Direct Messages (Buyer <-> Seller <-> Admin real-time sync)
+    match /chats/{chatId} {
+      allow list: if isSignedIn() && (isAdmin() || resource.data.buyerId == request.auth.uid || (resource.data.seller is map && resource.data.seller.id == request.auth.uid));
+      allow get: if isValidId(chatId) && isThreadParticipant(resource.data);
+      allow create: if isValidId(chatId) && isSignedIn() && isValidChatThread(request.resource.data)
+        && (isAdmin() || request.resource.data.buyerId == request.auth.uid);
+      allow update: if isValidId(chatId) && isValidChatThread(request.resource.data) && isThreadParticipant(resource.data);
+      allow delete: if isValidId(chatId) && isSignedIn() && (isAdmin() || resource.data.buyerId == request.auth.uid);
+
+      match /messages/{messageId} {
+        allow read: if isValidId(chatId) && isThreadParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data);
+        allow create, update: if isValidId(chatId) && isValidId(messageId)
+          && isSignedIn()
+          && (isAdmin() || request.resource.data.senderId == request.auth.uid)
+          && isThreadParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data)
+          && request.resource.data.senderId is string
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000;
+        allow delete: if isValidId(chatId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    function isValidUserNotification(data) {
+      return data.userId is string
+        && data.userId.size() > 0
+        && data.userId.size() <= 128
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 200
+        && data.message is string
+        && data.message.size() > 0
+        && data.message.size() <= 1000
+        && (!('link' in data) || (data.link is string && data.link.size() <= 300));
+    }
+
+    // User Notifications (Owner reads own + global broadcasts; Admin creates all; Chat sender can notify recipient)
+    match /user_notifications/{notificationId} {
+      allow list: if isSignedIn() && (
+        isAdmin()
+        || resource.data.userId == request.auth.uid
+        || resource.data.userId == 'all'
+      );
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        isAdmin()
+        || resource.data.userId == request.auth.uid
+        || resource.data.userId == 'all'
+      );
+      allow create: if isValidId(notificationId) && isSignedIn()
+        && isValidUserNotification(request.resource.data)
+        && (
+          isAdmin()
+          || request.resource.data.userId == request.auth.uid
+          || (request.resource.data.type == 'message' && request.resource.data.senderId == request.auth.uid)
+        );
+      allow update: if isValidId(notificationId) && isSignedIn() && (
+        isAdmin()
+        || (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
+        )
+      );
+      allow delete: if isValidId(notificationId) && isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    // FCM Push Device Tokens (Owner manages own tokens; Admin can list/read for delivery & diagnostics)
+    match /fcm_tokens/{tokenId} {
+      allow list: if isAdmin();
+      allow get: if isValidId(tokenId) && isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create, update: if isValidId(tokenId) && isSignedIn()
+        && request.resource.data.userId is string
+        && request.resource.data.userId.size() > 0
+        && request.resource.data.userId.size() <= 128
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0
+        && request.resource.data.token.size() <= 512
+        && request.resource.data.platform in ['web', 'android']
+        && (isAdmin() || request.resource.data.userId == request.auth.uid);
+      allow delete: if isValidId(tokenId) && isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+    }
+
+    // Customer Care & System Activity Logs
+    match /activities/{activityId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(activityId) && isSignedIn();
+      allow update, delete: if isValidId(activityId) && isAdmin();
+    }
+
+    // Admin Activity & Audit Trail Logs
+    match /admin_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(logId) && isAdmin();
+    }
+
+    // System Settings & Site Configuration
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isValidId(settingId) && isAdmin();
+    }
+
+    // Manual Payment Verification System
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(paymentId) && isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending_verification';
+      allow update, delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    function isValidHelpSupportTicket(data) {
+      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.userName is string && data.userName.size() <= 120
+        && data.question is string && data.question.size() > 0 && data.question.size() <= 2000
+        && data.tier in ['simple', 'complex', 'critical']
+        && data.status in ['auto_replied', 'pending_admin_approval', 'admin_approved', 'escalated_human', 'resolved']
+        && (!('aiDraftReply' in data) || (data.aiDraftReply is string && data.aiDraftReply.size() <= 4000))
+        && (!('finalReply' in data) || (data.finalReply is string && data.finalReply.size() <= 4000))
+        && (!('messages' in data) || (data.messages is list && data.messages.size() <= 100));
+    }
+
+    // Isolated Customer Help & Support Center Tickets (never mixed into customer Inbox)
+    match /help_support_tickets/{ticketId} {
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow get: if isValidId(ticketId) && isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(ticketId) && isSignedIn()
+        && isValidHelpSupportTicket(request.resource.data)
+        && (isAdmin() || request.resource.data.userId == request.auth.uid);
+      allow update: if isValidId(ticketId) && isSignedIn()
+        && isValidHelpSupportTicket(request.resource.data)
+        && (isAdmin() || (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt'])
+        ));
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    // SMS & Email Notification Delivery Logs (Admin only)
+    match /notification_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Ad Live Notification Deduplication Locks (Admin only)
+    match /ad_live_notifications/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && isAdmin();
+    }
+  }
+}

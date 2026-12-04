@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product Ad",
+      "description": "Classified ad listing on MarketBD.Net",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "price": { "type": "number" },
+        "category": { "type": "string", "maxLength": 64 },
+        "division": { "type": "string", "maxLength": 64 },
+        "district": { "type": "string", "maxLength": 64 },
+        "sellerId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["active", "approved", "pending", "rejected", "sold", "expired"] },
+        "showPhoneNumber": { "type": "boolean", "description": "Whether the seller allowed buyers to see their phone number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["title", "price", "category"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Registered buyer or seller profile on MarketBD.Net",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 25 },
+        "email": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "enum": ["buyer", "seller", "admin"] },
+        "isVerified": { "type": "boolean" }
+      },
+      "required": ["name", "phone"]
+    },
+    "ChatThread": {
+      "title": "Chat Thread",
+      "description": "Buyer-seller and customer care conversation container",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "buyerId": { "type": "string", "maxLength": 128 },
+        "buyerName": { "type": "string", "maxLength": 120 },
+        "buyerPhone": { "type": "string", "maxLength": 30 },
+        "buyerEmail": { "type": "string", "maxLength": 150 },
+        "isCustomerCare": { "type": "boolean" },
+        "lastMessage": { "type": "string", "maxLength": 2000 },
+        "lastMessageTime": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "productId", "buyerId"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "In-app buyer to seller chat message",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "maxLength": 128 },
+        "receiverId": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["senderId", "receiverId", "text"]
+    },
+    "AdminActivityLog": {
+      "title": "Admin Activity Log",
+      "description": "Audit trail of key administrative operations performed by staff and superadmins",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string", "maxLength": 128 },
+        "adminName": { "type": "string", "maxLength": 100 },
+        "adminEmail": { "type": "string", "maxLength": 150 },
+        "action": { "type": "string", "maxLength": 200 },
+        "actionType": { "type": "string", "enum": ["ad_moderation", "site_maintenance", "user_management", "system_settings", "security"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetTitle": { "type": "string", "maxLength": 250 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["adminName", "action", "actionType", "timestamp"]
+    },
+    "ManualPayment": {
+      "title": "Manual Payment Submission",
+      "description": "User manual MFS payment verification submission (bKash, Nagad, Rocket)",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["bKash", "Nagad", "Rocket", "Upay"] },
+        "transactionId": { "type": "string", "maxLength": 100 },
+        "submittedAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "rejected"] }
+      },
+      "required": ["orderId", "paymentMethod", "transactionId", "status"]
+    },
+    "HelpSupportTicket": {
+      "title": "Customer Help & Support Ticket",
+      "description": "Isolated AI and Human Support Desk ticket exclusively inside Customer Help & Support Center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 30 },
+        "userEmail": { "type": "string", "maxLength": 150 },
+        "question": { "type": "string", "maxLength": 2000 },
+        "tier": { "type": "string", "enum": ["simple", "complex", "critical"] },
+        "status": { "type": "string", "enum": ["auto_replied", "pending_admin_approval", "admin_approved", "escalated_human", "resolved"] },
+        "aiDraftReply": { "type": "string", "maxLength": 4000 },
+        "finalReply": { "type": "string", "maxLength": 4000 },
+        "assignedAgent": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userName", "question", "tier", "status"]
+    },
+    "NotificationLog": {
+      "title": "Delivery Notification Log",
+      "description": "Audit log of SMS and Email notifications dispatched for Ad Live events and OTP fallback",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "adId": { "type": "string", "maxLength": 128 },
+        "purpose": { "type": "string", "enum": ["ad_live", "otp", "support"] },
+        "channel": { "type": "string", "enum": ["sms", "email"] },
+        "recipient": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["sent", "failed", "skipped"] },
+        "provider": { "type": "string", "maxLength": 100 },
+        "balanceChecked": { "type": "boolean" },
+        "smsBalance": { "type": "number" },
+        "error": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "purpose", "channel", "recipient", "status", "createdAt"]
+    },
+    "AdLiveNotification": {
+      "title": "Ad Live Notification Dedup Record",
+      "description": "Deduplication record preventing repeat SMS/Email triggers per approved Ad ID",
+      "type": "object",
+      "properties": {
+        "adId": { "type": "string", "maxLength": 128 },
+        "smsSent": { "type": "boolean" },
+        "emailSent": { "type": "boolean" },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 150 },
+        "sentAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["adId", "smsSent", "emailSent", "sentAt"]
+    },
+    "FcmDeviceToken": {
+      "title": "FCM Device Token",
+      "description": "Registered Firebase Cloud Messaging push token for Website browser or Android device",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "maxLength": 512 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["web", "android"] },
+        "deviceName": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 150 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["token", "userId", "platform", "isActive", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "User Notification",
+      "description": "Real-time customer notification record for Ad status, Chat, Payment, Expiry, Security, and Admin Announcements",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["ad_live", "ad_rejected", "new_message", "payment_status", "ad_sold", "ad_expired", "account_security", "admin_announcement"] },
+        "type": { "type": "string", "enum": ["message", "offer", "approval", "promotion", "system"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "link": { "type": "string", "maxLength": 300 },
+        "dedupKey": { "type": "string", "maxLength": 200 },
+        "isRead": { "type": "boolean" },
+        "time": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "title", "message", "isRead", "time"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Public classified ad listings"
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User account profiles and verification badges"
+    },
+    "/chats/{chatId}": {
+      "schema": "ChatThread",
+      "description": "Buyer-seller chat threads"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Direct messaging between buyers and sellers"
+    },
+    "/admin_logs/{logId}": {
+      "schema": "AdminActivityLog",
+      "description": "Real-time admin activity and audit trail logs"
+    },
+    "/activities/{activityId}": {
+      "schema": "AdminActivityLog",
+      "description": "System and user activity records"
+    },
+    "/payments/{paymentId}": {
+      "schema": "ManualPayment",
+      "description": "Manual payment verification records"
+    },
+    "/help_support_tickets/{ticketId}": {
+      "schema": "HelpSupportTicket",
+      "description": "Customer Help & Support Center AI and Human Desk tickets"
+    },
+    "/notification_logs/{logId}": {
+      "schema": "NotificationLog",
+      "description": "SMS and Email delivery tracking logs"
+    },
+    "/ad_live_notifications/{docId}": {
+      "schema": "AdLiveNotification",
+      "description": "Per-ad Ad Live notification deduplication locks"
+    },
+    "/fcm_tokens/{tokenId}": {
+      "schema": "FcmDeviceToken",
+      "description": "Registered FCM device tokens for Web and Android push delivery"
+    },
+    "/user_notifications/{notificationId}": {
+      "schema": "UserNotification",
+      "description": "Targeted user push and in-app notifications"
+    }
+  }
+}

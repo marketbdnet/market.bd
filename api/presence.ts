@@ -1,0 +1,156 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { safeParseJsonBody } from './_lib/http.js';
+
+export const PRESENCE_SESSION_TTL_MS = 120_000; // 2 minutes active session window
+
+export interface PresenceSessionRecord {
+  sessionId: string;
+  userId?: string;
+  role?: string;
+  isCustomer: boolean;
+  platform: 'web' | 'android';
+  lastSeenAt: number;
+}
+
+export interface PresenceStatsSummary {
+  totalOnline: number;
+  customerOnlineCount: number;
+  adminOnlineCount: number;
+  webOnlineCount: number;
+  androidOnlineCount: number;
+  trackingSource: 'realtime_session_heartbeat';
+  ttlSeconds: number;
+  updatedAt: string;
+}
+
+const activeSessions = new Map<string, PresenceSessionRecord>();
+
+export function pruneExpiredPresenceSessions(now = Date.now()): void {
+  for (const [id, rec] of activeSessions.entries()) {
+    if (!rec || now - rec.lastSeenAt > PRESENCE_SESSION_TTL_MS) {
+      activeSessions.delete(id);
+    }
+  }
+}
+
+export function computePresenceStats(now = Date.now()): PresenceStatsSummary {
+  pruneExpiredPresenceSessions(now);
+  let customerOnlineCount = 0;
+  let adminOnlineCount = 0;
+  let webOnlineCount = 0;
+  let androidOnlineCount = 0;
+
+  for (const rec of activeSessions.values()) {
+    if (rec.isCustomer) customerOnlineCount += 1;
+    else adminOnlineCount += 1;
+    if (rec.platform === 'android') androidOnlineCount += 1;
+    else webOnlineCount += 1;
+  }
+
+  return {
+    totalOnline: activeSessions.size,
+    customerOnlineCount,
+    adminOnlineCount,
+    webOnlineCount,
+    androidOnlineCount,
+    trackingSource: 'realtime_session_heartbeat',
+    ttlSeconds: Math.round(PRESENCE_SESSION_TTL_MS / 1000),
+    updatedAt: new Date(now).toISOString(),
+  };
+}
+
+export function recordPresenceHeartbeat(input: {
+  sessionId: string;
+  userId?: string;
+  role?: string;
+  isCustomer?: boolean;
+  platform?: string;
+  now?: number;
+}): PresenceStatsSummary {
+  const now = input.now ?? Date.now();
+  const cleanSessionId = String(input.sessionId || '').trim().slice(0, 128);
+  if (cleanSessionId) {
+    const roleStr = String(input.role || 'guest').trim().toLowerCase();
+    const isCustomer =
+      typeof input.isCustomer === 'boolean' ? input.isCustomer : roleStr !== 'admin';
+    const platform: 'web' | 'android' =
+      input.platform === 'android' ? 'android' : 'web';
+
+    activeSessions.set(cleanSessionId, {
+      sessionId: cleanSessionId,
+      userId: input.userId ? String(input.userId).trim().slice(0, 128) : undefined,
+      role: roleStr,
+      isCustomer,
+      platform,
+      lastSeenAt: now,
+    });
+  }
+  return computePresenceStats(now);
+}
+
+export function removePresenceSession(sessionId: string, now = Date.now()): PresenceStatsSummary {
+  const cleanSessionId = String(sessionId || '').trim().slice(0, 128);
+  if (cleanSessionId) {
+    activeSessions.delete(cleanSessionId);
+  }
+  return computePresenceStats(now);
+}
+
+export function clearAllPresenceSessionsForTest(): void {
+  activeSessions.clear();
+}
+
+export default function handler(req: VercelRequest | any, res: VercelResponse | any) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
+  const reqPath = String(req?.url || '').split('?')[0].toLowerCase();
+  const routeHint = String(req?.query?.__route || '').toLowerCase();
+  if (routeHint === 'health' || reqPath.endsWith('/health')) {
+    return res.status(200).json({ status: 'ok', name: 'MarketBD.Net Production API' });
+  }
+
+  try {
+    if (req.method === 'GET') {
+      const stats = computePresenceStats();
+      return res.status(200).json({ ok: true, ...stats });
+    }
+
+    if (req.method === 'POST') {
+      const body = safeParseJsonBody(req);
+      const action = String(body.action || 'heartbeat').trim();
+      const sessionId = String(body.sessionId || '').trim();
+
+      if (!sessionId) {
+        return res.status(400).json({ ok: false, error: 'sessionId is required' });
+      }
+
+      if (action === 'leave') {
+        const stats = removePresenceSession(sessionId);
+        return res.status(200).json({ ok: true, ...stats });
+      }
+
+      const ua = String(req?.headers?.['user-agent'] || '');
+      const inferredAndroid = /MarketBDAndroidApp|wv/i.test(ua);
+      const stats = recordPresenceHeartbeat({
+        sessionId,
+        userId: body.userId,
+        role: body.role,
+        isCustomer: typeof body.isCustomer === 'boolean' ? body.isCustomer : undefined,
+        platform: body.platform === 'android' || inferredAndroid ? 'android' : 'web',
+      });
+
+      return res.status(200).json({ ok: true, ...stats });
+    }
+
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Presence tracking error' });
+  }
+}

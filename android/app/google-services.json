@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1021638538195",
+    "project_id": "marketbdnet",
+    "storage_bucket": "marketbdnet.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1021638538195:android:a4aaedbb9b30a6a561b526",
+        "android_client_info": {
+          "package_name": "com.marketbd.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1021638538195-nosacv9r6ftbnndeodve5bit9j8aan6c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3eR7sWrK2_dOJcfc3zejZWOwcLhGoaOM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1021638538195-nosacv9r6ftbnndeodve5bit9j8aan6c.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
