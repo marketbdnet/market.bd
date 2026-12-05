@@ -1,0 +1,9 @@
+{
+  "firestore": {
+    "database": "ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707",
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}
