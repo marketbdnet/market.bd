@@ -348,3 +348,28 @@
   }
 }
 
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  aside,
+  header,
+  nav,
+  #admin-modules-directory {
+    display: none !important;
+  }
+  body,
+  html {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  #marketbd-printable-report,
+  #marketbd-printable-report * {
+    break-inside: avoid-page;
+    color: #0f172a !important;
+    background-color: #ffffff !important;
+  }
+}
+
+

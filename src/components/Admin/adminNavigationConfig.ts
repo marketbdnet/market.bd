@@ -9,6 +9,7 @@ import {
   Clock,
   CreditCard,
   DollarSign,
+  FileSpreadsheet,
   FileText,
   FolderTree,
   Globe,
@@ -63,7 +64,9 @@ export type AdminTabType =
   | 'billing'
   | 'payment-verification'
   | 'staff'
-  | 'security';
+  | 'security'
+  | 'banner-ads'
+  | 'analytics-reports';
 
 export type AdminLogicalGroupId =
   | 'dashboard_analytics'
@@ -122,6 +125,19 @@ export const ADMIN_LOGICAL_GROUPS: AdminLogicalGroup[] = [
         groupId: 'dashboard_analytics',
         icon: BarChart3,
         keywords: ['dashboard', 'overview', 'analytics', 'stats', 'home', 'ড্যাশবোর্ড'],
+      },
+      {
+        key: 'analytics-reports',
+        tab: 'analytics-reports',
+        labelBn: 'রিপোর্ট ও এক্সপোর্ট কেন্দ্র (PDF/Excel)',
+        labelEn: 'Reports & Export Center',
+        shortLabelBn: 'রিপোর্ট ও এক্সপোর্ট',
+        shortLabelEn: 'Reports & Export',
+        descBn: 'দৈনিক, মাসিক, বাৎসরিক বাস্তব ডাটা রিপোর্ট, প্রিন্ট/PDF, Excel ও CSV ডাউনলোড',
+        descEn: 'Daily, monthly, yearly real-data reports with Print/PDF, Excel & CSV exports',
+        groupId: 'dashboard_analytics',
+        icon: FileSpreadsheet,
+        keywords: ['reports', 'analytics', 'excel', 'csv', 'pdf', 'print', 'dhaka', 'রিপোর্ট', 'এক্সপোর্ট'],
       },
       {
         key: 'live',
@@ -377,6 +393,19 @@ export const ADMIN_LOGICAL_GROUPS: AdminLogicalGroup[] = [
         groupId: 'catalog_branding',
         icon: Sparkles,
         keywords: ['festival', 'greeting', 'eid', 'puja', 'banner', 'উৎসব'],
+      },
+      {
+        key: 'banner-ads',
+        tab: 'banner-ads',
+        labelBn: 'হোমপেজ ব্যানার অ্যাড ও রোটেশন',
+        labelEn: 'Homepage Banner Ads',
+        shortLabelBn: 'ব্যানার অ্যাড',
+        shortLabelEn: 'Banner Ads',
+        descBn: 'ওয়েলকাম বারের উপরে ছবি ও ভিডিও ব্যানার বিজ্ঞাপন, সময়সূচী ও রোটেশন',
+        descEn: 'Image/video banner ads above welcome bar with schedule, rotation & CTR stats',
+        groupId: 'catalog_branding',
+        icon: Layers,
+        keywords: ['banner', 'ads', 'video', 'slider', 'rotation', 'sponsor', 'ব্যানার', 'বিজ্ঞাপন'],
       },
       {
         key: 'cms',

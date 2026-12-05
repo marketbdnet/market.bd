@@ -12,6 +12,7 @@ import { formatPostDateTime } from '../utils/dateUtils';
 import { WatermarkedImage } from '../components/Product/WatermarkedImage';
 import { getAutoAdjustedShowcaseCardClass, getAutoAdjustedRecentCardClass } from '../utils/gridLayout';
 import { SEOHelmet } from '../components/SEO/SEOHelmet';
+import { HomepageBannerAdSlot } from '../components/Home/HomepageBannerAdSlot';
 import {
   Zap,
   LayoutGrid,
@@ -166,6 +167,9 @@ export const HomePage: React.FC = () => {
     <div className="w-full">
       <div className="space-y-4 sm:space-y-6 pb-12">
         <SEOHelmet />
+
+      {/* NEW SLIM HORIZONTAL BANNER AD SLOT (Below Notice Bar, Above Original Welcome Bar) */}
+      <HomepageBannerAdSlot />
 
       {/* MARKETBD SIGNATURE RED TOP FRONT-PAGE BAR */}
       <section className="bg-[#FF0000] dark:bg-[#B91C1C] text-white rounded-xl px-4 py-3 sm:px-5 sm:py-3.5 border border-[#CC0000] dark:border-red-900 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">

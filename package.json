@@ -28,7 +28,8 @@
     "react-dom": "^19.0.1",
     "react-pull-to-refresh": "^2.0.1",
     "sharp": "^0.35.3",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/compression": "^1.8.1",

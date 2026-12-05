@@ -35,6 +35,12 @@ import {
   SetOptions,
   setLogLevel
 } from 'firebase/firestore';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytesResumable,
+  getDownloadURL
+} from 'firebase/storage';
 import firebaseConfigData from '../../firebase-applet-config.json';
 
 // Configure Firestore log level to suppress benign internal stream cancellation notices
@@ -56,6 +62,7 @@ const firebaseConfig = {
 // Initialize Firebase App
 export const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
+export const firebaseStorage = getStorage(app);
 
 // Explicitly ensure robust browser local persistence across refreshes
 setPersistence(auth, browserLocalPersistence).catch((err) => {
@@ -381,6 +388,43 @@ export async function safeFirestoreDeleteDoc(docRef: DocumentReference): Promise
   }
 }
 
+export async function uploadMediaToFirebaseStorage(
+  file: File,
+  folder: 'banners' | 'branding',
+  onProgress?: (percent: number) => void
+): Promise<string> {
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext || 'bin'}`;
+  const targetRef = storageRef(firebaseStorage, `${folder}/${safeName}`);
+
+  return new Promise((resolve, reject) => {
+    const task = uploadBytesResumable(targetRef, file, {
+      contentType: file.type || 'application/octet-stream',
+      cacheControl: 'public, max-age=31536000',
+    });
+
+    task.on(
+      'state_changed',
+      (snap) => {
+        if (onProgress && snap.totalBytes > 0) {
+          onProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
+        }
+      },
+      (err) => {
+        reject(err);
+      },
+      async () => {
+        try {
+          const url = await getDownloadURL(task.snapshot.ref);
+          resolve(url);
+        } catch (err) {
+          reject(err);
+        }
+      }
+    );
+  });
+}
+
 export {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -406,6 +450,7 @@ export {
   where,
   getDocs
 };
+export { increment } from 'firebase/firestore';
 export type { ConfirmationResult, FirebaseUser };
 
 

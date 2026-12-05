@@ -29,6 +29,15 @@ import supportTicketsHandler from './api/_lib/supportTicketsHandler';
 import presenceHandler, { computePresenceStats } from './api/presence';
 import pushHandler, { dispatchPushNotification } from './api/push';
 import { safeParseJsonBody } from './api/_lib/http';
+import {
+  hydrateBannersFromFirestore,
+  getServerBannersState,
+  upsertServerBanner,
+  deleteServerBanner,
+  setServerBannerRotation,
+  trackServerBannerEvent,
+  getServerBannerAnalytics,
+} from './api/_lib/bannerSync';
 
 try {
   setLogLevel('error');
@@ -444,6 +453,88 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       });
     }
     res.json({ success: true, data: safeState });
+  });
+
+  app.get('/api/banners', async (req, res) => {
+    try {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      await hydrateBannersFromFirestore();
+      const action = String(req.query?.action || '').trim();
+      if (action === 'analytics') {
+        if (!isAuthorizedAdminRequest(req)) {
+          return res.status(401).json({ success: false, message: 'Admin authorization required' });
+        }
+        return res.json({ success: true, data: getServerBannerAnalytics() });
+      }
+      const state = getServerBannersState();
+      if (Array.isArray(sharedSyncState.bannerAds) && sharedSyncState.bannerAds.length > 0 && state.banners.length === 0) {
+        sharedSyncState.bannerAds.forEach((b: any) => upsertServerBanner(b));
+      }
+      if (sharedSyncState.bannerRotationSettings) {
+        setServerBannerRotation(sharedSyncState.bannerRotationSettings);
+      }
+      return res.json({ success: true, data: getServerBannersState() });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Banner fetch failed' });
+    }
+  });
+
+  app.post('/api/banners', (req, res) => {
+    try {
+      const body = req.body || {};
+      const action = String(req.query?.action || body?.action || '').trim();
+
+      if (action === 'track') {
+        const bannerId = String(body?.bannerId || '').trim();
+        const date = String(body?.date || '').trim();
+        if (!bannerId || !date) {
+          return res.status(400).json({ success: false, message: 'bannerId and date are required' });
+        }
+        trackServerBannerEvent({
+          bannerId,
+          date,
+          eventType: body?.eventType === 'click' ? 'click' : 'impression',
+          isUnique: Boolean(body?.isUnique),
+          platform: body?.platform === 'android' ? 'android' : 'web',
+        });
+        return res.json({ success: true });
+      }
+
+      if (!isAuthorizedAdminRequest(req)) {
+        return res.status(401).json({ success: false, message: 'Admin authorization required' });
+      }
+
+      if (action === 'upsert' && body?.banner && typeof body.banner === 'object') {
+        upsertServerBanner(body.banner);
+        const state = getServerBannersState();
+        sharedSyncState.bannerAds = state.banners;
+        sharedSyncState.updatedAt = new Date().toISOString();
+        persistSyncState();
+        return res.json({ success: true, data: state });
+      }
+
+      if (action === 'delete' && body?.bannerId) {
+        deleteServerBanner(String(body.bannerId));
+        const state = getServerBannersState();
+        sharedSyncState.bannerAds = state.banners;
+        sharedSyncState.updatedAt = new Date().toISOString();
+        persistSyncState();
+        return res.json({ success: true, data: state });
+      }
+
+      if (action === 'rotation' && body?.rotationSettings && typeof body.rotationSettings === 'object') {
+        setServerBannerRotation(body.rotationSettings);
+        const state = getServerBannersState();
+        sharedSyncState.bannerRotationSettings = state.rotationSettings;
+        sharedSyncState.updatedAt = new Date().toISOString();
+        persistSyncState();
+        return res.json({ success: true, data: state });
+      }
+
+      return res.status(400).json({ success: false, message: 'Invalid banner action' });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Banner update failed' });
+    }
   });
 
   // Admin Single-Device Session Management Endpoint

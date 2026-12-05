@@ -179,6 +179,57 @@
         "time": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "userId", "title", "message", "isRead", "time"]
+    },
+    "BannerAd": {
+      "title": "Homepage Banner Ad",
+      "description": "Slim horizontal image or video banner ad displayed immediately above the Welcome Bar",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "mediaUrl": { "type": "string", "maxLength": 850000 },
+        "posterUrl": { "type": "string", "maxLength": 850000 },
+        "mobileMediaUrl": { "type": "string", "maxLength": 850000 },
+        "linkUrl": { "type": "string", "maxLength": 500 },
+        "openInNewTab": { "type": "boolean" },
+        "ctaLabelBn": { "type": "string", "maxLength": 60 },
+        "ctaLabelEn": { "type": "string", "maxLength": 60 },
+        "badgeTextBn": { "type": "string", "maxLength": 40 },
+        "badgeTextEn": { "type": "string", "maxLength": 40 },
+        "backgroundColor": { "type": "string", "maxLength": 40 },
+        "placement": { "type": "string", "enum": ["homepage_above_welcome"] },
+        "isActive": { "type": "boolean" },
+        "priorityOrder": { "type": "number" },
+        "startAt": { "type": "string", "maxLength": 64 },
+        "endAt": { "type": "string", "maxLength": 64 },
+        "autoplay": { "type": "boolean" },
+        "muted": { "type": "boolean" },
+        "loop": { "type": "boolean" },
+        "durationSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 150 }
+      },
+      "required": ["id", "title", "mediaType", "mediaUrl", "placement", "isActive", "priorityOrder", "createdAt", "updatedAt"]
+    },
+    "BannerAnalytic": {
+      "title": "Banner Daily Analytics",
+      "description": "Daily Asia/Dhaka impression, unique view, click, and platform counters for homepage banner ads",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "bannerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "views": { "type": "number" },
+        "uniqueViews": { "type": "number" },
+        "clicks": { "type": "number" },
+        "webViews": { "type": "number" },
+        "androidViews": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "bannerId", "date", "views", "uniqueViews", "clicks", "webViews", "androidViews", "updatedAt"]
     }
   },
   "firestore": {
@@ -229,6 +280,14 @@
     "/user_notifications/{notificationId}": {
       "schema": "UserNotification",
       "description": "Targeted user push and in-app notifications"
+    },
+    "/banner_ads/{bannerId}": {
+      "schema": "BannerAd",
+      "description": "Scheduled homepage banner ads positioned above the Welcome Bar"
+    },
+    "/banner_analytics/{statId}": {
+      "schema": "BannerAnalytic",
+      "description": "Daily impression and click analytics for homepage banner ads"
     }
   }
 }

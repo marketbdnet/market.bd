@@ -7,6 +7,7 @@ import { getRemainingAutoApproveTime } from '../utils/autoApprovalTimer';
 import { isProductPublicActive, isProductPending, isProductRejected } from '../utils/productStatus';
 import { isEffectiveAdmin } from '../utils/authOwnership';
 import { WatermarkedImage } from '../components/Product/WatermarkedImage';
+import { compressImageFileToDataUrl, estimateDataUrlBytes } from '../utils/imageUtils';
 import marketBdLogoImg from '../assets/images/marketbd_official_logo.jpg';
 import samplePhoneImg from '../assets/images/sub_combo_smartphones.jpg';
 import catMobileImg from '../assets/images/cat_mobile_isolated_1785510896303.jpg';
@@ -65,6 +66,8 @@ import { PaymentPartnersAdminPanel } from '../components/Admin/PaymentPartnersAd
 import { PaymentAccountsAdminPanel } from '../components/Admin/PaymentAccountsAdminPanel';
 import { SystemNoticeAdminPanel } from '../components/Admin/SystemNoticeAdminPanel';
 import { FestivalGreetingAdminPanel } from '../components/Admin/FestivalGreetingAdminPanel';
+import { BannerAdsAdminPanel } from '../components/Admin/BannerAdsAdminPanel';
+import { AnalyticsReportsAdminPanel } from '../components/Admin/AnalyticsReportsAdminPanel';
 import { ClockSettingsAdminPanel } from '../components/Admin/ClockSettingsAdminPanel';
 import { CategoryAdminPanel } from '../components/Admin/CategoryAdminPanel';
 import { BusinessShopAdminPanel } from '../components/Admin/BusinessShopAdminPanel';
@@ -393,7 +396,15 @@ export const AdminPage: React.FC = () => {
   };
 
   const [logoInput, setLogoInput] = useState<string>(customLogoUrl);
-  const [logoSuccessMsg, setLogoSuccessMsg] = useState<boolean>(false);
+  const [stagedLogoUrl, setStagedLogoUrl] = useState<string | null>(null);
+  const [stagedLogoMeta, setStagedLogoMeta] = useState<{
+    sizeKb: number;
+    width?: number;
+    height?: number;
+    fileName?: string;
+  } | null>(null);
+  const [isLogoProcessing, setIsLogoProcessing] = useState<boolean>(false);
+  const [logoSuccessMsg, setLogoSuccessMsg] = useState<string>('');
   const [logoErrorMsg, setLogoErrorMsg] = useState<string>('');
   const logoFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -401,31 +412,98 @@ export const AdminPage: React.FC = () => {
   const [activitySearch, setActivitySearch] = useState<string>('');
   const [activityFilter, setActivityFilter] = useState<string>('all');
 
-  // Direct Image File Upload Handler
-  const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
+  const stageLogoFileForPreview = async (file: File) => {
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
+    if (!file.type || (!file.type.startsWith('image/') && !allowedTypes.includes(file.type))) {
       setLogoErrorMsg(
         language === 'bn'
-          ? 'অনুগ্রহ করে শুধুমাত্র ছবি ফাইল (PNG, JPG, WebP) নির্বাচন করুন।'
-          : 'Please select a valid image file (PNG, JPG, WebP).'
+          ? 'অনুগ্রহ করে শুধুমাত্র PNG, JPG, WebP বা SVG ফরম্যাটের ছবি নির্বাচন করুন।'
+          : 'Please select a valid PNG, JPG, WebP, or SVG image file.'
       );
-      setTimeout(() => setLogoErrorMsg(''), 4000);
+      setTimeout(() => setLogoErrorMsg(''), 4500);
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setLogoErrorMsg(
+        language === 'bn'
+          ? 'ছবির ফাইল সাইজ ৫ MB-এর কম হতে হবে।'
+          : 'Logo file size must be under 5 MB.'
+      );
+      setTimeout(() => setLogoErrorMsg(''), 4500);
       return;
     }
 
     setLogoErrorMsg('');
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64Data = reader.result as string;
-      setLogoInput(base64Data);
-      setCustomLogoUrl(base64Data);
-      setLogoSuccessMsg(true);
-      setTimeout(() => setLogoSuccessMsg(false), 3000);
-    };
-    reader.readAsDataURL(file);
+    setLogoSuccessMsg('');
+    setIsLogoProcessing(true);
+
+    try {
+      const optimizedDataUrl = await compressImageFileToDataUrl(file, {
+        maxWidth: 512,
+        maxHeight: 512,
+        maxDataUrlLength: 200_000,
+      });
+
+      const sizeKb = Math.max(1, Math.round(estimateDataUrlBytes(optimizedDataUrl) / 1024));
+      let width: number | undefined;
+      let height: number | undefined;
+      try {
+        await new Promise<void>(resolve => {
+          const probe = new window.Image();
+          probe.onload = () => {
+            width = probe.naturalWidth || probe.width;
+            height = probe.naturalHeight || probe.height;
+            resolve();
+          };
+          probe.onerror = () => resolve();
+          probe.src = optimizedDataUrl;
+        });
+      } catch {}
+
+      setStagedLogoUrl(optimizedDataUrl);
+      setStagedLogoMeta({ sizeKb, width, height, fileName: file.name });
+      setLogoInput(optimizedDataUrl);
+    } catch (err: any) {
+      setLogoErrorMsg(
+        err?.message ||
+          (language === 'bn'
+            ? 'লোগো ছবিটি অপ্টিমাইজ করা যায়নি। অন্য একটি PNG/JPG/WebP ছবি দিন।'
+            : 'Unable to optimize logo image. Please try another PNG/JPG/WebP file.')
+      );
+    } finally {
+      setIsLogoProcessing(false);
+    }
+  };
+
+  // Direct Image File Upload Handler (Stages preview before applying live)
+  const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    stageLogoFileForPreview(file);
+  };
+
+  const applyStagedLogoLive = () => {
+    if (!stagedLogoUrl) return;
+    setCustomLogoUrl(stagedLogoUrl);
+    setLogoInput(stagedLogoUrl);
+    setStagedLogoUrl(null);
+    setStagedLogoMeta(null);
+    setLogoErrorMsg('');
+    setLogoSuccessMsg(
+      language === 'bn'
+        ? 'অভিনন্দন! আপনার নতুন লোগো সফলভাবে লাইভ ওয়েবসাইটে অ্যাপ্লাই ও সিঙ্ক হয়েছে।'
+        : 'Success! Staged logo has been applied live across MarketBD.Net.'
+    );
+    setTimeout(() => setLogoSuccessMsg(''), 4000);
+  };
+
+  const cancelStagedLogo = () => {
+    setStagedLogoUrl(null);
+    setStagedLogoMeta(null);
+    setLogoInput(customLogoUrl);
+    setLogoErrorMsg('');
   };
 
   // Rejection Modal State
@@ -1801,16 +1879,16 @@ export const AdminPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300 text-xs font-black px-2.5 py-1 rounded-full border border-pink-200 dark:border-pink-800">
-                Admin Branding
+                Admin Branding • Preview &amp; Apply
               </span>
               <h3 className="font-extrabold text-slate-900 dark:text-slate-100 text-lg">
-                {language === 'bn' ? 'MarketBD.Net সাইট লোগো আপলোড (Market Logo)' : 'MarketBD.Net Logo Upload Settings'}
+                {language === 'bn' ? 'MarketBD.Net ডাইনামিক লোগো ম্যানেজমেন্ট' : 'MarketBD.Net Dynamic Logo Management'}
               </h3>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {language === 'bn'
-                ? 'আপনার ফোন বা কম্পিউটারের গ্যালারি থেকে সরাসরি ছবি সিলেক্ট করে আপলোড করুন। ওয়েবসাইট হেডারে সাথে সাথেই লোগো পরিবর্তিত হবে।'
-                : 'Select and upload a photo directly from your device gallery or computer. The site logo in the header will update instantly.'}
+                ? 'ছবি সিলেক্ট করে প্রথমে প্রিভিউ দেখুন। ভালো লাগলে "Apply Logo" বাটনে ক্লিক করলে লাইভ সাইট ও অ্যাপের হেডারে আপডেট হবে—বা যেকোনো সময় অফিসিয়াল লোগোতে রিসেট করুন।'
+                : 'Select a logo to preview safely in both light & dark headers before applying live, or reset to the original MarketBD.Net logo anytime.'}
             </p>
           </div>
 
@@ -1818,7 +1896,7 @@ export const AdminPage: React.FC = () => {
           <input
             type="file"
             ref={logoFileInputRef}
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml"
             onChange={handleLogoFileUpload}
             className="hidden"
           />
@@ -1830,95 +1908,172 @@ export const AdminPage: React.FC = () => {
             onDrop={e => {
               e.preventDefault();
               const file = e.dataTransfer.files?.[0];
-              if (file && file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const base64Data = reader.result as string;
-                  setLogoInput(base64Data);
-                  setCustomLogoUrl(base64Data);
-                  setLogoSuccessMsg(true);
-                  setTimeout(() => setLogoSuccessMsg(false), 3000);
-                };
-                reader.readAsDataURL(file);
-              }
+              if (file) stageLogoFileForPreview(file);
             }}
-            className="p-8 bg-pink-50/40 dark:bg-slate-800/60 border-2 border-dashed border-pink-400 dark:border-pink-600 hover:border-pink-600 dark:hover:border-pink-400 rounded-3xl cursor-pointer text-center transition group flex flex-col items-center justify-center gap-3"
+            className="p-7 bg-pink-50/40 dark:bg-slate-800/60 border-2 border-dashed border-pink-400 dark:border-pink-600 hover:border-pink-600 dark:hover:border-pink-400 rounded-3xl cursor-pointer text-center transition group flex flex-col items-center justify-center gap-3"
           >
-            <div className="w-16 h-16 rounded-2xl bg-pink-100 dark:bg-pink-950/80 text-pink-600 dark:text-pink-300 flex items-center justify-center group-hover:scale-110 transition shadow-inner">
-              <Upload className="w-8 h-8" />
+            <div className="w-14 h-14 rounded-2xl bg-pink-100 dark:bg-pink-950/80 text-pink-600 dark:text-pink-300 flex items-center justify-center group-hover:scale-110 transition shadow-inner">
+              <Upload className="w-7 h-7" />
             </div>
             <div>
               <h4 className="font-black text-slate-900 dark:text-white text-base">
-                {language === 'bn' ? 'ডিভাইস / গ্যালারি থেকে সরাসরি ছবি সিলেক্ট করুন' : 'Click to Select & Upload Image File'}
+                {isLogoProcessing
+                  ? language === 'bn'
+                    ? 'লোগো অপ্টিমাইজ ও প্রিভিউ প্রস্তুত হচ্ছে...'
+                    : 'Optimizing & preparing logo preview...'
+                  : language === 'bn'
+                  ? 'নতুন লোগো সিলেক্ট করুন (প্রথমে প্রিভিউ দেখাবে)'
+                  : 'Click or Drop New Logo File (Pre-Apply Preview)'}
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {language === 'bn' ? 'মোবাইল/পিসি গ্যালারি থেকে সিলেক্ট করুন অথবা এখানে ড্রাইভ/ছবি ড্র্যাগ অ্যান্ড ড্রপ করুন' : 'Supports PNG, JPG, JPEG, WebP or SVG format'}
+                {language === 'bn'
+                  ? 'PNG, JPG, WebP বা SVG • সর্বোচ্চ ৫ MB • অটো-অপ্টিমাইজড (Max 512×512)'
+                  : 'Supports PNG, JPG, WebP or SVG • Auto-optimized under 200KB for fast loading'}
               </p>
             </div>
             <button
               type="button"
-              onClick={(e) => {
+              onClick={e => {
                 e.stopPropagation();
                 logoFileInputRef.current?.click();
               }}
               className="px-6 py-2.5 bg-pink-600 hover:bg-pink-700 text-white font-black text-xs rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer mt-1"
             >
               <Image className="w-4 h-4" />
-              <span>{language === 'bn' ? 'ছবি ব্রাউজ বা সিলেক্ট করুন' : 'Browse Gallery Photo'}</span>
+              <span>{language === 'bn' ? 'ছবি ব্রাউজ করে প্রিভিউ দেখুন' : 'Browse Photo for Preview'}</span>
             </button>
           </div>
 
-          {/* Current Live Preview Card */}
-          <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-                {language === 'bn' ? 'লাইভ প্রিভিউ (বর্তমান সাইট হেডার)' : 'Live Header Logo Preview'}
-              </span>
-              <div className="flex items-center gap-2.5 mt-2 p-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-                {logoInput || customLogoUrl ? (
+          {/* Side-by-Side Live vs Pending Preview & Apply/Cancel/Reset */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Currently Active Live Logo */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-4">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
+                    {language === 'bn' ? 'বর্তমান লাইভ হেডার লোগো (Active)' : 'Currently Active Live Logo'}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                    LIVE
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 mt-2 p-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
                   <img
-                    src={logoInput || customLogoUrl}
-                    alt="Logo Preview"
+                    src={customLogoUrl || marketBdLogoImg}
+                    alt="Current Live Logo"
                     className="h-10 w-10 object-cover rounded-xl border border-red-500 bg-black shadow-xs"
-                    onError={(e) => {
+                    onError={e => {
                       e.currentTarget.onerror = null;
                       e.currentTarget.src = marketBdLogoImg;
                     }}
                   />
-                ) : (
-                  <img
-                    src={marketBdLogoImg}
-                    alt="MarketBD.Net Official Logo"
-                    className="h-10 w-10 object-cover rounded-xl border border-red-500 bg-black shadow-xs"
-                  />
-                )}
-                <div className="bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex flex-col justify-center">
-                  <span className="text-xl font-black flex items-center gap-0">
-                    <span className="text-red-500 font-black">M</span>
-                    <span className="text-white font-black">arketBD.</span>
-                    <span className="text-red-500 font-black">Net</span>
-                  </span>
-                  <span className="text-[10px] block text-white font-bold">
-                    {OFFICIAL_SLOGAN}
-                  </span>
+                  <div className="bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex flex-col justify-center">
+                    <span className="text-xl font-black flex items-center gap-0">
+                      <span className="text-red-500 font-black">M</span>
+                      <span className="text-white font-black">arketBD.</span>
+                      <span className="text-red-500 font-black">Net</span>
+                    </span>
+                    <span className="text-[10px] block text-white font-bold">
+                      {OFFICIAL_SLOGAN}
+                    </span>
+                  </div>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStagedLogoUrl(null);
+                    setStagedLogoMeta(null);
+                    setCustomLogoUrl(marketBdLogoImg);
+                    setLogoInput(marketBdLogoImg);
+                    setLogoSuccessMsg(
+                      language === 'bn'
+                        ? 'অফিসিয়াল মূল MarketBD.Net লোগোতে রিসেট করা হয়েছে।'
+                        : 'Restored original official MarketBD.Net logo.'
+                    );
+                    setTimeout(() => setLogoSuccessMsg(''), 4000);
+                  }}
+                  className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                  <span>{language === 'bn' ? 'অফিসিয়াল লোগোতে রিসেট করুন' : 'Reset to Original Logo'}</span>
+                </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomLogoUrl(marketBdLogoImg);
-                  setLogoInput(marketBdLogoImg);
-                  setLogoSuccessMsg(true);
-                  setTimeout(() => setLogoSuccessMsg(false), 3000);
-                }}
-                className="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl transition cursor-pointer flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-4 h-4 text-slate-600 dark:text-slate-300" />
-                <span>{language === 'bn' ? 'অফিসিয়াল নতুন লোগোতে রিকভার করুন' : 'Reset to Official Logo'}</span>
-              </button>
+            {/* Pending Draft Preview Card (Requires Explicit Apply) */}
+            <div
+              className={`p-4 rounded-2xl border flex flex-col justify-between gap-4 ${
+                stagedLogoUrl
+                  ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-400 dark:border-amber-700'
+                  : 'bg-slate-50/60 dark:bg-slate-800/40 border-dashed border-slate-300 dark:border-slate-700'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase text-amber-700 dark:text-amber-400 tracking-wider">
+                    {language === 'bn' ? 'নতুন লোগো প্রিভিউ (অ্যাপ্লাই করার আগে)' : 'Pending Logo Preview (Not Live Yet)'}
+                  </span>
+                  {stagedLogoMeta && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 text-slate-700 dark:text-slate-200">
+                      {stagedLogoMeta.width && stagedLogoMeta.height
+                        ? `${stagedLogoMeta.width}×${stagedLogoMeta.height}px • `
+                        : ''}
+                      {stagedLogoMeta.sizeKb} KB
+                    </span>
+                  )}
+                </div>
+
+                {stagedLogoUrl ? (
+                  <div className="space-y-2 mt-2">
+                    <div className="flex items-center gap-2.5 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+                      <img
+                        src={stagedLogoUrl}
+                        alt="Staged Logo Preview Light"
+                        className="h-10 w-10 object-cover rounded-xl border border-red-500 bg-black shadow-xs"
+                      />
+                      <div className="bg-slate-950 px-3 py-1 rounded-xl border border-slate-800 flex flex-col justify-center">
+                        <span className="text-lg font-black flex items-center gap-0">
+                          <span className="text-red-500 font-black">M</span>
+                          <span className="text-white font-black">arketBD.</span>
+                          <span className="text-red-500 font-black">Net</span>
+                        </span>
+                        <span className="text-[9px] block text-white font-bold">
+                          Light Header Preview
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-2 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-400">
+                    {language === 'bn'
+                      ? 'উপর থেকে ছবি সিলেক্ট বা নিচ থেকে প্রি-সেট ক্লিক করলে এখানে অ্যাপ্লাই-পূর্ব প্রিভিউ দেখাবে'
+                      : 'Select an image or preset below to preview safely before applying live'}
+                  </div>
+                )}
+              </div>
+
+              {stagedLogoUrl && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={applyStagedLogoLive}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>{language === 'bn' ? 'Apply Logo (লাইভ করুন)' : 'Apply Logo Live'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelStagedLogo}
+                    className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs rounded-xl transition cursor-pointer"
+                  >
+                    {language === 'bn' ? 'বাতিল করুন' : 'Cancel'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1930,19 +2085,15 @@ export const AdminPage: React.FC = () => {
 
           {logoSuccessMsg && (
             <div className="p-3 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2 border border-emerald-300 dark:border-emerald-800">
-              <Check className="w-4 h-4 text-emerald-600" />
-              <span>
-                {language === 'bn'
-                  ? 'অভিনন্দন! আপনার আপলোডকৃত লোগো সফলভাবে সাইটে যুক্ত হয়েছে।'
-                  : 'Success! Uploaded logo saved and applied across the marketplace.'}
-              </span>
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{logoSuccessMsg}</span>
             </div>
           )}
 
-          {/* Preset Logos Option */}
+          {/* Preset Logos Option (Also stages into Preview first) */}
           <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              {language === 'bn' ? 'অথবা রেডিমেড প্রি-সেট লোগো নির্বাচন করুন:' : 'Or Select a Preset Logo:'}
+              {language === 'bn' ? 'অথবা রেডিমেড প্রি-সেট লোগো প্রিভিউয়ের জন্য সিলেক্ট করুন:' : 'Or Select a Preset Logo to Preview:'}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
@@ -1967,13 +2118,13 @@ export const AdminPage: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => {
+                    setStagedLogoUrl(preset.url);
+                    setStagedLogoMeta({ sizeKb: 18, fileName: preset.title });
                     setLogoInput(preset.url);
-                    setCustomLogoUrl(preset.url);
-                    setLogoSuccessMsg(true);
-                    setTimeout(() => setLogoSuccessMsg(false), 3000);
+                    setLogoErrorMsg('');
                   }}
                   className={`p-3 rounded-2xl border text-left flex items-center gap-3 transition cursor-pointer ${
-                    logoInput === preset.url
+                    (stagedLogoUrl || customLogoUrl) === preset.url
                       ? 'border-pink-600 bg-pink-50 dark:bg-pink-950/50 ring-2 ring-pink-500/30'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50'
                   }`}
@@ -1981,7 +2132,7 @@ export const AdminPage: React.FC = () => {
                   <img src={preset.url} alt="" className="w-10 h-10 object-cover rounded-xl shrink-0" />
                   <div className="min-w-0">
                     <span className="font-bold text-xs text-slate-900 dark:text-slate-100 block truncate">{preset.title}</span>
-                    <span className="text-[10px] text-pink-600 font-semibold">{language === 'bn' ? 'সিলেক্ট করুন' : 'Click to select'}</span>
+                    <span className="text-[10px] text-pink-600 font-semibold">{language === 'bn' ? 'প্রিভিউ দেখুন' : 'Preview'}</span>
                   </div>
                 </button>
               ))}
@@ -2192,6 +2343,12 @@ export const AdminPage: React.FC = () => {
 
       {/* Scheduled Festival & National Day Greeting Manager */}
       {adminTab === 'festival' && <FestivalGreetingAdminPanel />}
+
+      {/* Homepage Banner Ads & Rotation Manager */}
+      {adminTab === 'banner-ads' && <BannerAdsAdminPanel />}
+
+      {/* Dhaka Reports & Multi-Format Export Center */}
+      {adminTab === 'analytics-reports' && <AnalyticsReportsAdminPanel />}
 
       {/* Live Clock Customization Panel */}
       {adminTab === 'clock' && <ClockSettingsAdminPanel />}

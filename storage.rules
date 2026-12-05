@@ -1,0 +1,44 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null && (
+        (request.auth.token.email_verified == true &&
+          request.auth.token.email is string && (
+            request.auth.token.email.lower() == "admin@marketbd.net" ||
+            request.auth.token.email.lower() == "official.marketbd@gmail.com" ||
+            request.auth.token.email.lower() == "official.marketsbd@gmail.com" ||
+            request.auth.token.email.lower() == "graphicsdesign23@gmail.com"
+          )) ||
+        request.auth.token.admin == true
+      );
+    }
+
+    // Homepage Banner Ads (images up to 5MB, MP4/WebM videos up to 25MB)
+    match /banners/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource != null
+        && (
+          (request.resource.contentType.matches('image/.*') && request.resource.size <= 5 * 1024 * 1024) ||
+          (request.resource.contentType in ['video/mp4', 'video/webm'] && request.resource.size <= 25 * 1024 * 1024)
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Brand Logo Uploads (images up to 2MB)
+    match /branding/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource != null
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size <= 2 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+  }
+}

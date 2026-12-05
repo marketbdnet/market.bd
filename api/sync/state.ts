@@ -1,6 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { verifyAdminRequest } from '../admin-auth.js';
 import { fetchWithTimeout, safeParseJsonBody } from '../_lib/http.js';
+import {
+  hydrateBannersFromFirestore,
+  getServerBannersState,
+  upsertServerBanner,
+  deleteServerBanner,
+  setServerBannerRotation,
+  trackServerBannerEvent,
+  getServerBannerAnalytics,
+} from '../_lib/bannerSync.js';
 
 const FIRESTORE_BASE_URL =
   'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents';
@@ -15,6 +24,7 @@ const ALLOWED_ORIGINS = new Set([
 let sharedDeletedProductIds: string[] = [];
 let sharedClockSettings: any = null;
 let sharedFestivalGreeting: any = null;
+let sharedBranding: any = null;
 let lastFirestoreSyncAt = 0;
 const SYNC_CACHE_TTL_MS = 15_000;
 
@@ -42,10 +52,11 @@ async function hydrateSharedFirestoreSettings() {
     return;
   }
   try {
-    const [delRes, clockRes, festRes] = await Promise.all([
+    const [delRes, clockRes, festRes, brandRes] = await Promise.all([
       fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/deleted_products`, {}, 2500).catch(() => null),
       fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/clock_settings`, {}, 2500).catch(() => null),
       fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/festival_greeting`, {}, 2500).catch(() => null),
+      fetchWithTimeout(`${FIRESTORE_BASE_URL}/settings/branding`, {}, 2500).catch(() => null),
     ]);
 
     if (delRes && delRes.ok) {
@@ -81,10 +92,81 @@ async function hydrateSharedFirestoreSettings() {
         }
       }
     }
+
+    if (brandRes && brandRes.ok) {
+      const brandJson: any = await brandRes.json();
+      const val = decodeFirestoreVal(brandJson?.fields?.value) || null;
+      if (val && typeof val === 'object') {
+        sharedBranding = val;
+      }
+    }
     lastFirestoreSyncAt = now;
   } catch {
     // Non-fatal fallback to cached values
   }
+}
+
+async function handleBannerRoute(req: VercelRequest | any, res: VercelResponse | any, isAdmin: boolean) {
+  await hydrateBannersFromFirestore();
+
+  if (req.method === 'GET') {
+    const action = String(req.query?.action || '').trim();
+    if (action === 'analytics') {
+      if (!isAdmin) {
+        return res.status(401).json({ success: false, message: 'Admin authorization required' });
+      }
+      return res.status(200).json({ success: true, data: getServerBannerAnalytics() });
+    }
+    return res.status(200).json({ success: true, data: getServerBannersState() });
+  }
+
+  if (req.method === 'POST') {
+    const body = safeParseJsonBody(req);
+    const action = String(req.query?.action || body?.action || '').trim();
+
+    if (action === 'track') {
+      const bannerId = String(body?.bannerId || '').trim();
+      const date = String(body?.date || '').trim();
+      const eventType = body?.eventType === 'click' ? 'click' : 'impression';
+      if (!bannerId || !date) {
+        return res.status(400).json({ success: false, message: 'bannerId and date are required' });
+      }
+      trackServerBannerEvent({
+        bannerId,
+        date,
+        eventType,
+        isUnique: Boolean(body?.isUnique),
+        platform: body?.platform === 'android' ? 'android' : 'web',
+      });
+      return res.status(200).json({ success: true });
+    }
+
+    if (!isAdmin) {
+      return res.status(401).json({ success: false, message: 'Admin authorization required' });
+    }
+
+    if (action === 'upsert' && body?.banner && typeof body.banner === 'object') {
+      if (JSON.stringify(body.banner).length > 900_000) {
+        return res.status(413).json({ success: false, message: 'Banner payload exceeds 900KB limit' });
+      }
+      upsertServerBanner(body.banner);
+      return res.status(200).json({ success: true, data: getServerBannersState() });
+    }
+
+    if (action === 'delete' && body?.bannerId) {
+      deleteServerBanner(String(body.bannerId));
+      return res.status(200).json({ success: true, data: getServerBannersState() });
+    }
+
+    if (action === 'rotation' && body?.rotationSettings && typeof body.rotationSettings === 'object') {
+      setServerBannerRotation(body.rotationSettings);
+      return res.status(200).json({ success: true, data: getServerBannersState() });
+    }
+
+    return res.status(400).json({ success: false, message: 'Invalid banner action' });
+  }
+
+  return res.status(405).json({ success: false, message: `Method ${req.method} Not Allowed` });
 }
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
@@ -104,8 +186,13 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   }
 
   try {
-    await hydrateSharedFirestoreSettings();
     const isAdmin = verifyAdminRequest(req);
+
+    if (req.query?.__route === 'banners') {
+      return await handleBannerRoute(req, res, isAdmin);
+    }
+
+    await hydrateSharedFirestoreSettings();
 
     const responseState = {
       siteMaintenance: {
@@ -127,7 +214,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       clockSettings: sharedClockSettings,
       festivalGreeting: sharedFestivalGreeting,
       paymentPartners: null,
-      branding: null,
+      branding: sharedBranding,
       appRelease: null,
       deletedProductIds: sharedDeletedProductIds,
       ...(isAdmin ? { adminActiveSession: null } : {}),
@@ -181,6 +268,21 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         lastFirestoreSyncAt = Date.now();
       }
 
+      const incomingBranding = updates.branding;
+      if (incomingBranding && typeof incomingBranding === 'object') {
+        if (JSON.stringify(incomingBranding).length > 900_000) {
+          return res.status(413).json({
+            success: false,
+            message: 'Branding payload exceeds 900KB limit; please compress logo image.',
+          });
+        }
+        sharedBranding = {
+          ...incomingBranding,
+          updatedAt: new Date().toISOString(),
+        };
+        lastFirestoreSyncAt = Date.now();
+      }
+
       return res.status(200).json({
         success: true,
         message: 'Sync state received',
@@ -189,6 +291,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           ...updates,
           clockSettings: sharedClockSettings,
           festivalGreeting: sharedFestivalGreeting,
+          branding: sharedBranding,
           deletedProductIds: sharedDeletedProductIds
         }
       });

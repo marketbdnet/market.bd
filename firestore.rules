@@ -242,5 +242,75 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create, update, delete: if isValidId(docId) && isAdmin();
     }
+
+    function isValidBannerAd(data) {
+      return data.keys().hasAll(['id', 'title', 'mediaType', 'mediaUrl', 'placement', 'isActive', 'priorityOrder', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.mediaType in ['image', 'video']
+        && data.mediaUrl is string && data.mediaUrl.size() > 0 && data.mediaUrl.size() <= 850000
+        && data.placement in ['homepage_above_welcome']
+        && data.isActive is bool
+        && data.priorityOrder is number && data.priorityOrder >= 0 && data.priorityOrder <= 10000
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240))
+        && (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 850000))
+        && (!('mobileMediaUrl' in data) || (data.mobileMediaUrl is string && data.mobileMediaUrl.size() <= 850000))
+        && (!('linkUrl' in data) || (data.linkUrl is string && data.linkUrl.size() <= 500))
+        && (!('ctaLabelBn' in data) || (data.ctaLabelBn is string && data.ctaLabelBn.size() <= 60))
+        && (!('ctaLabelEn' in data) || (data.ctaLabelEn is string && data.ctaLabelEn.size() <= 60))
+        && (!('badgeTextBn' in data) || (data.badgeTextBn is string && data.badgeTextBn.size() <= 40))
+        && (!('badgeTextEn' in data) || (data.badgeTextEn is string && data.badgeTextEn.size() <= 40));
+    }
+
+    function isValidBannerAnalytic(data) {
+      return data.keys().hasAll(['id', 'bannerId', 'date', 'views', 'uniqueViews', 'clicks', 'webViews', 'androidViews', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'bannerId', 'date', 'views', 'uniqueViews', 'clicks', 'webViews', 'androidViews', 'updatedAt'])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.bannerId is string && data.bannerId.size() > 0 && data.bannerId.size() <= 128
+        && data.date is string && data.date.size() <= 16 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.views is number && data.views >= 0 && data.views <= 100000000
+        && data.uniqueViews is number && data.uniqueViews >= 0 && data.uniqueViews <= 100000000
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 100000000
+        && data.webViews is number && data.webViews >= 0 && data.webViews <= 100000000
+        && data.androidViews is number && data.androidViews >= 0 && data.androidViews <= 100000000
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    // Scheduled Homepage Banner Ads (Public read for visitors, Admin-only write)
+    match /banner_ads/{bannerId} {
+      allow list: if true;
+      allow get: if isValidId(bannerId);
+      allow create, update: if isValidId(bannerId)
+        && isAdmin()
+        && isValidBannerAd(request.resource.data);
+      allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
+    // Daily Banner Impressions & Clicks Analytics (Admin read, controlled atomic increment)
+    match /banner_analytics/{statId} {
+      allow list: if isAdmin();
+      allow get: if isValidId(statId) && isAdmin();
+      allow create: if isValidId(statId)
+        && isValidBannerAnalytic(request.resource.data)
+        && (isAdmin() || (
+          request.resource.data.views <= 5
+          && request.resource.data.uniqueViews <= 5
+          && request.resource.data.clicks <= 5
+        ));
+      allow update: if isValidId(statId)
+        && isValidBannerAnalytic(request.resource.data)
+        && (isAdmin() || (
+          request.resource.data.bannerId == resource.data.bannerId
+          && request.resource.data.date == resource.data.date
+          && request.resource.data.views >= resource.data.views
+          && request.resource.data.uniqueViews >= resource.data.uniqueViews
+          && request.resource.data.clicks >= resource.data.clicks
+          && (request.resource.data.views - resource.data.views) <= 5
+          && (request.resource.data.clicks - resource.data.clicks) <= 5
+        ));
+      allow delete: if isValidId(statId) && isAdmin();
+    }
   }
 }

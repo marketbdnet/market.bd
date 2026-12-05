@@ -175,6 +175,8 @@ export const TAB_PERMISSION_MAPPING: Record<string, AdminPermission[]> = {
   'categories': ['categories.view'],
   'logo': ['settings.edit', 'categories.edit'],
   'festival': ['settings.edit', 'categories.edit'],
+  'banner-ads': ['settings.edit', 'categories.edit', 'ads.view'],
+  'analytics-reports': ['analytics.view', 'billing.view', 'audit.view', 'reports.view'],
   'notice': ['settings.edit'],
   'maintenance': ['maintenance.manage', 'settings.edit'],
   'clock': ['settings.edit'],
