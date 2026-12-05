@@ -385,68 +385,91 @@
 
 .dark .mbd-glass-canvas {
   background:
-    radial-gradient(920px 440px at 10% -4%, rgba(230, 0, 0, 0.18), transparent 62%),
-    radial-gradient(820px 400px at 92% 8%, rgba(255, 208, 0, 0.09), transparent 62%),
-    linear-gradient(160deg, #050811 0%, #12090f 52%, #070b14 100%);
+    radial-gradient(640px 360px at 14% 10%, rgba(14, 165, 233, 0.20), transparent 64%),
+    radial-gradient(640px 360px at 88% 18%, rgba(168, 85, 247, 0.16), transparent 64%),
+    radial-gradient(760px 420px at 50% 60%, rgba(16, 185, 129, 0.09), transparent 68%),
+    linear-gradient(175deg, #060b18 0%, #091124 46%, #050914 100%);
   color: #f8fafc;
 }
 
 .mbd-glass-card {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
-    0 12px 34px -10px rgba(15, 23, 42, 0.11),
+    0 12px 34px -10px rgba(15, 23, 42, 0.10),
     0 2px 10px -2px rgba(230, 0, 0, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
   color: #1a1a1a;
 }
 
 .dark .mbd-glass-card {
-  background: rgba(15, 23, 42, 0.68);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(155deg, rgba(20, 30, 56, 0.72) 0%, rgba(12, 18, 36, 0.78) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   box-shadow:
-    0 16px 38px -12px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(230, 0, 0, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    0 18px 40px -14px rgba(0, 0, 0, 0.78),
+    0 0 24px -10px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: #f8fafc;
 }
 
 .mbd-glass-subcard {
-  background: rgba(255, 255, 255, 0.56);
+  background: rgba(255, 255, 255, 0.62);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(203, 213, 225, 0.68);
-  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
 }
 
 .dark .mbd-glass-subcard {
-  background: rgba(30, 41, 59, 0.54);
+  background: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 8px 20px -8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .mbd-glass-badge {
-  background: rgba(255, 255, 255, 0.80);
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(230, 0, 0, 0.18);
-  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.09);
+  border: 1px solid rgba(230, 0, 0, 0.20);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.09);
   color: #1a1a1a;
 }
 
 .dark .mbd-glass-badge {
-  background: rgba(15, 23, 42, 0.74);
+  background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(230, 0, 0, 0.34);
+  border: 1px solid rgba(125, 211, 252, 0.30);
   box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.55);
   color: #f8fafc;
+}
+
+.mbd-glass-chip {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(230, 0, 0, 0.24);
+  color: #1a1a1a;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+}
+
+.dark .mbd-glass-chip {
+  background: linear-gradient(135deg, rgba(30, 41, 74, 0.72) 0%, rgba(18, 25, 48, 0.78) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(244, 180, 97, 0.38);
+  color: #f8fafc;
+  box-shadow:
+    0 4px 14px -4px rgba(0, 0, 0, 0.5),
+    0 0 12px -4px rgba(168, 85, 247, 0.32);
 }
 
 .mbd-btn-crimson {
@@ -474,6 +497,43 @@
 .mbd-btn-amber:hover {
   background: linear-gradient(135deg, #ffea78 0%, #ffd81f 55%, #f2c000 100%);
 }
+
+.mbd-btn-chat-cyan {
+  background: linear-gradient(90deg, #06b6d4 0%, #0ea5e9 52%, #0284c7 100%);
+  color: #04101d;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 10px 26px -8px rgba(14, 165, 233, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.mbd-btn-chat-cyan:hover {
+  background: linear-gradient(90deg, #22d3ee 0%, #38bdf8 52%, #0ea5e9 100%);
+}
+
+.mbd-btn-call-mint {
+  background: linear-gradient(90deg, #10f5a0 0%, #10d88b 52%, #059669 100%);
+  color: #032217;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 10px 26px -8px rgba(16, 216, 139, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.mbd-btn-call-mint:hover {
+  background: linear-gradient(90deg, #34f9b0 0%, #10e695 52%, #05a875 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
 
 
 
