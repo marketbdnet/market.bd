@@ -179,16 +179,16 @@ export const ChatDrawer: React.FC = () => {
 
   if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
     return (
-      <div className="max-w-xl mx-auto py-12 px-4 text-center animate-in fade-in duration-300">
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200 dark:border-slate-800 shadow-xl space-y-5">
-          <div className="w-16 h-16 bg-sky-50 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 rounded-full flex items-center justify-center mx-auto border border-sky-100 dark:border-sky-800 shadow-sm">
+      <div className="mbd-glass-canvas max-w-xl mx-auto py-12 px-4 text-center rounded-3xl animate-in fade-in duration-300">
+        <div className="mbd-glass-card rounded-3xl p-8 space-y-5">
+          <div className="w-16 h-16 bg-[#E60000]/12 dark:bg-[#E60000]/25 text-[#E60000] dark:text-[#FFD000] rounded-full flex items-center justify-center mx-auto border border-[#E60000]/25 dark:border-[#FFD000]/30 shadow-sm">
             <Lock className="w-8 h-8" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-black text-[#1A1A1A] dark:text-white">
               {language === 'bn' ? 'চ্যাট ও ইনবক্স দেখতে লগইন করুন' : 'Log in to access your Inbox'}
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+            <p className="text-xs text-[#1A1A1A]/70 dark:text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
               {language === 'bn'
                 ? 'ক্রেতা ও বিক্রেতার সাথে সরাসরি মেসেজ আদান-প্রদান ও অফার দেখতে অনুগ্রহ করে লগইন করুন।'
                 : 'Please sign in to send messages, negotiate offers, and manage your conversations.'}
@@ -198,7 +198,7 @@ export const ChatDrawer: React.FC = () => {
             <button
               type="button"
               onClick={() => openAuthModal('chat')}
-              className="w-full sm:w-auto px-8 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+              className="mbd-btn-crimson w-full sm:w-auto px-8 py-3 font-extrabold rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               <span>{language === 'bn' ? 'লগইন / সাইনআপ করুন' : 'Log In / Register'}</span>
@@ -206,7 +206,7 @@ export const ChatDrawer: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="w-full sm:w-auto px-6 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl transition text-sm cursor-pointer"
+              className="mbd-glass-subcard w-full sm:w-auto px-6 py-3 hover:border-[#E60000]/45 text-[#1A1A1A] dark:text-slate-100 font-bold rounded-xl transition text-sm cursor-pointer"
             >
               {language === 'bn' ? 'হোমে ফিরে যান' : 'Back to Home'}
             </button>
@@ -217,28 +217,28 @@ export const ChatDrawer: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto py-3 sm:py-5 px-2 sm:px-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-3 h-[80vh] max-h-[760px] min-h-[480px]">
+    <div className="mbd-glass-canvas max-w-5xl mx-auto py-3 sm:py-5 px-2 sm:px-4 rounded-3xl">
+      <div className="mbd-glass-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-3 h-[80vh] max-h-[760px] min-h-[480px]">
         {/* Left Pane: Inbox */}
         <div
-          className={`border-r border-slate-200 dark:border-slate-800 flex flex-col min-h-0 bg-slate-50/70 dark:bg-slate-950 ${
+          className={`border-r border-slate-900/10 dark:border-white/10 flex flex-col min-h-0 bg-white/45 dark:bg-slate-950/55 backdrop-blur-[14px] ${
             activeChat ? 'hidden md:flex' : 'flex'
           }`}
         >
-          <div className="p-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0">
+          <div className="p-3.5 bg-white/60 dark:bg-slate-900/70 backdrop-blur-[14px] border-b border-slate-900/10 dark:border-white/10 space-y-2.5 shrink-0">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#FF0000]" />
+              <h2 className="text-sm sm:text-base font-black text-[#1A1A1A] dark:text-white flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#E60000] dark:text-[#FFD000]" />
                 <span>{language === 'bn' ? 'আমার চ্যাট' : 'My Chats'}</span>
               </h2>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setFilterTab('all')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
                     filterTab === 'all'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      ? 'mbd-btn-crimson'
+                      : 'mbd-glass-subcard text-[#1A1A1A] dark:text-slate-200'
                   }`}
                 >
                   {language === 'bn' ? `সব (${chatThreads.length})` : `All (${chatThreads.length})`}
@@ -246,10 +246,10 @@ export const ChatDrawer: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterTab('unread')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
                     filterTab === 'unread'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      ? 'mbd-btn-crimson'
+                      : 'mbd-glass-subcard text-[#1A1A1A] dark:text-slate-200'
                   }`}
                 >
                   {language === 'bn' ? `অপঠিত (${unreadTotal})` : `Unread (${unreadTotal})`}
@@ -258,18 +258,18 @@ export const ChatDrawer: React.FC = () => {
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder={language === 'bn' ? 'নাম বা বিজ্ঞাপন খুঁজুন...' : 'Search by name or ad...'}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="mbd-glass-subcard w-full pl-8 pr-3 py-1.5 rounded-xl text-xs text-[#1A1A1A] dark:text-slate-100 focus:outline-none focus:border-[#E60000] dark:focus:border-[#FFD000]"
               />
             </div>
           </div>
 
-          <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="overflow-y-auto flex-1 divide-y divide-slate-900/8 dark:divide-white/8">
             {visibleThreads.length > 0 ? (
               visibleThreads.map(thread => {
                 const isActive = activeChat?.id === thread.id;
@@ -282,8 +282,8 @@ export const ChatDrawer: React.FC = () => {
                     onClick={() => setActiveChat(thread)}
                     className={`p-3 cursor-pointer transition flex items-center gap-3 ${
                       isActive
-                        ? 'bg-emerald-50 dark:bg-slate-800 border-l-4 border-emerald-600'
-                        : 'bg-white dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-900'
+                        ? 'bg-[#E60000]/10 dark:bg-[#E60000]/20 border-l-4 border-[#E60000] dark:border-[#FFD000]'
+                        : 'bg-white/30 dark:bg-transparent hover:bg-white/65 dark:hover:bg-white/5'
                     }`}
                   >
                     <div className="relative shrink-0">
@@ -293,10 +293,10 @@ export const ChatDrawer: React.FC = () => {
                         onError={e => {
                           (e.currentTarget as HTMLImageElement).src = '/logo.jpg';
                         }}
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-100"
+                        className="w-12 h-12 rounded-xl object-cover border border-white/70 dark:border-white/15 bg-white/60"
                       />
                       {isUnread && (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#FF0000] text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E60000] text-white text-[9px] font-black rounded-full flex items-center justify-center shadow-xs">
                           {thread.unreadCount}
                         </span>
                       )}
@@ -325,8 +325,8 @@ export const ChatDrawer: React.FC = () => {
                       <p
                         className={`text-xs truncate mt-0.5 ${
                           isUnread
-                            ? 'font-bold text-emerald-700 dark:text-emerald-400'
-                            : 'text-slate-600 dark:text-slate-300'
+                            ? 'font-bold text-[#E60000] dark:text-[#FFD000]'
+                            : 'text-[#1A1A1A]/75 dark:text-slate-300'
                         }`}
                       >
                         {thread.lastMessage ||
@@ -338,13 +338,13 @@ export const ChatDrawer: React.FC = () => {
               })
             ) : (
               <div className="p-8 text-center space-y-3">
-                <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                <div className="mbd-glass-subcard w-12 h-12 mx-auto rounded-full flex items-center justify-center text-[#E60000] dark:text-[#FFD000]">
                   <MessageSquare className="w-5 h-5" />
                 </div>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                <p className="text-xs font-bold text-[#1A1A1A] dark:text-slate-200">
                   {language === 'bn' ? 'এখনো কোনো মেসেজ নেই' : 'No conversations yet'}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#1A1A1A]/65 dark:text-slate-400">
                   {currentUser?.role === 'admin' || currentUser?.id === 'admin-master'
                     ? language === 'bn'
                       ? 'এডমিন প্যানেলের "কাস্টমার ম্যানেজমেন্ট" থেকে যেকোনো কাস্টমারের পাশে চ্যাট বাটনে ক্লিক করে সরাসরি মেসেজ শুরু করুন।'
@@ -358,7 +358,7 @@ export const ChatDrawer: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveTab('admin')}
-                      className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition cursor-pointer"
+                      className="mbd-btn-crimson px-3.5 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer"
                     >
                       {language === 'bn' ? 'কাস্টমার তালিকা দেখুন' : 'View Customers'}
                     </button>
@@ -366,7 +366,7 @@ export const ChatDrawer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('home')}
-                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition cursor-pointer"
+                    className="mbd-btn-amber px-3.5 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer"
                   >
                     {language === 'bn' ? 'বিজ্ঞাপন দেখুন' : 'Browse Ads'}
                   </button>
@@ -384,19 +384,19 @@ export const ChatDrawer: React.FC = () => {
             const file = e.dataTransfer.files?.[0];
             if (file) processImageFile(file);
           }}
-          className={`md:col-span-2 flex flex-col h-full min-h-0 bg-white dark:bg-slate-900 ${
+          className={`md:col-span-2 flex flex-col h-full min-h-0 bg-white/30 dark:bg-slate-900/45 backdrop-blur-[14px] ${
             !activeChat ? 'hidden md:flex' : 'flex'
           }`}
         >
           {activeChat ? (
             <>
               {/* Conversation Header */}
-              <div className="p-3 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+              <div className="p-3 bg-white/65 dark:bg-slate-950/70 backdrop-blur-[14px] border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
                     onClick={() => setActiveChat(null)}
-                    className="md:hidden p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 shrink-0 cursor-pointer"
+                    className="mbd-glass-subcard md:hidden p-1.5 rounded-lg text-[#1A1A1A] dark:text-slate-200 shrink-0 cursor-pointer"
                     title={language === 'bn' ? 'ইনবক্স' : 'Back to Inbox'}
                   >
                     <ArrowLeft className="w-4 h-4" />
@@ -409,23 +409,23 @@ export const ChatDrawer: React.FC = () => {
                     onError={e => {
                       (e.currentTarget as HTMLImageElement).src = '/logo.jpg';
                     }}
-                    className="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    className="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/70 dark:border-white/15 cursor-pointer shadow-xs"
                   />
 
                   <div className="min-w-0">
                     <h4
                       onClick={handleViewAd}
-                      className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate cursor-pointer hover:text-emerald-600 flex items-center gap-1"
+                      className="font-bold text-xs sm:text-sm text-[#1A1A1A] dark:text-white truncate cursor-pointer hover:text-[#E60000] dark:hover:text-[#FFD000] flex items-center gap-1"
                     >
                       <span className="truncate">{activeChat.productTitle}</span>
                       <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
                     </h4>
                     <div className="flex items-center gap-2 text-[11px] mt-0.5">
-                      <span className="font-black text-emerald-700 dark:text-emerald-400">
+                      <span className="font-black text-[#E60000] dark:text-[#FFD000]">
                         ৳{(activeChat.productPrice || 0).toLocaleString()}
                       </span>
                       <span className="text-slate-400">•</span>
-                      <span className="font-semibold text-slate-600 dark:text-slate-300 truncate">
+                      <span className="font-semibold text-[#1A1A1A]/75 dark:text-slate-300 truncate">
                         {getCounterpartName(activeChat)}
                       </span>
                     </div>
@@ -436,7 +436,7 @@ export const ChatDrawer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowOfferBox(!showOfferBox)}
-                    className="bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1"
+                    className="mbd-btn-amber text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1"
                   >
                     <DollarSign className="w-3.5 h-3.5" />
                     <span>{language === 'bn' ? 'দাম অফার' : 'Offer'}</span>
@@ -445,7 +445,7 @@ export const ChatDrawer: React.FC = () => {
                   {isPhoneVisibleToBuyers(activeChat.seller) && activeChat.seller?.phone && (
                     <a
                       href={`tel:${activeChat.seller.phone.replace(/[^\d+]/g, '')}`}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1"
+                      className="mbd-btn-crimson text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1"
                       title={activeChat.seller.phone}
                     >
                       <Phone className="w-3.5 h-3.5" />
@@ -454,21 +454,21 @@ export const ChatDrawer: React.FC = () => {
                   )}
 
                   {confirmDeleteId === activeChat.id ? (
-                    <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 px-2 py-1 rounded-lg">
+                    <div className="mbd-glass-badge flex items-center gap-1 px-2 py-1 rounded-xl">
                       <button
                         type="button"
                         onClick={() => {
                           deleteChatThread(activeChat.id);
                           setConfirmDeleteId(null);
                         }}
-                        className="text-[10px] font-black text-red-600 hover:underline cursor-pointer"
+                        className="text-[10px] font-black text-[#E60000] dark:text-red-400 hover:underline cursor-pointer"
                       >
                         {language === 'bn' ? 'হ্যাঁ, মুছুন' : 'Confirm'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer ml-1"
+                        className="text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-[#1A1A1A] cursor-pointer ml-1"
                       >
                         {language === 'bn' ? 'না' : 'Cancel'}
                       </button>
@@ -477,7 +477,7 @@ export const ChatDrawer: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(activeChat.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition cursor-pointer"
+                      className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-[#E60000] hover:bg-[#E60000]/10 rounded-lg transition cursor-pointer"
                       title={language === 'bn' ? 'চ্যাট মুছুন' : 'Delete conversation'}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -490,9 +490,9 @@ export const ChatDrawer: React.FC = () => {
               {showOfferBox && (
                 <form
                   onSubmit={handleSendOffer}
-                  className="p-2.5 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 flex items-center gap-2 shrink-0"
+                  className="p-2.5 bg-[#FFD000]/18 dark:bg-[#FFD000]/12 backdrop-blur-[14px] border-b border-[#FFD000]/40 dark:border-[#FFD000]/25 flex items-center gap-2 shrink-0"
                 >
-                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200 shrink-0">
+                  <span className="text-xs font-bold text-[#1A1A1A] dark:text-[#FFD000] shrink-0">
                     {language === 'bn' ? 'আপনার দাম (৳):' : 'Your Offer (৳):'}
                   </span>
                   <input
@@ -501,19 +501,19 @@ export const ChatDrawer: React.FC = () => {
                     value={offerInput}
                     onChange={e => setOfferInput(e.target.value)}
                     placeholder="e.g. 12000"
-                    className="px-2.5 py-1.5 border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-bold w-32 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                    className="mbd-glass-subcard px-2.5 py-1.5 rounded-lg text-xs font-bold w-32 text-[#1A1A1A] dark:text-slate-100"
                     required
                   />
                   <button
                     type="submit"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                    className="mbd-btn-crimson text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
                   >
                     {language === 'bn' ? 'অফার পাঠান' : 'Send Offer'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowOfferBox(false)}
-                    className="ml-auto text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
+                    className="ml-auto text-slate-600 dark:text-slate-300 hover:text-[#E60000] p-1 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -524,16 +524,16 @@ export const ChatDrawer: React.FC = () => {
               <div
                 ref={messagesContainerRef}
                 onScroll={handleContainerScroll}
-                className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 bg-slate-50 dark:bg-slate-950/40"
+                className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 bg-transparent"
               >
                 {activeMessages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-2">
-                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-slate-200">
                       {language === 'bn'
                         ? `"${activeChat.productTitle || 'চ্যাট'}" নিয়ে আলোচনা শুরু করুন`
                         : `Start chatting about "${activeChat.productTitle || 'Chat'}"`}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[#1A1A1A]/65 dark:text-slate-400">
                       {language === 'bn'
                         ? 'নিচের যেকোনো প্রশ্ন ট্যাপ করুন অথবা নিজের মেসেজ লিখে পাঠান।'
                         : 'Tap a quick question below or type your own message.'}
@@ -548,18 +548,18 @@ export const ChatDrawer: React.FC = () => {
                         className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                       >
                         <div
-                          className={`max-w-[85%] sm:max-w-md px-3.5 py-2.5 rounded-2xl text-xs shadow-2xs ${
+                          className={`max-w-[85%] sm:max-w-md px-3.5 py-2.5 rounded-2xl text-xs ${
                             isMe
-                              ? 'bg-emerald-600 text-white rounded-br-none'
-                              : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-none'
+                              ? 'mbd-btn-crimson rounded-br-none'
+                              : 'mbd-glass-subcard text-[#1A1A1A] dark:text-slate-100 rounded-bl-none'
                           }`}
                         >
                           {msg.isOffer && msg.offerAmount && (
                             <div
                               className={`mb-1 pb-1 border-b font-bold text-[11px] ${
                                 isMe
-                                  ? 'border-white/20 text-amber-200'
-                                  : 'border-slate-200 dark:border-slate-700 text-amber-600 dark:text-amber-400'
+                                  ? 'border-white/25 text-[#FFD000]'
+                                  : 'border-slate-900/10 dark:border-white/15 text-[#E60000] dark:text-[#FFD000]'
                               }`}
                             >
                               {language === 'bn' ? 'দাম অফার:' : 'Price Offer:'} ৳
@@ -585,17 +585,17 @@ export const ChatDrawer: React.FC = () => {
 
                           <div
                             className={`text-[9.5px] mt-1 flex items-center justify-end gap-1 ${
-                              isMe ? 'text-emerald-100' : 'text-slate-400'
+                              isMe ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             <span>{formatChatTimestamp(msg.timestamp, language)}</span>
                             {isMe &&
                               (msg.status === 'seen' ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-sky-200" />
+                                <CheckCheck className="w-3.5 h-3.5 text-[#FFD000]" />
                               ) : msg.status === 'delivered' ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-emerald-100" />
+                                <CheckCheck className="w-3.5 h-3.5 text-white/90" />
                               ) : (
-                                <Check className="w-3.5 h-3.5 text-emerald-100/80" />
+                                <Check className="w-3.5 h-3.5 text-white/80" />
                               ))}
                           </div>
                         </div>
@@ -606,13 +606,13 @@ export const ChatDrawer: React.FC = () => {
               </div>
 
               {/* Compact 4 Quick Questions */}
-              <div className="bg-slate-50 dark:bg-slate-950 px-3 py-1.5 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
+              <div className="bg-white/55 dark:bg-slate-950/65 backdrop-blur-[14px] px-3 py-1.5 border-t border-slate-900/10 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
                 {quickChips.map((q, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => sendMessage(activeChat.id, language === 'bn' ? q.bn : q.en)}
-                    className="px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 text-[11px] font-semibold rounded-full border border-slate-200 dark:border-slate-700 transition shrink-0 cursor-pointer whitespace-nowrap"
+                    className="mbd-glass-badge px-2.5 py-1 hover:border-[#E60000]/50 hover:bg-[#FFD000]/22 dark:hover:bg-[#E60000]/25 text-[#1A1A1A] dark:text-slate-100 text-[11px] font-semibold rounded-full transition shrink-0 cursor-pointer whitespace-nowrap"
                   >
                     {language === 'bn' ? q.bn : q.en}
                   </button>
@@ -620,23 +620,23 @@ export const ChatDrawer: React.FC = () => {
               </div>
 
               {/* Message Input Footer */}
-              <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
+              <div className="bg-white/65 dark:bg-slate-900/75 backdrop-blur-[14px] border-t border-slate-900/10 dark:border-white/10 shrink-0">
                 {attachedImage && (
-                  <div className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                  <div className="px-3 py-2 bg-white/50 dark:bg-slate-800/60 border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <img
                         src={attachedImage}
                         alt="Preview"
-                        className="w-9 h-9 object-cover rounded-lg border border-slate-300"
+                        className="w-9 h-9 object-cover rounded-lg border border-white/70 dark:border-white/20"
                       />
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <span className="text-xs font-semibold text-[#1A1A1A] dark:text-slate-200">
                         {language === 'bn' ? 'ছবি সংযুক্ত করা হয়েছে' : 'Photo attached'}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAttachedImage('')}
-                      className="p-1 text-red-500 hover:bg-red-50 rounded-full cursor-pointer"
+                      className="p-1 text-[#E60000] hover:bg-[#E60000]/10 rounded-full cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -655,7 +655,7 @@ export const ChatDrawer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => chatFileInputRef.current?.click()}
-                    className="p-2 text-slate-600 hover:text-emerald-600 bg-slate-100 dark:bg-slate-800 rounded-xl transition cursor-pointer shrink-0"
+                    className="mbd-glass-subcard p-2 text-[#1A1A1A] dark:text-slate-200 hover:text-[#E60000] dark:hover:text-[#FFD000] rounded-xl transition cursor-pointer shrink-0"
                     title={language === 'bn' ? 'ছবি পাঠান' : 'Attach photo'}
                   >
                     <ImageIcon className="w-4 h-4" />
@@ -666,13 +666,13 @@ export const ChatDrawer: React.FC = () => {
                     value={messageInput}
                     onChange={e => setMessageInput(e.target.value)}
                     placeholder={language === 'bn' ? 'মেসেজ লিখুন...' : 'Write a message...'}
-                    className="flex-1 min-w-0 px-3.5 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-emerald-600 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
+                    className="mbd-glass-subcard flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs text-[#1A1A1A] dark:text-slate-100 focus:outline-none focus:border-[#E60000] dark:focus:border-[#FFD000]"
                   />
 
                   <button
                     type="submit"
                     disabled={!messageInput.trim() && !attachedImage}
-                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shrink-0 text-xs"
+                    className="mbd-btn-crimson px-3.5 py-2 disabled:opacity-40 font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shrink-0 text-xs"
                   >
                     <span className="hidden sm:inline">{language === 'bn' ? 'পাঠান' : 'Send'}</span>
                     <Send className="w-3.5 h-3.5" />
@@ -681,8 +681,8 @@ export const ChatDrawer: React.FC = () => {
               </div>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400">
-              <MessageSquare className="w-8 h-8 mb-2 opacity-40" />
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-[#1A1A1A]/65 dark:text-slate-400">
+              <MessageSquare className="w-8 h-8 mb-2 opacity-40 text-[#E60000] dark:text-[#FFD000]" />
               <p className="text-xs font-semibold">
                 {language === 'bn'
                   ? 'কথোপকথন দেখতে বামপাশ থেকে একটি চ্যাট বেছে নিন'

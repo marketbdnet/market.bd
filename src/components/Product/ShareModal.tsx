@@ -84,24 +84,24 @@ export const ShareModal: React.FC<ShareModalProps> = ({ product, isOpen, onClose
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 relative animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="mbd-glass-card rounded-3xl p-6 w-full max-w-md relative animate-in fade-in zoom-in-95 duration-200">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-full transition cursor-pointer"
+          className="mbd-glass-subcard absolute top-4 right-4 p-2 text-slate-600 dark:text-slate-300 hover:text-[#E60000] dark:hover:text-[#FFD000] rounded-full transition cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 rounded-2xl">
+          <div className="p-3 bg-[#E60000]/12 dark:bg-[#E60000]/25 text-[#E60000] dark:text-[#FFD000] border border-[#E60000]/25 dark:border-[#FFD000]/30 rounded-2xl">
             <Share2 className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-slate-900 dark:text-white">
+            <h3 className="text-lg font-black text-[#1A1A1A] dark:text-white">
               {language === 'bn' ? 'বিজ্ঞাপন শেয়ার করুন' : 'Share Advertisement'}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+            <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1">
               {title}
             </p>
           </div>
@@ -124,21 +124,21 @@ export const ShareModal: React.FC<ShareModalProps> = ({ product, isOpen, onClose
         </div>
 
         {/* Copy Link Section */}
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+        <div className="pt-4 border-t border-slate-900/10 dark:border-white/10">
+          <label className="block text-xs font-bold text-[#1A1A1A] dark:text-slate-200 mb-1.5">
             {language === 'bn' ? 'বিজ্ঞাপন লিঙ্ক কপি করুন' : 'Direct Link'}
           </label>
-          <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 p-2 rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div className="mbd-glass-subcard flex items-center gap-2 p-2 rounded-2xl">
             <input
               type="text"
               readOnly
               value={shareUrl}
-              className="flex-1 bg-transparent text-xs text-slate-600 dark:text-slate-300 px-2 focus:outline-none truncate font-mono"
+              className="flex-1 bg-transparent text-xs text-slate-700 dark:text-slate-200 px-2 focus:outline-none truncate font-mono"
             />
             <button
               onClick={handleCopyLink}
-              className={`px-4 py-2 rounded-xl text-xs font-black text-white transition flex items-center gap-1.5 cursor-pointer ${
-                copied ? 'bg-teal-700' : 'bg-emerald-600 hover:bg-emerald-700'
+              className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer ${
+                copied ? 'mbd-btn-amber' : 'mbd-btn-crimson'
               }`}
             >
               {copied ? (
