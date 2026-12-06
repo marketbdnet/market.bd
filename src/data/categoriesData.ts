@@ -11,7 +11,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.vehicles[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.vehicles[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.vehicles,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     popularBrands: ['Toyota', 'Yamaha', 'Honda', 'Suzuki', 'Bajaj', 'TVS', 'Hero', 'Royal Enfield', 'Nissan', 'Hyundai', 'Mitsubishi', 'Mercedes-Benz', 'BMW', 'Kia', 'Ford', 'Chevrolet', 'Audi', 'Tesla', 'Runner', 'KTM', 'Kawasaki', 'Lifan', 'Walton', 'Vespa'],
     subcategories: [
@@ -173,88 +173,7 @@ export const CATEGORIES: Category[] = [
     ]
   },
 
-  // 2. Property & Land
-  {
-    id: 'property',
-    nameEn: 'Property & Land',
-    nameBn: 'প্রপার্টি ও জমি',
-    icon: 'Home',
-    image: MAIN_CATEGORY_DUAL_IMAGES.property[0],
-    secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.property[1],
-    images: MAIN_CATEGORY_DUAL_IMAGES.property,
-    catVersion: 4,
-    count: 0,
-    subcategories: [
-      {
-        id: 'apartments_sale',
-        nameEn: 'Apartments for Sale',
-        nameBn: 'ফ্ল্যাট বিক্রয়',
-        icon: 'Home',
-        image: SUBCATEGORY_IMAGES.apartments_sale,
-        count: 0,
-        secondLevelCategories: [
-          { id: 'ready_flats', nameEn: 'Ready Flats', nameBn: 'রেডি ফ্ল্যাট', icon: 'Home', count: 0 },
-          { id: 'under_construction_flats', nameEn: 'Under Construction Flats', nameBn: 'চলমান প্রজেক্ট', icon: 'Home', count: 0 },
-          { id: 'duplex_luxury_flats', nameEn: 'Duplex & Penthouses', nameBn: 'ডুপ্লেক্স ও পেন্টহাউস', icon: 'Home', count: 0 },
-          { id: 'studio_apartments', nameEn: 'Studio Apartments', nameBn: 'স্টুডিও অ্যাপার্টমেন্ট', icon: 'Home', count: 0 }
-        ]
-      },
-      {
-        id: 'apartments_rent',
-        nameEn: 'Apartments for Rent',
-        nameBn: 'ফ্ল্যাট ভাড়া',
-        icon: 'Home',
-        image: SUBCATEGORY_IMAGES.apartments_rent,
-        count: 0,
-        secondLevelCategories: [
-          { id: 'family_apartments', nameEn: 'Family Apartments', nameBn: 'ফ্যামিলি ফ্ল্যাট', icon: 'Home', count: 0 },
-          { id: 'bachelor_flats', nameEn: 'Bachelor Flats', nameBn: 'ব্যাচেলর বাসা', icon: 'Home', count: 0 },
-          { id: 'furnished_apartments', nameEn: 'Furnished Service Flats', nameBn: 'ফার্নিশড ফ্ল্যাট', icon: 'Home', count: 0 }
-        ]
-      },
-      {
-        id: 'land',
-        nameEn: 'Land & Plots',
-        nameBn: 'জমি ও প্লট',
-        icon: 'Layers',
-        image: SUBCATEGORY_IMAGES.land,
-        count: 0,
-        secondLevelCategories: [
-          { id: 'residential_plots', nameEn: 'Residential Plots', nameBn: 'আবাসিক প্লট', icon: 'Layers', count: 0 },
-          { id: 'commercial_land', nameEn: 'Commercial Land', nameBn: 'বাণিজ্যিক জমি', icon: 'Layers', count: 0 },
-          { id: 'agricultural_land_prop', nameEn: 'Agricultural Land', nameBn: 'কৃষি জমি', icon: 'Layers', count: 0 }
-        ]
-      },
-      {
-        id: 'commercial',
-        nameEn: 'Commercial Property',
-        nameBn: 'বাণিজ্যিক সম্পত্তি ও স্পেস',
-        icon: 'Building2',
-        image: SUBCATEGORY_IMAGES.commercial,
-        count: 0,
-        secondLevelCategories: [
-          { id: 'office_space_comm', nameEn: 'Office Space', nameBn: 'অফিস স্পেস', icon: 'Building2', count: 0 },
-          { id: 'shops_showrooms', nameEn: 'Shops & Showrooms', nameBn: 'দোকান ও শোরুম', icon: 'Building2', count: 0 },
-          { id: 'warehouses_godowns', nameEn: 'Warehouses & Godowns', nameBn: 'গুদাম ও ফ্যাক্টরি', icon: 'Building2', count: 0 }
-        ]
-      },
-      {
-        id: 'houses',
-        nameEn: 'Houses & Villas',
-        nameBn: 'বাড়ি ও ভিলা',
-        icon: 'Home',
-        image: SUBCATEGORY_IMAGES.houses,
-        count: 0,
-        secondLevelCategories: [
-          { id: 'duplex_houses', nameEn: 'Duplex Houses', nameBn: 'ডুপ্লেক্স বাড়ি', icon: 'Home', count: 0 },
-          { id: 'complete_buildings', nameEn: 'Multi-Storey Buildings', nameBn: 'সম্পূর্ণ বিল্ডিং', icon: 'Home', count: 0 },
-          { id: 'villas_farmhouses', nameEn: 'Luxury Villas & Farmhouses', nameBn: 'ভিলা ও বাগানবাড়ি', icon: 'Home', count: 0 }
-        ]
-      }
-    ]
-  },
-
-  // 3. Phones & Accessories
+  // 2. Phones & Accessories
   {
     id: 'mobiles',
     nameEn: 'Phones & Accessories',
@@ -263,7 +182,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.mobiles[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.mobiles[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.mobiles,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     popularBrands: ['Apple', 'Samsung', 'Xiaomi', 'Redmi', 'POCO', 'OnePlus', 'Realme', 'Vivo', 'iQOO', 'OPPO', 'Google Pixel', 'Motorola', 'Huawei', 'Honor', 'Infinix', 'TECNO', 'itel', 'Walton', 'Symphony', 'Nothing', 'Sony', 'Nokia', 'ASUS'],
     subcategories: [
@@ -397,16 +316,16 @@ export const CATEGORIES: Category[] = [
     ]
   },
 
-  // 4. Computers & Tech (Laptops, Desktops, Monitors, Printers & Home Electronics)
+  // 3. Computers & Electronics (Laptops, Desktops, Monitors, Printers & Home Electronics)
   {
     id: 'electronics',
-    nameEn: 'Computers & Tech',
-    nameBn: 'কম্পিউটার ও টেক',
+    nameEn: 'Computers & Electronics',
+    nameBn: 'কম্পিউটার ও ইলেকট্রনিক্স',
     icon: 'Tv',
     image: MAIN_CATEGORY_DUAL_IMAGES.electronics[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.electronics[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.electronics,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     popularBrands: ['Sony', 'Samsung', 'LG', 'TCL', 'Xiaomi', 'Apple MacBook', 'HP', 'Dell', 'Lenovo', 'ASUS', 'Acer', 'MSI', 'Gree', 'General', 'Daikin', 'Walton', 'Vision', 'JBL', 'Canon', 'DJI', 'PlayStation', 'Hikvision'],
     subcategories: [
@@ -623,7 +542,7 @@ export const CATEGORIES: Category[] = [
     ]
   },
 
-  // 5. Home & Living
+  // 4. Home & Living
   {
     id: 'home_furniture',
     nameEn: 'Home & Living',
@@ -632,7 +551,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.home_furniture[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.home_furniture[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.home_furniture,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -703,7 +622,7 @@ export const CATEGORIES: Category[] = [
     ]
   },
 
-  // 6. Fashion & Style
+  // 5. Fashion & Style
   {
     id: 'fashion',
     nameEn: 'Fashion & Style',
@@ -712,7 +631,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.fashion[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.fashion[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.fashion,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -772,7 +691,7 @@ export const CATEGORIES: Category[] = [
     ]
   },
 
-  // 7. Beauty & Care
+  // 6. Beauty & Care
   {
     id: 'health_beauty',
     nameEn: 'Beauty & Care',
@@ -781,7 +700,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.health_beauty[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.health_beauty[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.health_beauty,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -838,6 +757,87 @@ export const CATEGORIES: Category[] = [
     ]
   },
 
+  // 7. Property & Land
+  {
+    id: 'property',
+    nameEn: 'Property & Land',
+    nameBn: 'প্রপার্টি ও জমি',
+    icon: 'Home',
+    image: MAIN_CATEGORY_DUAL_IMAGES.property[0],
+    secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.property[1],
+    images: MAIN_CATEGORY_DUAL_IMAGES.property,
+    catVersion: 5,
+    count: 0,
+    subcategories: [
+      {
+        id: 'apartments_sale',
+        nameEn: 'Apartments for Sale',
+        nameBn: 'ফ্ল্যাট বিক্রয়',
+        icon: 'Home',
+        image: SUBCATEGORY_IMAGES.apartments_sale,
+        count: 0,
+        secondLevelCategories: [
+          { id: 'ready_flats', nameEn: 'Ready Flats', nameBn: 'রেডি ফ্ল্যাট', icon: 'Home', count: 0 },
+          { id: 'under_construction_flats', nameEn: 'Under Construction Flats', nameBn: 'চলমান প্রজেক্ট', icon: 'Home', count: 0 },
+          { id: 'duplex_luxury_flats', nameEn: 'Duplex & Penthouses', nameBn: 'ডুপ্লেক্স ও পেন্টহাউস', icon: 'Home', count: 0 },
+          { id: 'studio_apartments', nameEn: 'Studio Apartments', nameBn: 'স্টুডিও অ্যাপার্টমেন্ট', icon: 'Home', count: 0 }
+        ]
+      },
+      {
+        id: 'apartments_rent',
+        nameEn: 'Apartments for Rent',
+        nameBn: 'ফ্ল্যাট ভাড়া',
+        icon: 'Home',
+        image: SUBCATEGORY_IMAGES.apartments_rent,
+        count: 0,
+        secondLevelCategories: [
+          { id: 'family_apartments', nameEn: 'Family Apartments', nameBn: 'ফ্যামিলি ফ্ল্যাট', icon: 'Home', count: 0 },
+          { id: 'bachelor_flats', nameEn: 'Bachelor Flats', nameBn: 'ব্যাচেলর বাসা', icon: 'Home', count: 0 },
+          { id: 'furnished_apartments', nameEn: 'Furnished Service Flats', nameBn: 'ফার্নিশড ফ্ল্যাট', icon: 'Home', count: 0 }
+        ]
+      },
+      {
+        id: 'land',
+        nameEn: 'Land & Plots',
+        nameBn: 'জমি ও প্লট',
+        icon: 'Layers',
+        image: SUBCATEGORY_IMAGES.land,
+        count: 0,
+        secondLevelCategories: [
+          { id: 'residential_plots', nameEn: 'Residential Plots', nameBn: 'আবাসিক প্লট', icon: 'Layers', count: 0 },
+          { id: 'commercial_land', nameEn: 'Commercial Land', nameBn: 'বাণিজ্যিক জমি', icon: 'Layers', count: 0 },
+          { id: 'agricultural_land_prop', nameEn: 'Agricultural Land', nameBn: 'কৃষি জমি', icon: 'Layers', count: 0 }
+        ]
+      },
+      {
+        id: 'commercial',
+        nameEn: 'Commercial Property',
+        nameBn: 'বাণিজ্যিক সম্পত্তি ও স্পেস',
+        icon: 'Building2',
+        image: SUBCATEGORY_IMAGES.commercial,
+        count: 0,
+        secondLevelCategories: [
+          { id: 'office_space_comm', nameEn: 'Office Space', nameBn: 'অফিস স্পেস', icon: 'Building2', count: 0 },
+          { id: 'shops_showrooms', nameEn: 'Shops & Showrooms', nameBn: 'দোকান ও শোরুম', icon: 'Building2', count: 0 },
+          { id: 'warehouses_godowns', nameEn: 'Warehouses & Godowns', nameBn: 'গুদাম ও ফ্যাক্টরি', icon: 'Building2', count: 0 }
+        ]
+      },
+      {
+        id: 'houses',
+        nameEn: 'Houses & Villas',
+        nameBn: 'বাড়ি ও ভিলা',
+        icon: 'Home',
+        image: SUBCATEGORY_IMAGES.houses,
+        count: 0,
+        secondLevelCategories: [
+          { id: 'duplex_houses', nameEn: 'Duplex Houses', nameBn: 'ডুপ্লেক্স বাড়ি', icon: 'Home', count: 0 },
+          { id: 'complete_buildings', nameEn: 'Multi-Storey Buildings', nameBn: 'সম্পূর্ণ বিল্ডিং', icon: 'Home', count: 0 },
+          { id: 'villas_farmhouses', nameEn: 'Luxury Villas & Farmhouses', nameBn: 'ভিলা ও বাগানবাড়ি', icon: 'Home', count: 0 }
+        ]
+      }
+    ]
+  },
+
   // 8. Services & Training
   {
     id: 'services',
@@ -847,7 +847,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.services[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.services[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.services,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -927,7 +927,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.repair_construction[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.repair_construction[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.repair_construction,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -991,7 +991,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.business_equipment[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.business_equipment[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.business_equipment,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -1045,7 +1045,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.books_sports[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.books_sports[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.books_sports,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -1190,7 +1190,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.baby_kids[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.baby_kids[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.baby_kids,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -1244,7 +1244,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.agriculture[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.agriculture[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.agriculture,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -1337,7 +1337,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.animal_pets[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.animal_pets[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.animal_pets,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -1404,7 +1404,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.jobs[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.jobs[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.jobs,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {
@@ -1504,7 +1504,7 @@ export const CATEGORIES: Category[] = [
     image: MAIN_CATEGORY_DUAL_IMAGES.business_industry[0],
     secondaryImage: MAIN_CATEGORY_DUAL_IMAGES.business_industry[1],
     images: MAIN_CATEGORY_DUAL_IMAGES.business_industry,
-    catVersion: 4,
+    catVersion: 5,
     count: 0,
     subcategories: [
       {

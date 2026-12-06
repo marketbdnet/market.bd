@@ -36,6 +36,7 @@ export const LEGACY_CATEGORY_MAP: Record<string, string> = {
   'property & land': 'property',
   'phones & accessories': 'mobiles',
   'computers & tech': 'electronics',
+  'computers & electronics': 'electronics',
   'home & living': 'home_furniture',
   'fashion & style': 'fashion',
   'beauty & care': 'health_beauty',

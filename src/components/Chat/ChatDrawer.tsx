@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useMarket } from '../../context/MarketContext';
-import { isPhoneVisibleToBuyers } from '../../utils/phoneUtils';
+import { isPhoneVisibleToBuyers, validateBangladeshiPhone } from '../../utils/phoneUtils';
 import { formatChatTimestamp, isOwnChatMessage } from '../../utils/chatUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin } from '../../utils/authOwnership';
 import {
@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   DollarSign,
   Phone,
+  PhoneCall,
   Check,
   CheckCheck,
   X,
@@ -88,20 +89,71 @@ export const ChatDrawer: React.FC = () => {
     }
   }, [activeChat?.id]);
 
-  const getCounterpartName = (thread: typeof chatThreads[number]) => {
+  const isCurrentUserSeller = (thread: typeof chatThreads[number]) => {
     const isAdminViewer = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
-    const isViewerSeller =
+    return (
       Boolean(currentUser?.id && thread.seller?.id === currentUser.id) ||
       Boolean(isAdminViewer && (thread.isCustomerCare || thread.seller?.id === 'admin-master')) ||
       Boolean(
         currentUser?.phone &&
           thread.seller?.phone &&
           currentUser.phone.replace(/\D/g, '') === thread.seller.phone.replace(/\D/g, '')
-      );
-    if (isViewerSeller) {
+      )
+    );
+  };
+
+  const getCounterpartName = (thread: typeof chatThreads[number]) => {
+    if (isCurrentUserSeller(thread)) {
       return thread.buyerName || thread.buyerPhone || (language === 'bn' ? 'ক্রেতা' : 'Buyer');
     }
     return thread.seller?.name || (language === 'bn' ? 'বিক্রেতা' : 'Seller');
+  };
+
+  const getActiveCallTarget = () => {
+    if (!activeChat) return { canCall: false, telLink: '', waLink: '', displayPhone: '' };
+    const viewerIsSeller = isCurrentUserSeller(activeChat);
+    const linkedProduct = products.find(p => p.id === activeChat.productId);
+    const rawPhone = viewerIsSeller
+      ? activeChat.buyerPhone || ''
+      : isPhoneVisibleToBuyers(linkedProduct || activeChat.seller)
+        ? activeChat.seller?.phone || ''
+        : '';
+
+    if (!rawPhone.trim()) {
+      return { canCall: false, telLink: '', waLink: '', displayPhone: '' };
+    }
+
+    const parsed = validateBangladeshiPhone(rawPhone, language);
+    if (parsed.isValid) {
+      const waText = encodeURIComponent(
+        language === 'bn'
+          ? `আসসালামু আলাইকুম, MarketBD.Net-এ "${activeChat.productTitle || 'বিজ্ঞাপন'}" নিয়ে কথা বলতে চাচ্ছি।`
+          : `Hi, calling regarding "${activeChat.productTitle || 'listing'}" on MarketBD.Net.`
+      );
+      return {
+        canCall: true,
+        telLink: parsed.telLink,
+        waLink: `https://wa.me/88${parsed.normalized}?text=${waText}`,
+        displayPhone: parsed.formatted
+      };
+    }
+
+    const cleanDigits = rawPhone.replace(/[^\d+]/g, '');
+    return cleanDigits.length >= 8
+      ? { canCall: true, telLink: `tel:${cleanDigits}`, waLink: '', displayPhone: rawPhone }
+      : { canCall: false, telLink: '', waLink: '', displayPhone: '' };
+  };
+
+  const callTarget = getActiveCallTarget();
+
+  const handleRequestAudioCall = () => {
+    if (!activeChat) return;
+    const reqText =
+      language === 'bn'
+        ? '📞 অডিও কল অনুরোধ: এই পণ্যটি নিয়ে ফোনে বা ভয়েস কলে কথা বলতে চাই — অনুগ্রহ করে কল করার নম্বর বা সুবিধাজনক সময় জানাবেন।'
+        : '📞 Audio Call Request: I would like to talk by phone or voice call about this item. Please share a convenient time or contact number.';
+    sendMessage(activeChat.id, reqText);
+    userScrolledUpRef.current = false;
   };
 
   const visibleThreads = chatThreads.filter(thread => {
@@ -442,15 +494,52 @@ export const ChatDrawer: React.FC = () => {
                     <span>{language === 'bn' ? 'দাম অফার' : 'Offer'}</span>
                   </button>
 
-                  {isPhoneVisibleToBuyers(activeChat.seller) && activeChat.seller?.phone && (
-                    <a
-                      href={`tel:${activeChat.seller.phone.replace(/[^\d+]/g, '')}`}
-                      className="mbd-btn-crimson text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1"
-                      title={activeChat.seller.phone}
+                  {callTarget.canCall ? (
+                    <>
+                      <a
+                        href={callTarget.telLink}
+                        className="mbd-btn-call-mint text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1"
+                        title={
+                          language === 'bn'
+                            ? `সরাসরি ফোন কল (${callTarget.displayPhone})`
+                            : `Direct Call (${callTarget.displayPhone})`
+                        }
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{language === 'bn' ? 'কল' : 'Call'}</span>
+                      </a>
+
+                      {callTarget.waLink && (
+                        <a
+                          href={callTarget.waLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mbd-glass-badge border-emerald-500/45 text-emerald-700 dark:text-[#2EE59D] text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 hover:scale-[1.03]"
+                          title={
+                            language === 'bn'
+                              ? 'WhatsApp-এ ফ্রি অডিও কল / চ্যাট করুন'
+                              : 'Free voice call via WhatsApp'
+                          }
+                        >
+                          <PhoneCall className="w-3.5 h-3.5" />
+                          <span className="hidden md:inline">{language === 'bn' ? 'ভয়েস কল' : 'WhatsApp'}</span>
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleRequestAudioCall}
+                      className="mbd-glass-badge border-sky-400/45 text-[#1A1A1A] dark:text-sky-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer hover:border-emerald-400/60"
+                      title={
+                        language === 'bn'
+                          ? 'কথা বলার জন্য অডিও কল অনুরোধ পাঠান'
+                          : 'Send audio call / callback request'
+                      }
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{language === 'bn' ? 'কল' : 'Call'}</span>
-                    </a>
+                      <PhoneCall className="w-3.5 h-3.5 text-emerald-600 dark:text-[#2EE59D]" />
+                      <span className="hidden sm:inline">{language === 'bn' ? 'কল অনুরোধ' : 'Call Req'}</span>
+                    </button>
                   )}
 
                   {confirmDeleteId === activeChat.id ? (

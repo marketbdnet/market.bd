@@ -67,7 +67,8 @@ import {
   shouldPreserveStoredAdminOverFirebase
 } from '../utils/adminSessionPersistence';
 
-const CATEGORY_STORAGE_KEY = 'marketbd_categories_v5_signature16';
+const CATEGORY_STORAGE_KEY = 'marketbd_categories_v6_signature16';
+const CURRENT_CATEGORY_VERSION = 5;
 
 export const isMarketCategoryList = (list: unknown): list is Category[] => {
   if (!Array.isArray(list) || list.length < 15) return false;
@@ -84,7 +85,9 @@ export const isMarketCategoryList = (list: unknown): list is Category[] => {
 
 export const normalizeIncomingCategories = (list: unknown): Category[] => {
   if (!isMarketCategoryList(list)) return CATEGORIES;
-  return list.map((rawCat: Category) => {
+  const needsReordering = list.some((c: any) => !c?.catVersion || c.catVersion < CURRENT_CATEGORY_VERSION);
+
+  const normalized = list.map((rawCat: Category) => {
     const canonical = CATEGORIES.find(c => c.id === rawCat.id);
     if (canonical && (!rawCat.catVersion || rawCat.catVersion < 4)) {
       return {
@@ -94,7 +97,7 @@ export const normalizeIncomingCategories = (list: unknown): Category[] => {
         image: canonical.image,
         secondaryImage: canonical.secondaryImage,
         images: canonical.images,
-        catVersion: 4,
+        catVersion: CURRENT_CATEGORY_VERSION,
         subcategories: rawCat.id === 'jobs'
           ? canonical.subcategories
           : (Array.isArray(rawCat.subcategories) && rawCat.subcategories.length > 0
@@ -111,9 +114,17 @@ export const normalizeIncomingCategories = (list: unknown): Category[] => {
           : canonical.popularBrands
       };
     }
+
     const [img1, img2] = getCategoryDualImages(rawCat.id, rawCat.image, rawCat.secondaryImage, rawCat.images);
+    const shouldUpdateElectronicsName =
+      rawCat.id === 'electronics' &&
+      canonical &&
+      (!rawCat.catVersion || rawCat.catVersion < CURRENT_CATEGORY_VERSION) &&
+      rawCat.nameEn === 'Computers & Tech';
+
     return {
       ...rawCat,
+      ...(shouldUpdateElectronicsName ? { nameEn: canonical.nameEn, nameBn: canonical.nameBn } : {}),
       image: img1,
       secondaryImage: img2,
       images: Array.isArray(rawCat.images) && rawCat.images.length >= 2 ? rawCat.images : [img1, img2],
@@ -123,9 +134,20 @@ export const normalizeIncomingCategories = (list: unknown): Category[] => {
             image: getSubcategoryImageUrl(rawCat.id, sub.id, sub.image),
           }))
         : [],
-      catVersion: rawCat.catVersion || 4
+      catVersion: Math.max(rawCat.catVersion || 0, CURRENT_CATEGORY_VERSION)
     };
   });
+
+  if (needsReordering) {
+    const canonicalOrder = new Map(CATEGORIES.map((c, index) => [c.id, index]));
+    return [...normalized].sort((a, b) => {
+      const idxA = canonicalOrder.has(a.id) ? canonicalOrder.get(a.id)! : Number.MAX_SAFE_INTEGER;
+      const idxB = canonicalOrder.has(b.id) ? canonicalOrder.get(b.id)! : Number.MAX_SAFE_INTEGER;
+      return idxA - idxB;
+    });
+  }
+
+  return normalized;
 };
 
 export const DEFAULT_PAYMENT_PARTNERS: PaymentPartnerItem[] = [
@@ -5872,7 +5894,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       image: img1,
       secondaryImage: img2,
       images: Array.isArray(newCat.images) && newCat.images.length >= 2 ? newCat.images : [img1, img2],
-      catVersion: 4,
+      catVersion: CURRENT_CATEGORY_VERSION,
       count: newCat.count ?? 0,
       subcategories: newCat.subcategories || [],
       popularBrands: newCat.popularBrands || []
@@ -5894,7 +5916,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const merged = {
             ...c,
             ...updatedFields,
-            catVersion: 4,
+            catVersion: CURRENT_CATEGORY_VERSION,
             subcategories: updatedFields.subcategories ?? c.subcategories,
             popularBrands: updatedFields.popularBrands ?? c.popularBrands
           };
