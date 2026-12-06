@@ -233,6 +233,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   );
   sharedSyncState.marketplace_products = filteredBootProducts;
   sharedSyncState.products = filteredBootProducts;
+  sharedSyncState.adComments = Array.isArray(sharedSyncState.adComments)
+    ? sharedSyncState.adComments
+    : [];
   sharedSyncState.chatThreads = Array.isArray(sharedSyncState.chatThreads)
     ? sharedSyncState.chatThreads.filter((t: any) => !isDummyChatThread(t))
     : [];
@@ -366,6 +369,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       registered_users,
       registeredUsers,
       chatThreads,
+      adComments,
       ...rest
     } = state;
 
@@ -390,6 +394,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       sanitized.registered_users = stripUsersPasswords(registered_users);
       sanitized.registeredUsers = stripUsersPasswords(registeredUsers);
       sanitized.chatThreads = chatThreads;
+      sanitized.adComments = Array.isArray(adComments) ? adComments : [];
     }
 
     return sanitized;
@@ -869,30 +874,47 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     }
   });
 
-  // Helper to sanitize product phone numbers based on seller's privacy preference
+  function getCommentCountForProduct(productId: string, fallbackCount?: number): number {
+    const list: any[] = Array.isArray(sharedSyncState.adComments) ? sharedSyncState.adComments : [];
+    const exact = list.filter((c: any) => c && c.productId === productId).length;
+    if (exact > 0) return exact;
+    return typeof fallbackCount === 'number' && Number.isFinite(fallbackCount) && fallbackCount > 0
+      ? Math.floor(fallbackCount)
+      : 0;
+  }
+
+  // Helper to sanitize product phone numbers & private comment isolation
   function sanitizeProductForPublic(product: any, callerUserId?: string, isAdmin?: boolean) {
     if (!product) return product;
-    const isOwner = callerUserId && (product.seller?.id === callerUserId || product.sellerId === callerUserId);
+    const { comments: _strippedComments, ...baseProduct } = product;
+    const resolvedCommentsCount = getCommentCountForProduct(baseProduct.id, baseProduct.commentsCount);
+    const enrichedBase = {
+      ...baseProduct,
+      views: typeof baseProduct.views === 'number' && Number.isFinite(baseProduct.views) ? baseProduct.views : 0,
+      commentsCount: resolvedCommentsCount,
+    };
+
+    const isOwner = callerUserId && (enrichedBase.seller?.id === callerUserId || enrichedBase.sellerId === callerUserId);
     const isPhoneVisible = Boolean(
-      product.showPhoneNumber === true ||
-      product.seller?.showPhoneNumber === true ||
-      (product.seller?.hidePhone === false && product.seller?.showPhoneNumber !== false)
+      enrichedBase.showPhoneNumber === true ||
+      enrichedBase.seller?.showPhoneNumber === true ||
+      (enrichedBase.seller?.hidePhone === false && enrichedBase.seller?.showPhoneNumber !== false)
     );
 
     if (isAdmin || isOwner || isPhoneVisible) {
-      return product;
+      return enrichedBase;
     }
 
     // Hide phone number for buyer privacy
-    const rawPhone = product.seller?.phone || '';
+    const rawPhone = enrichedBase.seller?.phone || '';
     const masked = rawPhone.length >= 7 
       ? `${rawPhone.substring(0, 3)}*****${rawPhone.slice(-3)}`
       : '017*****000';
 
     return {
-      ...product,
+      ...enrichedBase,
       seller: {
-        ...product.seller,
+        ...enrichedBase.seller,
         phone: masked,
         hidePhone: true,
         showPhoneNumber: false
@@ -1021,6 +1043,208 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     } else {
       res.status(404).json({ success: false, message: 'Product not found' });
     }
+  });
+
+  // Track & persist ad view count when a customer opens an ad
+  app.post('/api/products/:id/view', (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!id || id.length > 128) {
+        return res.status(400).json({ success: false, message: 'Invalid product ID' });
+      }
+      const deletedIdSet = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
+      if (deletedIdSet.has(id)) {
+        return res.status(404).json({ success: false, message: 'Product not found' });
+      }
+
+      let currentList: any[] = Array.isArray(sharedSyncState.marketplace_products)
+        ? [...sharedSyncState.marketplace_products]
+        : Array.isArray(sharedSyncState.products)
+        ? [...sharedSyncState.products]
+        : [];
+      let idx = currentList.findIndex(p => p && (p.id === id || p.slug === id));
+      if (idx === -1) {
+        const merged = mergeAndDeduplicateProducts({
+          canonicalProducts: INITIAL_PRODUCTS,
+          supplementalProducts: LIVE_SYNCED_ADS,
+          syncProducts: currentList,
+          deletedIds: deletedIdSet,
+          junkIds: KNOWN_JUNK_PRODUCT_IDS,
+        });
+        const found = merged.find(p => p.id === id || p.slug === id);
+        if (!found) {
+          return res.status(404).json({ success: false, message: 'Product not found' });
+        }
+        currentList.unshift({ ...found });
+        idx = 0;
+      }
+
+      const target = currentList[idx];
+      const nextViews = Math.max(0, Number(target.views || 0)) + 1;
+      currentList[idx] = { ...target, views: nextViews };
+      sharedSyncState.marketplace_products = currentList;
+      sharedSyncState.products = currentList;
+      sharedSyncState.updatedAt = new Date().toISOString();
+      persistSyncState();
+
+      if (serverDb) {
+        setDoc(doc(serverDb, 'products', target.id), { views: nextViews }, { merge: true }).catch(() => {});
+      }
+
+      return res.json({ success: true, id: target.id, views: nextViews });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Failed to record view' });
+    }
+  });
+
+  // Customer submits a private comment on an ad (visible ONLY to Admin; public only gets total commentsCount)
+  app.post('/api/products/:id/comments', (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const isAdmin = isAuthorizedAdminRequest(req);
+      const caller = extractCallerIdentity(req);
+      if (!isAdmin && !caller.userId && !caller.email && !caller.phone) {
+        return res.status(401).json({ success: false, message: 'Please sign in to submit a comment.' });
+      }
+
+      const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+      if (!rawText) {
+        return res.status(400).json({ success: false, message: 'Comment text is required.' });
+      }
+      if (rawText.length > 1000) {
+        return res.status(400).json({ success: false, message: 'Comment cannot exceed 1000 characters.' });
+      }
+
+      const deletedIdSet = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
+      if (!id || deletedIdSet.has(id)) {
+        return res.status(404).json({ success: false, message: 'Product not found' });
+      }
+
+      let currentList: any[] = Array.isArray(sharedSyncState.marketplace_products)
+        ? [...sharedSyncState.marketplace_products]
+        : Array.isArray(sharedSyncState.products)
+        ? [...sharedSyncState.products]
+        : [];
+      let idx = currentList.findIndex(p => p && (p.id === id || p.slug === id));
+      if (idx === -1) {
+        const merged = mergeAndDeduplicateProducts({
+          canonicalProducts: INITIAL_PRODUCTS,
+          supplementalProducts: LIVE_SYNCED_ADS,
+          syncProducts: currentList,
+          deletedIds: deletedIdSet,
+          junkIds: KNOWN_JUNK_PRODUCT_IDS,
+        });
+        const found = merged.find(p => p.id === id || p.slug === id);
+        if (!found) {
+          return res.status(404).json({ success: false, message: 'Product not found' });
+        }
+        currentList.unshift({ ...found });
+        idx = 0;
+      }
+
+      const target = currentList[idx];
+      const commentId = `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const authorId = caller.userId || (isAdmin ? 'admin-master' : caller.phone || caller.email);
+      const authorNameRaw = typeof req.body?.authorName === 'string' ? req.body.authorName.trim() : '';
+      const newComment = {
+        id: commentId,
+        productId: target.id,
+        productTitle: String(target.titleBn || target.title || target.id).slice(0, 200),
+        authorId: String(authorId).slice(0, 128),
+        authorName: (authorNameRaw || (isAdmin ? 'Admin' : 'Verified Customer')).slice(0, 100),
+        authorPhone: String(caller.phone || req.body?.authorPhone || '').trim().slice(0, 30),
+        authorEmail: String(caller.email || req.body?.authorEmail || '').trim().slice(0, 150),
+        text: rawText,
+        createdAt: new Date().toISOString(),
+      };
+
+      if (!Array.isArray(sharedSyncState.adComments)) {
+        sharedSyncState.adComments = [];
+      }
+      sharedSyncState.adComments = [newComment, ...sharedSyncState.adComments];
+
+      const nextCount = sharedSyncState.adComments.filter((c: any) => c && c.productId === target.id).length;
+      currentList[idx] = { ...target, commentsCount: nextCount };
+      sharedSyncState.marketplace_products = currentList;
+      sharedSyncState.products = currentList;
+      sharedSyncState.updatedAt = new Date().toISOString();
+      persistSyncState();
+
+      if (serverDb) {
+        setDoc(doc(serverDb, 'ad_comments', commentId), sanitizeForFirestore(newComment)).catch(() => {});
+        setDoc(doc(serverDb, 'products', target.id), { commentsCount: nextCount }, { merge: true }).catch(() => {});
+      }
+
+      // Strictly return only numeric commentsCount — NEVER return comment texts to non-admin callers
+      return res.status(201).json({
+        success: true,
+        productId: target.id,
+        commentsCount: nextCount,
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Failed to save comment' });
+    }
+  });
+
+  // Strict Admin-Only Endpoint to read private customer ad comments
+  app.get('/api/ad-comments', (req, res) => {
+    if (!isAuthorizedAdminRequest(req)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Only Admin can view customer comments.' });
+    }
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    const productId = typeof req.query.productId === 'string' ? req.query.productId.trim() : '';
+    const allComments: any[] = Array.isArray(sharedSyncState.adComments) ? sharedSyncState.adComments : [];
+    const filtered = productId ? allComments.filter(c => c && c.productId === productId) : allComments;
+    return res.json({
+      success: true,
+      count: filtered.length,
+      data: filtered,
+    });
+  });
+
+  // Strict Admin-Only Endpoint to delete a customer comment
+  app.delete('/api/ad-comments/:commentId', (req, res) => {
+    if (!isAuthorizedAdminRequest(req)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Admin authorization required.' });
+    }
+    const commentId = String(req.params.commentId || '').trim();
+    const list: any[] = Array.isArray(sharedSyncState.adComments) ? sharedSyncState.adComments : [];
+    const targetComment = list.find(c => c && c.id === commentId);
+    if (!targetComment) {
+      return res.status(404).json({ success: false, message: 'Comment not found' });
+    }
+
+    sharedSyncState.adComments = list.filter(c => c && c.id !== commentId);
+    const remainingCount = sharedSyncState.adComments.filter(
+      (c: any) => c && c.productId === targetComment.productId
+    ).length;
+
+    const prodList: any[] = Array.isArray(sharedSyncState.marketplace_products)
+      ? [...sharedSyncState.marketplace_products]
+      : [];
+    const prodIdx = prodList.findIndex(p => p && p.id === targetComment.productId);
+    if (prodIdx >= 0) {
+      prodList[prodIdx] = { ...prodList[prodIdx], commentsCount: remainingCount };
+      sharedSyncState.marketplace_products = prodList;
+      sharedSyncState.products = prodList;
+    }
+
+    sharedSyncState.updatedAt = new Date().toISOString();
+    persistSyncState();
+
+    if (serverDb) {
+      deleteDoc(doc(serverDb, 'ad_comments', commentId)).catch(() => {});
+      if (targetComment.productId) {
+        setDoc(doc(serverDb, 'products', targetComment.productId), { commentsCount: remainingCount }, { merge: true }).catch(() => {});
+      }
+    }
+
+    return res.json({
+      success: true,
+      commentId,
+      productId: targetComment.productId,
+      commentsCount: remainingCount,
+    });
   });
 
   // Post new Ad from Android App or Web

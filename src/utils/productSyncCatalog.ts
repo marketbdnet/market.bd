@@ -92,6 +92,9 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
             ? raw.images
             : existing.images,
           views: Math.max(Number(existing.views || 0), Number(raw.views || 0)),
+          commentsCount: typeof raw.commentsCount === 'number'
+            ? raw.commentsCount
+            : (typeof existing.commentsCount === 'number' ? existing.commentsCount : 0),
         });
       } else {
         byId.set(id, { ...raw, id });

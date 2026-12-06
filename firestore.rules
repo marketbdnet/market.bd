@@ -312,5 +312,32 @@ service cloud.firestore {
         ));
       allow delete: if isValidId(statId) && isAdmin();
     }
+
+    function isValidAdComment(data) {
+      return data.keys().hasAll(['id', 'productId', 'authorId', 'authorName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'productId', 'productTitle', 'authorId', 'authorName', 'authorPhone', 'authorEmail', 'text', 'createdAt'])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.productId is string && data.productId.size() > 0 && data.productId.size() <= 128 && data.productId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorId is string && data.authorId.size() > 0 && data.authorId.size() <= 128 && (isAdmin() || data.authorId == request.auth.uid)
+        && data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && (!('productTitle' in data) || (data.productTitle is string && data.productTitle.size() <= 200))
+        && (!('authorPhone' in data) || (data.authorPhone is string && data.authorPhone.size() <= 30))
+        && (!('authorEmail' in data) || (data.authorEmail is string && data.authorEmail.size() <= 150));
+    }
+
+    // Private Customer Comments on Ads (Customers can submit comments; ONLY Admin can read/list/delete; other customers cannot read)
+    match /ad_comments/{commentId} {
+      allow list: if isAdmin();
+      allow get: if isValidId(commentId) && isAdmin();
+      allow create: if isValidId(commentId)
+        && isSignedIn()
+        && isValidAdComment(request.resource.data);
+      allow update: if isValidId(commentId)
+        && isAdmin()
+        && isValidAdComment(request.resource.data);
+      allow delete: if isValidId(commentId) && isAdmin();
+    }
   }
 }

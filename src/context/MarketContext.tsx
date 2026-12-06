@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, Language, Location, FilterState, ChatThread, AppNotification, ChatMessage, AppReleaseInfo, PaymentPartnerItem, PaymentAccountsConfig, SystemNoticeConfig, ClockSettings, FestivalGreetingConfig, Category, AdminActiveSession, AdminActivityLog, AdminActionType } from '../types';
+import { Product, AdComment, Language, Location, FilterState, ChatThread, AppNotification, ChatMessage, AppReleaseInfo, PaymentPartnerItem, PaymentAccountsConfig, SystemNoticeConfig, ClockSettings, FestivalGreetingConfig, Category, AdminActiveSession, AdminActivityLog, AdminActionType } from '../types';
 import { KNOWN_JUNK_PRODUCT_IDS } from '../utils/knownJunkProductIds';
 import { CATEGORIES } from '../data/bangladeshData';
 import officialMarketLogoImg from '../assets/images/marketbd_official_logo.jpg';
@@ -480,6 +480,12 @@ interface MarketContextType {
   reactions: Record<string, ProductReaction>;
   toggleReaction: (productId: string, type: 'like' | 'dislike' | 'love') => void;
 
+  // Private Customer Ad Comments (Admin-only readability)
+  adminAdComments: AdComment[];
+  submitAdComment: (productId: string, text: string) => Promise<{ ok: boolean; commentsCount?: number; error?: string }>;
+  fetchAdminAdComments: (productId?: string) => Promise<AdComment[]>;
+  deleteAdminAdComment: (commentId: string) => Promise<boolean>;
+
   // Seller Follow & Reviews
   followedSellers: string[];
   toggleFollowSeller: (sellerId: string) => void;
@@ -887,6 +893,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         a[i].status !== b[i].status ||
         a[i].updatedAt !== b[i].updatedAt ||
         a[i].price !== b[i].price ||
+        (a[i].views || 0) !== (b[i].views || 0) ||
+        (a[i].commentsCount || 0) !== (b[i].commentsCount || 0) ||
         (a[i].images?.[0] || '') !== (b[i].images?.[0] || '') ||
         (a[i].images?.length || 0) !== (b[i].images?.length || 0)
       ) {
@@ -3179,6 +3187,112 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ]);
   };
 
+  const [adminAdComments, setAdminAdComments] = useState<AdComment[]>([]);
+
+  const applyProductStatsPatch = (productId: string, patch: { views?: number; commentsCount?: number }) => {
+    if (!productId) return;
+    apiProductsRef.current = apiProductsRef.current.map(p =>
+      p && p.id === productId ? { ...p, ...patch } : p
+    );
+    syncProductsRef.current = syncProductsRef.current.map(p =>
+      p && p.id === productId ? { ...p, ...patch } : p
+    );
+    setProducts(prev => {
+      const next = prev.map(p => (p.id === productId ? { ...p, ...patch } : p));
+      persistCompactProductsCache(next);
+      return next;
+    });
+    if (selectedProductRef.current?.id === productId) {
+      const nextSel = { ...selectedProductRef.current, ...patch };
+      selectedProductRef.current = nextSel;
+      setSelectedProductState(nextSel);
+    }
+  };
+
+  const submitAdComment = async (
+    productId: string,
+    text: string
+  ): Promise<{ ok: boolean; commentsCount?: number; error?: string }> => {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) {
+      return { ok: false, error: 'Comment text cannot be empty.' };
+    }
+    if (!isEffectiveLoggedIn(isLoggedInRef.current, currentUserRef.current)) {
+      return { ok: false, error: 'Please sign in to post a comment.' };
+    }
+    try {
+      const res = await fetch('/api/products/' + encodeURIComponent(productId) + '/comments', {
+        method: 'POST',
+        headers: getApiAuthHeaders(currentUserRef.current),
+        body: JSON.stringify({
+          text: cleanText.slice(0, 1000),
+          authorName: currentUserRef.current?.name || 'Verified Customer',
+          authorPhone: currentUserRef.current?.phone || '',
+          authorEmail: currentUserRef.current?.email || '',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { ok: false, error: data?.message || data?.error || 'Failed to submit comment.' };
+      }
+      if (typeof data.commentsCount === 'number') {
+        applyProductStatsPatch(productId, { commentsCount: data.commentsCount });
+      }
+      if (isEffectiveAdmin(isLoggedInRef.current, currentUserRef.current, userRoleRef.current)) {
+        void fetchAdminAdComments();
+      }
+      return { ok: true, commentsCount: data.commentsCount };
+    } catch {
+      return { ok: false, error: 'Network error while submitting comment.' };
+    }
+  };
+
+  const fetchAdminAdComments = async (productId?: string): Promise<AdComment[]> => {
+    if (!isEffectiveAdmin(isLoggedInRef.current, currentUserRef.current, userRoleRef.current)) {
+      setAdminAdComments([]);
+      return [];
+    }
+    try {
+      const qs = productId ? `?productId=${encodeURIComponent(productId)}` : '';
+      const res = await fetch('/api/ad-comments' + qs, {
+        cache: 'no-store',
+        headers: getApiAuthHeaders(currentUserRef.current, false),
+      });
+      if (!res.ok) {
+        return [];
+      }
+      const json = await res.json().catch(() => ({}));
+      const list: AdComment[] = Array.isArray(json?.data) ? json.data : [];
+      if (!productId) {
+        setAdminAdComments(list);
+      }
+      return list;
+    } catch {
+      return [];
+    }
+  };
+
+  const deleteAdminAdComment = async (commentId: string): Promise<boolean> => {
+    if (!isEffectiveAdmin(isLoggedInRef.current, currentUserRef.current, userRoleRef.current)) {
+      return false;
+    }
+    try {
+      const res = await fetch('/api/ad-comments/' + encodeURIComponent(commentId), {
+        method: 'DELETE',
+        headers: getApiAuthHeaders(currentUserRef.current, false),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) return false;
+      setAdminAdComments(prev => prev.filter(c => c.id !== commentId));
+      if (data.productId && typeof data.commentsCount === 'number') {
+        applyProductStatsPatch(data.productId, { commentsCount: data.commentsCount });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const setSelectedProduct = (product: Product | null) => {
     if (product) {
       const isSameOpenProduct =
@@ -3210,6 +3324,20 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         activeTabRef.current = 'product-details';
         setActiveTabState('product-details');
         logUserActivity('Viewed Ad', product.title, product.id);
+
+        // Persist view count increment to server & sync exact total
+        fetch('/api/products/' + encodeURIComponent(product.id) + '/view', {
+          method: 'POST',
+        })
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {
+            if (data?.success && typeof data.views === 'number') {
+              applyProductStatsPatch(product.id, {
+                views: Math.max(updated.views || 0, data.views),
+              });
+            }
+          })
+          .catch(() => {});
       }
 
       setProducts(prev => prev.map(p => p.id === product.id ? updated : p));
@@ -4161,6 +4289,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAdToDelete(null);
     setEditingAd(null);
     setNotifications([]);
+    setAdminAdComments([]);
     pendingChatProductRef.current = null;
 
     // Clear persistent login & private user session data
@@ -6095,6 +6224,12 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // Reactions
         reactions,
         toggleReaction,
+
+        // Private Customer Ad Comments (Admin-only readability)
+        adminAdComments,
+        submitAdComment,
+        fetchAdminAdComments,
+        deleteAdminAdComment,
 
         // Follow & Reviews
         followedSellers,

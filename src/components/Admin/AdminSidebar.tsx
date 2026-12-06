@@ -41,6 +41,7 @@ interface AdminSidebarProps {
     reports: number;
     pendingPayments: number;
     registeredUsers: number;
+    adComments?: number;
   };
 }
 
@@ -100,6 +101,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     }
     if (item.key === 'rejected' && counts.rejectedAds > 0) {
       return { text: String(counts.rejectedAds), tone: 'slate' };
+    }
+    if (item.key === 'ad-comments' && counts.adComments && counts.adComments > 0) {
+      return { text: String(counts.adComments), tone: 'amber' };
     }
     return null;
   };

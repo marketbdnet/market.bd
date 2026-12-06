@@ -60,6 +60,7 @@ export type AdminTabType =
   | 'locations'
   | 'tickets'
   | 'reviews'
+  | 'ad-comments'
   | 'cms'
   | 'billing'
   | 'payment-verification'
@@ -311,6 +312,19 @@ export const ADMIN_LOGICAL_GROUPS: AdminLogicalGroup[] = [
         groupId: 'customers_support',
         icon: Star,
         keywords: ['reviews', 'ratings', 'feedback', 'রিভিউ'],
+      },
+      {
+        key: 'ad-comments',
+        tab: 'ad-comments',
+        labelBn: 'বিজ্ঞাপনে গ্রাহকের মন্তব্য',
+        labelEn: 'Ad Comments (Private)',
+        shortLabelBn: 'গ্রাহকের মন্তব্য',
+        shortLabelEn: 'Ad Comments',
+        descBn: 'বিজ্ঞাপনে গ্রাহকদের পাঠানো গোপন মন্তব্য দেখুন ও নিয়ন্ত্রণ করুন',
+        descEn: 'Read and moderate private customer comments submitted on ads',
+        groupId: 'customers_support',
+        icon: MessageSquare,
+        keywords: ['comments', 'ad comments', 'feedback', 'private', 'মন্তব্য', 'কমেন্ট'],
       },
     ],
   },

@@ -73,6 +73,18 @@ export interface QuestionAnswer {
   answeredDate?: string;
 }
 
+export interface AdComment {
+  id: string;
+  productId: string;
+  productTitle?: string;
+  authorId: string;
+  authorName: string;
+  authorPhone?: string;
+  authorEmail?: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface Product {
   id: string;
   title: string;
@@ -96,6 +108,7 @@ export interface Product {
   showPhoneNumber?: boolean;
   postedAt: string;
   views: number;
+  commentsCount?: number;
   likes: number;
   adType: AdType;
   isFeatured?: boolean;

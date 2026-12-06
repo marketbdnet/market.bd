@@ -172,23 +172,29 @@ export async function fetchFirestoreProducts(): Promise<any[]> {
 
 export function sanitizeProductForPublic(product: any, caller: { userId: string; email: string; phone: string }, isAdmin: boolean) {
   if (!product) return product;
+  const { comments: _strippedComments, ...baseProduct } = product;
+  const enrichedProduct = {
+    ...baseProduct,
+    views: typeof baseProduct.views === 'number' && Number.isFinite(baseProduct.views) ? baseProduct.views : 0,
+    commentsCount: typeof baseProduct.commentsCount === 'number' && Number.isFinite(baseProduct.commentsCount) ? baseProduct.commentsCount : 0,
+  };
 
-  const isOwner = isProductOwner(product, caller);
-  const isPhoneVisible = product.showPhoneNumber === true || product.seller?.hidePhone === false || product.seller?.showPhoneNumber === true;
+  const isOwner = isProductOwner(enrichedProduct, caller);
+  const isPhoneVisible = enrichedProduct.showPhoneNumber === true || enrichedProduct.seller?.hidePhone === false || enrichedProduct.seller?.showPhoneNumber === true;
 
   if (isAdmin || isOwner || isPhoneVisible) {
-    return product;
+    return enrichedProduct;
   }
 
-  const rawPhone = product.seller?.phone || '';
+  const rawPhone = enrichedProduct.seller?.phone || '';
   const masked = rawPhone.length >= 7 
     ? `${rawPhone.substring(0, 3)}*****${rawPhone.slice(-3)}`
     : '017*****000';
 
   return {
-    ...product,
+    ...enrichedProduct,
     seller: {
-      ...product.seller,
+      ...enrichedProduct.seller,
       phone: masked,
       hidePhone: true,
       showPhoneNumber: false

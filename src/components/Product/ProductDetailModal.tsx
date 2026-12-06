@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AdComment } from '../../types';
 import { useMarket } from '../../context/MarketContext';
 import { useAudioCall } from '../../context/AudioCallContext';
 import { getOptimizedImageUrl } from '../../utils/imageUtils';
@@ -29,7 +30,10 @@ import {
   ChevronUp,
   ArrowLeft,
   QrCode,
+  Eye,
   EyeOff,
+  Lock,
+  Send,
   X,
   Copy,
   Check,
@@ -112,7 +116,10 @@ export const ProductDetailModal: React.FC = () => {
     openAuthModal,
     openDeleteModal,
     setEditingAd,
-    updateProductStatus
+    updateProductStatus,
+    submitAdComment,
+    fetchAdminAdComments,
+    deleteAdminAdComment
   } = useMarket();
   const { startAudioCall } = useAudioCall();
 
@@ -131,7 +138,9 @@ export const ProductDetailModal: React.FC = () => {
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [inlineChatDraft, setInlineChatDraft] = useState('');
   const [offerPriceInput, setOfferPriceInput] = useState('');
-  const [newQuestionInput, setNewQuestionInput] = useState('');
+  const [commentDraft, setCommentDraft] = useState('');
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [adminOnlyAdComments, setAdminOnlyAdComments] = useState<AdComment[]>([]);
   const [reportReason, setReportReason] = useState('Offensive Language or Behavior');
   const [reportNotes, setReportNotes] = useState('');
   const [newRating, setNewRating] = useState(5);
@@ -159,8 +168,26 @@ export const ProductDetailModal: React.FC = () => {
     setShowPriceHistory(false);
     setShowMoreDetails(false);
     setInlineChatDraft('');
+    setCommentDraft('');
+    setAdminOnlyAdComments([]);
     setInlineFeedback(null);
   }, [selectedProduct?.id]);
+
+  React.useEffect(() => {
+    if (!isAdmin || !selectedProduct?.id) {
+      setAdminOnlyAdComments([]);
+      return;
+    }
+    let cancelled = false;
+    fetchAdminAdComments(selectedProduct.id).then(list => {
+      if (!cancelled) {
+        setAdminOnlyAdComments(list);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, selectedProduct?.id]);
 
   React.useEffect(() => {
     if (!inlineFeedback) return;
@@ -373,31 +400,34 @@ export const ProductDetailModal: React.FC = () => {
     setSelectedProduct(null);
   };
 
-  const handleAskQuestion = (e: React.FormEvent) => {
+  const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
       openAuthModal('general');
       return;
     }
-    if (!newQuestionInput.trim()) return;
-
-    const nextQuestion = {
-      id: 'q-' + Date.now(),
-      question: newQuestionInput.trim(),
-      askedBy: currentUser.name || (isBn ? 'ব্যবহারকারী' : 'Verified Buyer'),
-      askedDate: 'Just now'
-    };
-
-    setSelectedProduct({
-      ...selectedProduct,
-      questions: [...(selectedProduct.questions || []), nextQuestion]
-    });
-
-    setNewQuestionInput('');
-    setInlineFeedback({
-      type: 'success',
-      text: isBn ? 'আপনার প্রশ্ন পোস্ট করা হয়েছে!' : 'Question submitted successfully!'
-    });
+    const cleanComment = commentDraft.trim();
+    if (!cleanComment) return;
+    setIsSubmittingComment(true);
+    const result = await submitAdComment(selectedProduct.id, cleanComment);
+    setIsSubmittingComment(false);
+    if (result.ok) {
+      setCommentDraft('');
+      setInlineFeedback({
+        type: 'success',
+        text: isBn
+          ? 'আপনার মন্তব্যটি সফলভাবে এডমিনের কাছে গোপনে পাঠানো হয়েছে।'
+          : 'Your private comment has been sent securely to Admin!'
+      });
+      if (isAdmin) {
+        fetchAdminAdComments(selectedProduct.id).then(setAdminOnlyAdComments).catch(() => {});
+      }
+    } else {
+      setInlineFeedback({
+        type: 'error',
+        text: result.error || (isBn ? 'মন্তব্য পাঠানো যায়নি।' : 'Failed to submit comment.')
+      });
+    }
   };
 
   return (
@@ -661,13 +691,37 @@ export const ProductDetailModal: React.FC = () => {
                 )}
               </div>
 
-              {/* Negotiable + Price History Button */}
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-xs sm:text-sm font-semibold text-[#1A1A1A]/85 dark:text-slate-200">
-                  {selectedProduct.isNegotiable
-                    ? (isBn ? 'দরদাম করা যাবে' : 'Negotiable')
-                    : (isBn ? 'স্থির মূল্য' : 'Fixed price')}
-                </span>
+              {/* Negotiable + Views & Comments Stats + Price History Button */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs sm:text-sm font-semibold text-[#1A1A1A]/85 dark:text-slate-200">
+                    {selectedProduct.isNegotiable
+                      ? (isBn ? 'দরদাম করা যাবে' : 'Negotiable')
+                      : (isBn ? 'স্থির মূল্য' : 'Fixed price')}
+                  </span>
+
+                  <span
+                    data-testid="product-views-badge"
+                    className="mbd-glass-subcard inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-pink-700 dark:text-pink-300 tabular-nums"
+                  >
+                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {formatNumberLocale(selectedProduct.views || 0, language)}{' '}
+                      {isBn ? 'জন দেখেছেন' : 'views'}
+                    </span>
+                  </span>
+
+                  <span
+                    data-testid="product-comments-count-badge"
+                    className="mbd-glass-subcard inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-sky-700 dark:text-sky-300 tabular-nums"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {formatNumberLocale(selectedProduct.commentsCount || 0, language)}
+                      {isBn ? 'টি মন্তব্য' : ' comments'}
+                    </span>
+                  </span>
+                </div>
 
                 <button
                   type="button"
@@ -852,52 +906,135 @@ export const ProductDetailModal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Questions & Answers */}
-                  <div className="space-y-2.5">
-                    <h3 className="text-xs font-bold text-[#1A1A1A]/75 dark:text-slate-300">
-                      {isBn ? 'প্রশ্ন ও উত্তর (Q&A)' : 'Questions & Answers'}
-                    </h3>
+                </div>
+              )}
+            </div>
 
-                    {selectedProduct.questions && selectedProduct.questions.length > 0 ? (
-                      <div className="space-y-2">
-                        {selectedProduct.questions.map(q => (
-                          <div key={q.id} className="mbd-glass-subcard p-3 rounded-xl text-xs space-y-1">
-                            <p className="font-semibold text-[#1A1A1A] dark:text-slate-100">{q.question}</p>
-                            <p className="text-slate-500 dark:text-slate-400 text-[11px]">{q.askedBy} · {q.askedDate}</p>
-                            {q.answer && (
-                              <p className="mt-1 text-[#059669] dark:text-[#2EE59D] font-medium">
-                                {isBn ? 'উত্তর: ' : 'Reply: '}{q.answer}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {isBn ? 'এখনো কোনো প্রশ্ন করা হয়নি।' : 'No questions yet.'}
-                      </p>
-                    )}
+            {/* 6B. PRIVATE CUSTOMER COMMENTS CARD (Customers post comments & see count only; ONLY Admin can read comments) */}
+            <div
+              className="mbd-glass-card rounded-3xl p-4 sm:p-5 space-y-3.5"
+              data-testid="ad-private-comments-card"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#E60000] dark:text-sky-300 shrink-0" />
+                  <h2 className="text-sm sm:text-base font-extrabold text-[#1A1A1A] dark:text-white">
+                    {isBn ? 'গ্রাহকের মন্তব্য' : 'Customer Comments'}
+                  </h2>
+                </div>
 
-                    <form onSubmit={handleAskQuestion} className="flex gap-2">
-                      <input
-                        type="text"
-                        value={newQuestionInput}
-                        onChange={e => setNewQuestionInput(e.target.value)}
-                        placeholder={
-                          isBn
-                            ? 'বিক্রেতাকে কিছু জিজ্ঞাসা করুন...'
-                            : 'Ask the seller a question...'
-                        }
-                        className="mbd-glass-subcard flex-1 px-3 py-2 text-[#1A1A1A] dark:text-slate-100 rounded-xl text-xs focus:outline-none focus:border-sky-400 placeholder-slate-500 dark:placeholder-slate-400"
-                      />
-                      <button
-                        type="submit"
-                        className="mbd-btn-crimson font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer"
-                      >
-                        {isBn ? 'পাঠান' : 'Ask'}
-                      </button>
-                    </form>
+                <div className="flex items-center gap-2">
+                  <span className="mbd-glass-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-pink-700 dark:text-pink-300 tabular-nums">
+                    <Eye className="w-3 h-3" />
+                    <span>
+                      {formatNumberLocale(selectedProduct.views || 0, language)} {isBn ? 'ভিউ' : 'views'}
+                    </span>
+                  </span>
+                  <span className="mbd-glass-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-sky-700 dark:text-sky-300 tabular-nums">
+                    <MessageSquare className="w-3 h-3" />
+                    <span>
+                      {isBn
+                        ? `মোট মন্তব্য: ${toBengaliDigits(selectedProduct.commentsCount || 0)}টি`
+                        : `Comments: ${selectedProduct.commentsCount || 0}`}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="mbd-glass-subcard px-3 py-2.5 rounded-2xl flex items-start gap-2 text-[11px] sm:text-xs text-[#1A1A1A]/80 dark:text-slate-200 leading-relaxed">
+                <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span>
+                  {isBn
+                    ? 'গোপনীয়তা সুরক্ষিত: আপনি এই বিজ্ঞাপনে মন্তব্য করলে তা শুধুমাত্র এডমিন দেখতে পাবেন। একজনের মন্তব্য অন্য কোনো গ্রাহক দেখতে পাবেন না — সবাই শুধুমাত্র মোট মন্তব্যের সংখ্যা দেখতে পাবেন।'
+                    : 'Privacy protected: Comments submitted here are visible ONLY to Admin. Other customers cannot read your comments — only the total comment count is displayed publicly.'}
+                </span>
+              </div>
+
+              <form onSubmit={handleCommentSubmit} className="space-y-2.5">
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={commentDraft}
+                  onChange={e => setCommentDraft(e.target.value)}
+                  placeholder={
+                    isBn
+                      ? 'এই বিজ্ঞাপন সম্পর্কে আপনার মন্তব্য লিখুন (শুধুমাত্র এডমিন দেখবেন)...'
+                      : 'Write a private comment about this ad (visible only to Admin)...'
+                  }
+                  className="mbd-glass-subcard w-full px-3.5 py-2.5 text-[#1A1A1A] dark:text-slate-100 rounded-2xl text-xs sm:text-sm focus:outline-none focus:border-sky-400 placeholder-slate-500 dark:placeholder-slate-400 resize-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#1A1A1A]/60 dark:text-slate-400 tabular-nums">
+                    {isBn
+                      ? `${toBengaliDigits(commentDraft.length)} / ১০০০ অক্ষর`
+                      : `${commentDraft.length} / 1000 characters`}
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingComment || !commentDraft.trim()}
+                    className="mbd-btn-crimson disabled:opacity-50 font-bold text-xs px-4 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>
+                      {isSubmittingComment
+                        ? (isBn ? 'পাঠানো হচ্ছে...' : 'Sending...')
+                        : (isBn ? 'মন্তব্য পাঠান' : 'Submit Comment')}
+                    </span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Strictly Admin-Only Comments Reader (never rendered for regular buyers/sellers/guests) */}
+              {isAdmin && (
+                <div className="pt-3 border-t border-slate-900/10 dark:border-white/10 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-[#E60000] dark:text-amber-300 flex items-center gap-1.5">
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      {isBn
+                        ? `শুধু এডমিনের জন্য দৃশ্যমান (${toBengaliDigits(adminOnlyAdComments.length)}টি মন্তব্য)`
+                        : `Admin-Only Comments View (${adminOnlyAdComments.length})`}
+                    </span>
                   </div>
+
+                  {adminOnlyAdComments.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isBn ? 'এই বিজ্ঞাপনে এখনো কোনো মন্তব্য আসেনি।' : 'No comments submitted for this ad yet.'}
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {adminOnlyAdComments.map(c => (
+                        <div key={c.id} className="mbd-glass-subcard p-3 rounded-2xl text-xs space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="font-bold text-[#1A1A1A] dark:text-white">{c.authorName}</span>
+                              {(c.authorPhone || c.authorEmail) && (
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-2">
+                                  {c.authorPhone || c.authorEmail}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const ok = await deleteAdminAdComment(c.id);
+                                if (ok) {
+                                  setAdminOnlyAdComments(prev => prev.filter(item => item.id !== c.id));
+                                }
+                              }}
+                              className="p-1 text-red-600 hover:bg-red-500/10 rounded-lg cursor-pointer"
+                              title={isBn ? 'মন্তব্য মুছুন' : 'Delete comment'}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <p className="text-[#1A1A1A]/90 dark:text-slate-200 whitespace-pre-line">{c.text}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                            {new Date(c.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

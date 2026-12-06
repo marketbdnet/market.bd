@@ -13,6 +13,8 @@
         "sellerId": { "type": "string", "maxLength": 128 },
         "status": { "type": "string", "enum": ["active", "approved", "pending", "rejected", "sold", "expired"] },
         "showPhoneNumber": { "type": "boolean", "description": "Whether the seller allowed buyers to see their phone number" },
+        "views": { "type": "number", "description": "Total number of ad views" },
+        "commentsCount": { "type": "number", "description": "Total count of private customer comments on this ad" },
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["title", "price", "category"]
@@ -230,6 +232,23 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "bannerId", "date", "views", "uniqueViews", "clicks", "webViews", "androidViews", "updatedAt"]
+    },
+    "AdComment": {
+      "title": "Private Customer Ad Comment",
+      "description": "Customer comment on a classified ad; readable strictly by Admin only while customers see only the numeric commentsCount",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productTitle": { "type": "string", "maxLength": 200 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "authorPhone": { "type": "string", "maxLength": 30 },
+        "authorEmail": { "type": "string", "maxLength": 150 },
+        "text": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "productId", "authorId", "authorName", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -288,6 +307,10 @@
     "/banner_analytics/{statId}": {
       "schema": "BannerAnalytic",
       "description": "Daily impression and click analytics for homepage banner ads"
+    },
+    "/ad_comments/{commentId}": {
+      "schema": "AdComment",
+      "description": "Private customer comments on ads readable strictly by Admin only"
     }
   }
 }

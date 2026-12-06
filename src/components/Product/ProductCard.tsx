@@ -217,11 +217,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
             </div>
           </div>
 
-          <div className="mt-3 pt-2.5 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1 text-pink-600 dark:text-pink-400 font-bold bg-pink-50 dark:bg-pink-950/60 px-2.5 py-1 rounded-full text-xs">
-              <Eye className="w-3.5 h-3.5" />
-              {product.views || 0} {language === 'bn' ? 'ভিউ' : 'views'}
-            </span>
+          <div className="mt-3 pt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1 text-pink-600 dark:text-pink-400 font-bold bg-pink-50 dark:bg-pink-950/60 px-2.5 py-1 rounded-full text-xs">
+                <Eye className="w-3.5 h-3.5" />
+                {(product.views || 0).toLocaleString()} {language === 'bn' ? 'ভিউ' : 'views'}
+              </span>
+              <span className="flex items-center gap-1 text-sky-700 dark:text-sky-300 font-bold bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-full text-xs">
+                <MessageSquare className="w-3.5 h-3.5" />
+                {(product.commentsCount || 0).toLocaleString()} {language === 'bn' ? 'মন্তব্য' : 'comments'}
+              </span>
+            </div>
 
             <div className="flex items-center gap-2">
               <button
@@ -354,12 +360,28 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
           </div>
 
           {/* 4. Location */}
-          <div className="grid grid-cols-[44px_1fr] sm:grid-cols-[54px_1fr] items-center gap-1 sm:gap-1.5">
+          <div className="grid grid-cols-[44px_1fr] sm:grid-cols-[54px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
             <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px]">
               {language === 'bn' ? 'স্থান' : 'Place'}
             </span>
             <span className="text-amber-600 dark:text-amber-400 font-black text-left text-[9.5px] sm:text-[10.5px] truncate">
               {locationText}
+            </span>
+          </div>
+
+          {/* 5. Views & Comment Count Summary */}
+          <div className="flex items-center justify-between gap-1.5 pt-0.5 text-[9.5px] sm:text-[10.5px] font-bold">
+            <span className="inline-flex items-center gap-1 text-pink-600 dark:text-pink-400 tabular-nums">
+              <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              <span>
+                {(product.views || 0).toLocaleString()} {language === 'bn' ? 'ভিউ' : 'views'}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 tabular-nums">
+              <MessageSquare className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              <span>
+                {(product.commentsCount || 0).toLocaleString()} {language === 'bn' ? 'মন্তব্য' : 'comments'}
+              </span>
             </span>
           </div>
         </div>

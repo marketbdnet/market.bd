@@ -74,6 +74,7 @@ import { BusinessShopAdminPanel } from '../components/Admin/BusinessShopAdminPan
 import { LocationAdminPanel } from '../components/Admin/LocationAdminPanel';
 import { SupportTicketsAdminPanel } from '../components/Admin/SupportTicketsAdminPanel';
 import { ReviewsModerationAdminPanel } from '../components/Admin/ReviewsModerationAdminPanel';
+import { AdCommentsAdminPanel } from '../components/Admin/AdCommentsAdminPanel';
 import { CmsContentAdminPanel } from '../components/Admin/CmsContentAdminPanel';
 import { BillingInvoicesAdminPanel } from '../components/Admin/BillingInvoicesAdminPanel';
 import { PaymentVerificationAdminPanel } from '../components/Admin/PaymentVerificationAdminPanel';
@@ -134,7 +135,9 @@ export const AdminPage: React.FC = () => {
     siteMaintenance,
     toggleSiteMaintenance,
     logAdminAction,
-    toggleBlockUser
+    toggleBlockUser,
+    adminAdComments,
+    fetchAdminAdComments
   } = useMarket();
 
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
@@ -157,6 +160,12 @@ export const AdminPage: React.FC = () => {
     window.addEventListener('marketbd:admin_session_unlocked', syncTokenState);
     return () => window.removeEventListener('marketbd:admin_session_unlocked', syncTokenState);
   }, []);
+
+  React.useEffect(() => {
+    if (isAdmin && adminApiUnlocked) {
+      void fetchAdminAdComments();
+    }
+  }, [isAdmin, adminApiUnlocked]);
 
   // Admin OTP Verification State
   const [showOtpStep, setShowOtpStep] = useState(false);
@@ -869,6 +878,7 @@ export const AdminPage: React.FC = () => {
           reports: chatReports.length,
           pendingPayments: pendingPaymentsCount,
           registeredUsers: registeredUsers.length,
+          adComments: adminAdComments.length,
         }}
       />
 
@@ -1461,6 +1471,7 @@ export const AdminPage: React.FC = () => {
                 activities: activityLogs.length,
                 reports: chatReports.length,
                 registeredUsers: registeredUsers.length,
+                adComments: adminAdComments.length,
               }}
             />
           </div>
@@ -2380,6 +2391,9 @@ export const AdminPage: React.FC = () => {
 
       {/* Reviews & Ratings Moderation */}
       {adminTab === 'reviews' && <ReviewsModerationAdminPanel />}
+
+      {/* Private Ad Comments (Admin Only) */}
+      {adminTab === 'ad-comments' && <AdCommentsAdminPanel />}
 
       {/* Site CMS Content, FAQ & Blog Editor */}
       {adminTab === 'cms' && <CmsContentAdminPanel />}

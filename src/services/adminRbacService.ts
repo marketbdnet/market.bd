@@ -194,6 +194,7 @@ export const TAB_PERMISSION_MAPPING: Record<string, AdminPermission[]> = {
   'cms': ['categories.edit', 'settings.edit'],
   'tickets': ['reports.view', 'reports.resolve'],
   'reviews': ['ads.view', 'users.view'],
+  'ad-comments': ['ads.view', 'reports.view', 'users.view'],
   'hosting': ['production.view']
 };
 

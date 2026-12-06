@@ -24,6 +24,7 @@ interface AdminOptionsListViewProps {
     activities: number;
     reports: number;
     registeredUsers?: number;
+    adComments?: number;
   };
 }
 
@@ -73,6 +74,7 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
     if (item.key === 'reports' && counts.reports > 0) return `${counts.reports}`;
     if (item.key === 'users' && counts.registeredUsers) return `${counts.registeredUsers}`;
     if (item.key === 'activities' && counts.activities > 0) return `${counts.activities}`;
+    if (item.key === 'ad-comments' && counts.adComments && counts.adComments > 0) return `${counts.adComments}`;
     return undefined;
   };
 
