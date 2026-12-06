@@ -52,7 +52,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
     getSecondLevelImageUrl(product.category, product.subCategory || '', product.secondLevelCategory || '', product.model || product.title) ||
     getSubcategoryImageUrl(product.category, product.subCategory || '') ||
     getCategoryImageUrl(product.category) ||
-    'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=600&q=80';
+    '/assets/catalog/sub_combo_miscellaneous.jpg';
 
   const primaryImage = (Array.isArray(product.images) && product.images.length > 0 && product.images[0] && typeof product.images[0] === 'string' && product.images[0].trim() !== '')
     ? product.images[0]
@@ -107,6 +107,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
         >
           <WatermarkedImage
             src={getOptimizedImageUrl(primaryImage, 450)}
+            fallbackSrc={getOptimizedImageUrl(dynamicFallbackImage, 450)}
             alt={product.title || 'Product'}
             loading={loading}
             watermarkSize="md"
@@ -296,6 +297,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
       <div className="w-full h-28 xs:h-32 sm:h-40 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2 relative">
         <WatermarkedImage
           src={getOptimizedImageUrl(primaryImage, 380)}
+          fallbackSrc={getOptimizedImageUrl(dynamicFallbackImage, 380)}
           alt={product.title || 'Product'}
           loading={loading}
           watermarkSize="sm"

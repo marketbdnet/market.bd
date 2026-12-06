@@ -3,7 +3,7 @@
  * by injecting low bandwidth parameters (WebP format, compressed quality, exact width).
  */
 export const getOptimizedImageUrl = (url: string, width: number = 380): string => {
-  if (!url) return 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=380&q=65';
+  if (!url) return '/assets/catalog/sub_combo_miscellaneous.jpg';
 
   // If already a base64 data URI, return as-is
   if (url.startsWith('data:image')) {

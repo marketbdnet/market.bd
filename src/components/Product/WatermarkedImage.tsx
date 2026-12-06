@@ -4,6 +4,7 @@ import { getOptimizedImageUrl } from '../../utils/imageUtils';
 
 interface WatermarkedImageProps {
   src: string;
+  fallbackSrc?: string;
   alt?: string;
   className?: string;
   imgClassName?: string;
@@ -17,6 +18,7 @@ interface WatermarkedImageProps {
 
 export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
   src,
+  fallbackSrc: customFallbackSrc,
   alt = '',
   className = '',
   imgClassName = 'w-full h-full object-cover',
@@ -29,6 +31,11 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
 }) => {
   const [hasError, setHasError] = React.useState(false);
   const [isLoaded, setIsLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    setHasError(false);
+    setIsLoaded(false);
+  }, [src]);
 
   let contextWatermarkText = 'MarketBD.Net';
   let contextWatermarkOpacity = 0.05;
@@ -65,7 +72,7 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
     lg: 'text-xs sm:text-sm px-3.5 py-1.5 tracking-widest',
   };
 
-  const fallbackSrc = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=380&q=65';
+  const fallbackSrc = customFallbackSrc || '/assets/catalog/sub_combo_miscellaneous.jpg';
   const effectiveSrc = hasError || !src ? fallbackSrc : src;
   const optimizedSrc = getOptimizedImageUrl(effectiveSrc, 380);
 

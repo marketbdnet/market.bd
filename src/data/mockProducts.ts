@@ -266,7 +266,7 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: '100% pure annealed copper BRB Cables (1.5rm, 2.5rm, 4.0rm coils) along with original Schneider Electric RCCB & MCB distribution breakers.',
     descriptionBn: 'বিআরবি ১০০% খাঁটি তামার তার ও স্নাইডার সার্কিট ব্রেকার হোলসেল দামে।',
     features: ['100% Pure Copper', 'BSTI Certified Fire Retardant', 'Nationwide Courier'],
-    images: ['https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=600&q=80'],
+    images: ['/assets/catalog/sub_combo_electrical_hardware_tools.jpg'],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Gulshan' },
     seller: {
       id: 'merchant-bengal-gadgets',
@@ -557,7 +557,7 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Polite, punctual car driver with 10 years experience driving Toyota Premio, Allion, Noah, and SUVs in Gulshan/Banani/Uttara.',
     descriptionBn: 'গুলশান/বনানী এলাকায় ১০ বছর কাজের অভিজ্ঞতাসহ বিশ্বস্ত ও ভদ্র গাড়ির ড্রাইভার।',
     features: ['Smart Driving License', 'Highway & Dhaka Expert', 'Verified NID'],
-    images: ['https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=600&q=80'],
+    images: ['/assets/catalog/sub_combo_technical_driver_cvs.jpg'],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Gulshan' },
     seller: {
       id: 'candidate-mizan-driver',
@@ -607,7 +607,7 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Fresh European buyer-cancelled 100% cotton polo & crew-neck t-shirt stock lot (MOQ 100 pcs). Mixed S-XXL sizes ready for retail or export.',
     descriptionBn: 'গাজীপুর ফ্যাক্টরির ফ্রেশ এক্সপোর্ট কোয়ালিটি পোলো ও টি-শার্ট স্টক লট (সর্বনিম্ন ১০০ পিস)।',
     features: ['180 GSM 100% Cotton', 'Assorted Sizes S-XXL', 'Direct Factory Price'],
-    images: ['https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80'],
+    images: ['/assets/catalog/sub_combo_wholesale_bulk_lots.jpg'],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Uttara' },
     seller: {
       id: 'merchant-gazipur-export',
@@ -787,73 +787,171 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
 
 const CATEGORY_GALLERY_FALLBACKS: Record<string, [string, string]> = {
   vehicles: [
-    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_vehicles_1795795289666.jpg',
+    '/assets/catalog/sub_combo_cars.jpg'
   ],
   property: [
-    'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_property_1795795290974.jpg',
+    '/assets/catalog/sub_combo_apartments_sale.jpg'
   ],
   mobiles: [
-    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_mobiles_1795795291977.jpg',
+    '/assets/catalog/sub_combo_smartphones.jpg'
   ],
   electronics: [
-    'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_electronics_1795795292375.jpg',
+    '/assets/catalog/sub_combo_laptops.jpg'
   ],
   home_furniture: [
-    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_home_furniture_1795795292055.jpg',
+    '/assets/catalog/sub_combo_sofas.jpg'
   ],
   fashion: [
-    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_fashion_1795795292987.jpg',
+    '/assets/catalog/sub_combo_mens_clothing.jpg'
   ],
   health_beauty: [
-    'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_health_beauty_1795795308981.jpg',
+    '/assets/catalog/sub_combo_skin_care.jpg'
   ],
   services: [
-    'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_services_1795795309451.jpg',
+    '/assets/catalog/sub_combo_website_development.jpg'
   ],
   repair_construction: [
-    'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_repair_construction_1795795310065.jpg',
+    '/assets/catalog/sub_combo_construction_materials.jpg'
   ],
   business_equipment: [
-    'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_business_equipment_1795795326816.jpg',
+    '/assets/catalog/sub_combo_industrial_machines.jpg'
   ],
   books_sports: [
-    'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_books_sports_1795795327824.jpg',
+    '/assets/catalog/sub_combo_sports_equipment.jpg'
   ],
   baby_kids: [
-    'https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_baby_kids_1795795328725.jpg',
+    '/assets/catalog/sub_combo_toys.jpg'
   ],
   agriculture: [
-    'https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_agriculture_1795795357637.jpg',
+    '/assets/catalog/sub_combo_farm_machinery.jpg'
   ],
   animal_pets: [
-    'https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_animal_pets_1795795358757.jpg',
+    '/assets/catalog/sub_combo_cattle.jpg'
   ],
   jobs: [
-    'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_jobs_1795795358702.jpg',
+    '/assets/catalog/sub_combo_office_jobs.jpg'
   ],
   seeking_work: [
-    'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_seeking_work_1795795360188.jpg',
+    '/assets/catalog/sub_combo_it_cv_profiles.jpg'
   ],
   business_industry: [
-    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
-    'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=600&q=80'
+    '/assets/catalog/cat_combo_business_industry_1795795359394.jpg',
+    '/assets/catalog/sub_combo_wholesale_bulk_lots.jpg'
   ]
+};
+
+const SUBCATEGORY_FALLBACK_IMAGE_MAP: Record<string, string> = {
+  cars: '/assets/catalog/sub_combo_cars.jpg',
+  motorcycles_scooters: '/assets/catalog/sub_combo_motorcycles_scooters.jpg',
+  buses_microbuses: '/assets/catalog/sub_combo_buses_microbuses.jpg',
+  trucks_heavy_vehicles: '/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg',
+  three_wheelers: '/assets/catalog/sub_combo_three_wheelers.jpg',
+  bicycles: '/assets/catalog/sub_combo_bicycles.jpg',
+  tractors_agricultural_vehicles: '/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg',
+  water_transport: '/assets/catalog/sub_combo_water_transport.jpg',
+  vehicle_parts_accessories: '/assets/catalog/sub_combo_vehicle_parts_accessories.jpg',
+  apartments_sale: '/assets/catalog/sub_combo_apartments_sale.jpg',
+  apartments_rent: '/assets/catalog/sub_combo_apartments_rent.jpg',
+  houses: '/assets/catalog/sub_combo_houses.jpg',
+  land: '/assets/catalog/sub_combo_land.jpg',
+  commercial: '/assets/catalog/sub_combo_commercial.jpg',
+  smartphones: '/assets/catalog/sub_combo_smartphones.jpg',
+  feature_phones: '/assets/catalog/sub_combo_feature_phones.jpg',
+  tablets: '/assets/catalog/sub_combo_tablets.jpg',
+  smart_watches: '/assets/catalog/sub_combo_smart_watches.jpg',
+  earbuds_headphones: '/assets/catalog/sub_combo_earbuds_headphones.jpg',
+  chargers_cables: '/assets/catalog/sub_combo_chargers_cables.jpg',
+  mobile_cases_parts: '/assets/catalog/sub_combo_mobile_cases_parts.jpg',
+  laptops: '/assets/catalog/sub_combo_laptops.jpg',
+  desktop_computers: '/assets/catalog/sub_combo_desktop_computers.jpg',
+  computer_components: '/assets/catalog/sub_combo_computer_components.jpg',
+  ram_storage: '/assets/catalog/sub_combo_ram_storage.jpg',
+  monitors: '/assets/catalog/sub_combo_monitors.jpg',
+  routers_networking: '/assets/catalog/sub_combo_routers_networking.jpg',
+  printers_peripherals: '/assets/catalog/sub_combo_printers_peripherals.jpg',
+  televisions: '/assets/catalog/sub_combo_televisions.jpg',
+  audio_sound: '/assets/catalog/sub_combo_audio_sound.jpg',
+  cameras_drones: '/assets/catalog/sub_combo_cameras_drones.jpg',
+  air_conditioners: '/assets/catalog/sub_combo_air_conditioners.jpg',
+  refrigerators: '/assets/catalog/sub_combo_refrigerators.jpg',
+  gaming_consoles: '/assets/catalog/sub_combo_gaming_consoles.jpg',
+  cctv_security: '/assets/catalog/sub_combo_cctv_security.jpg',
+  sofas: '/assets/catalog/sub_combo_sofas.jpg',
+  beds: '/assets/catalog/sub_combo_beds.jpg',
+  wardrobes: '/assets/catalog/sub_combo_wardrobes.jpg',
+  dining_tables: '/assets/catalog/sub_combo_dining_tables.jpg',
+  office_furniture: '/assets/catalog/sub_combo_office_furniture.jpg',
+  mens_clothing: '/assets/catalog/sub_combo_mens_clothing.jpg',
+  womens_clothing: '/assets/catalog/sub_combo_womens_clothing.jpg',
+  shoes: '/assets/catalog/sub_combo_shoes.jpg',
+  watches: '/assets/catalog/sub_combo_watches.jpg',
+  skin_care: '/assets/catalog/sub_combo_skin_care.jpg',
+  perfumes: '/assets/catalog/sub_combo_perfumes.jpg',
+  makeup: '/assets/catalog/sub_combo_makeup.jpg',
+  hair_care: '/assets/catalog/sub_combo_hair_care.jpg',
+  home_repair: '/assets/catalog/sub_combo_home_repair.jpg',
+  website_development: '/assets/catalog/sub_combo_website_development.jpg',
+  delivery_services: '/assets/catalog/sub_combo_delivery_services.jpg',
+  online_courses: '/assets/catalog/sub_combo_online_courses.jpg',
+  language_learning: '/assets/catalog/sub_combo_language_learning.jpg',
+  admission_coaching: '/assets/catalog/sub_combo_admission_coaching.jpg',
+  construction_materials: '/assets/catalog/sub_combo_construction_materials.jpg',
+  sanitary_plumbing_hardware: '/assets/catalog/sub_combo_sanitary_plumbing_hardware.jpg',
+  electrical_hardware_tools: '/assets/catalog/sub_combo_electrical_hardware_tools.jpg',
+  industrial_machines: '/assets/catalog/sub_combo_industrial_machines.jpg',
+  shop_equipment: '/assets/catalog/sub_combo_shop_equipment.jpg',
+  restaurant_equipment: '/assets/catalog/sub_combo_restaurant_equipment.jpg',
+  books: '/assets/catalog/sub_combo_books.jpg',
+  sports_equipment: '/assets/catalog/sub_combo_sports_equipment.jpg',
+  gym_equipment: '/assets/catalog/sub_combo_gym_equipment.jpg',
+  musical_instruments: '/assets/catalog/sub_combo_musical_instruments.jpg',
+  domestic_tours: '/assets/catalog/sub_combo_domestic_tours.jpg',
+  international_tours: '/assets/catalog/sub_combo_international_tours.jpg',
+  hajj_umrah: '/assets/catalog/sub_combo_hajj_umrah.jpg',
+  concert_tickets: '/assets/catalog/sub_combo_concert_tickets.jpg',
+  wedding_services: '/assets/catalog/sub_combo_wedding_services.jpg',
+  seminars_workshops: '/assets/catalog/sub_combo_seminars_workshops.jpg',
+  toys: '/assets/catalog/sub_combo_toys.jpg',
+  baby_clothing: '/assets/catalog/sub_combo_baby_clothing.jpg',
+  strollers: '/assets/catalog/sub_combo_strollers.jpg',
+  farm_machinery: '/assets/catalog/sub_combo_farm_machinery.jpg',
+  seeds: '/assets/catalog/sub_combo_seeds.jpg',
+  fertilizers: '/assets/catalog/sub_combo_fertilizers.jpg',
+  restaurants: '/assets/catalog/sub_combo_restaurants.jpg',
+  fast_food: '/assets/catalog/sub_combo_fast_food.jpg',
+  cakes_bakery: '/assets/catalog/sub_combo_cakes_bakery.jpg',
+  cattle: '/assets/catalog/sub_combo_cattle.jpg',
+  goats: '/assets/catalog/sub_combo_goats.jpg',
+  cats: '/assets/catalog/sub_combo_cats.jpg',
+  birds: '/assets/catalog/sub_combo_birds.jpg',
+  it_jobs: '/assets/catalog/sub_combo_it_jobs.jpg',
+  sales_jobs: '/assets/catalog/sub_combo_sales_jobs.jpg',
+  office_jobs: '/assets/catalog/sub_combo_office_jobs.jpg',
+  it_cv_profiles: '/assets/catalog/sub_combo_it_cv_profiles.jpg',
+  sales_marketing_cvs: '/assets/catalog/sub_combo_sales_marketing_cvs.jpg',
+  office_accounts_cvs: '/assets/catalog/sub_combo_office_accounts_cvs.jpg',
+  technical_driver_cvs: '/assets/catalog/sub_combo_technical_driver_cvs.jpg',
+  wholesale_bulk_lots: '/assets/catalog/sub_combo_wholesale_bulk_lots.jpg',
+  packaging_raw_materials: '/assets/catalog/sub_combo_packaging_raw_materials.jpg',
+  gift_items: '/assets/catalog/sub_combo_gift_items.jpg',
+  antiques: '/assets/catalog/sub_combo_antiques.jpg',
+  miscellaneous: '/assets/catalog/sub_combo_miscellaneous.jpg'
 };
 
 const ensureMinimumTwoProductImages = (p: Product): Product => {
@@ -863,17 +961,20 @@ const ensureMinimumTwoProductImages = (p: Product): Product => {
   if (existing.length >= 2) {
     return existing.length === p.images?.length ? p : { ...p, images: existing };
   }
-  const pool = CATEGORY_GALLERY_FALLBACKS[p.category] || CATEGORY_GALLERY_FALLBACKS.business_industry;
+  const subKey = String(p.subCategory || '').toLowerCase().trim();
+  const mappedCategory = normalizeCategoryId(p.category, p.subCategory);
+  const subFallback = SUBCATEGORY_FALLBACK_IMAGE_MAP[subKey];
+  const catPool = CATEGORY_GALLERY_FALLBACKS[mappedCategory] || CATEGORY_GALLERY_FALLBACKS[p.category] || CATEGORY_GALLERY_FALLBACKS.business_industry;
+  const candidates = [
+    ...(subFallback ? [subFallback] : []),
+    ...catPool
+  ];
   const completed = [...existing];
-  for (const candidate of pool) {
-    if (!completed.includes(candidate)) {
+  for (const candidate of candidates) {
+    if (candidate && !completed.includes(candidate)) {
       completed.push(candidate);
     }
     if (completed.length >= 2) break;
-  }
-  if (completed.length < 2) {
-    const backup = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80';
-    if (!completed.includes(backup)) completed.push(backup);
   }
   return {
     ...p,

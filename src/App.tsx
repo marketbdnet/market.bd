@@ -1,5 +1,7 @@
 import React, { Suspense } from 'react';
 import { MarketProvider, useMarket } from './context/MarketContext';
+import { AudioCallProvider } from './context/AudioCallContext';
+import { AudioCallOverlay } from './components/Chat/AudioCallOverlay';
 import { Navbar } from './components/Navbar/Navbar';
 import { Live3DTickerBar } from './components/Navbar/Live3DTickerBar';
 import { FestivalGreetingDisplay } from './components/Navbar/FestivalGreetingDisplay';
@@ -347,9 +349,12 @@ const MainContent: React.FC = () => {
 export default function App() {
   return (
     <MarketProvider>
-      <WelcomeIntroSplash />
-      <MainContent />
-      <OfflineModal />
+      <AudioCallProvider>
+        <WelcomeIntroSplash />
+        <MainContent />
+        <AudioCallOverlay />
+        <OfflineModal />
+      </AudioCallProvider>
     </MarketProvider>
   );
 }

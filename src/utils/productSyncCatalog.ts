@@ -48,7 +48,15 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
   }
 
   const junkSet = new Set<string>(params.junkIds || KNOWN_JUNK_PRODUCT_IDS);
+  const canonicalIdSet = new Set<string>([
+    ...(Array.isArray(params.canonicalProducts) ? params.canonicalProducts.map(p => String(p?.id || '').trim()) : []),
+    ...(Array.isArray(params.supplementalProducts) ? params.supplementalProducts.map(p => String(p?.id || '').trim()) : []),
+  ].filter(Boolean));
   const byId = new Map<string, Product>();
+
+  const hasCustomUploadedImage = (imgs: unknown): boolean =>
+    Array.isArray(imgs) &&
+    imgs.some(img => typeof img === 'string' && (img.startsWith('data:image') || img.startsWith('/uploads/')));
 
   const applyLayer = (list: Product[] | undefined, preserveBaseDefaults: boolean) => {
     if (!Array.isArray(list)) return;
@@ -67,14 +75,22 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
         };
         byId.set(id, existing ? { ...existing, ...normalized } : normalized);
       } else if (existing) {
+        const rawHasValidImages =
+          Array.isArray(raw.images) && raw.images.some(img => typeof img === 'string' && img.trim() !== '');
+        const keepCanonicalImages =
+          canonicalIdSet.has(id) &&
+          !hasCustomUploadedImage(raw.images) &&
+          Array.isArray(existing.images) &&
+          existing.images.length > 0;
         byId.set(id, {
           ...existing,
           ...raw,
           id,
-          images:
-            Array.isArray(raw.images) && raw.images.some(img => typeof img === 'string' && img.trim() !== '')
-              ? raw.images
-              : existing.images,
+          images: keepCanonicalImages
+            ? existing.images
+            : rawHasValidImages
+            ? raw.images
+            : existing.images,
           views: Math.max(Number(existing.views || 0), Number(raw.views || 0)),
         });
       } else {

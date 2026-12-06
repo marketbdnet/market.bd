@@ -1,4 +1,6 @@
 import express from 'express';
+import http from 'http';
+import { WebSocketServer, WebSocket } from 'ws';
 import compression from 'compression';
 import path from 'path';
 import fs from 'fs';
@@ -2020,7 +2022,315 @@ Sitemap: https://marketbd.net/sitemap.xml`;
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = http.createServer(app);
+
+  // Real-time WebRTC Audio Call Signaling Server (/ws/call)
+  interface CallSignalingClient {
+    clientId: string;
+    ws: WebSocket;
+    userId: string;
+    name: string;
+    email: string;
+    phoneDigits: string;
+    role: string;
+    isAlive: boolean;
+  }
+
+  interface ActiveCallSession {
+    callId: string;
+    callerClientId: string;
+    calleeClientIds: Set<string>;
+    answeredClientId: string | null;
+    threadId?: string;
+    createdAt: number;
+  }
+
+  const callClients = new Map<string, CallSignalingClient>();
+  const activeCallSessions = new Map<string, ActiveCallSession>();
+  const wssCall = new WebSocketServer({ noServer: true });
+
+  const sendWsJson = (ws: WebSocket | undefined, payload: Record<string, any>) => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    try {
+      ws.send(JSON.stringify(payload));
+    } catch {
+      // Ignore send errors on closing sockets
+    }
+  };
+
+  const findMatchingCallClients = (
+    targets: { targetUserId?: string; targetEmail?: string; targetPhone?: string },
+    excludeClientId: string
+  ): CallSignalingClient[] => {
+    const tId = String(targets.targetUserId || '').trim();
+    const tEmail = String(targets.targetEmail || '').trim().toLowerCase();
+    const tPhone = normPhoneDigits(targets.targetPhone || '');
+    const isAdminTarget = tId === 'admin-master';
+
+    const matches: CallSignalingClient[] = [];
+    for (const client of callClients.values()) {
+      if (client.clientId === excludeClientId) continue;
+      if (client.ws.readyState !== WebSocket.OPEN) continue;
+
+      const idMatch = Boolean(tId && client.userId && client.userId === tId);
+      const emailMatch = Boolean(tEmail && client.email && client.email === tEmail);
+      const phoneMatch = Boolean(tPhone.length >= 9 && client.phoneDigits && client.phoneDigits === tPhone);
+      const adminMatch = Boolean(isAdminTarget && (client.role === 'admin' || client.userId === 'admin-master'));
+
+      if (idMatch || emailMatch || phoneMatch || adminMatch) {
+        matches.push(client);
+      }
+    }
+    return matches;
+  };
+
+  wssCall.on('connection', (ws) => {
+    const clientId = `call-cli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const client: CallSignalingClient = {
+      clientId,
+      ws,
+      userId: '',
+      name: '',
+      email: '',
+      phoneDigits: '',
+      role: 'buyer',
+      isAlive: true,
+    };
+    callClients.set(clientId, client);
+
+    ws.on('pong', () => {
+      client.isAlive = true;
+    });
+
+    ws.on('message', (rawData) => {
+      let msg: any = null;
+      try {
+        msg = JSON.parse(String(rawData || ''));
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg !== 'object') return;
+
+      const type = String(msg.type || '');
+
+      if (type === 'call:register') {
+        client.userId = String(msg.userId || '').trim();
+        client.name = String(msg.name || '').trim().slice(0, 100);
+        client.email = String(msg.email || '').trim().toLowerCase();
+        client.phoneDigits = normPhoneDigits(String(msg.phone || ''));
+        client.role = String(msg.role || 'buyer').trim().toLowerCase();
+        sendWsJson(ws, { type: 'call:registered', clientId });
+        return;
+      }
+
+      if (type === 'call:offer') {
+        const callId = String(msg.callId || `call-${Date.now()}`);
+        const matches = findMatchingCallClients(
+          {
+            targetUserId: msg.targetUserId,
+            targetEmail: msg.targetEmail,
+            targetPhone: msg.targetPhone,
+          },
+          clientId
+        );
+
+        if (matches.length === 0) {
+          sendWsJson(ws, {
+            type: 'call:callee-offline',
+            callId,
+            reason: 'offline',
+          });
+          return;
+        }
+
+        const session: ActiveCallSession = {
+          callId,
+          callerClientId: clientId,
+          calleeClientIds: new Set(matches.map(m => m.clientId)),
+          answeredClientId: null,
+          threadId: msg.threadId,
+          createdAt: Date.now(),
+        };
+        activeCallSessions.set(callId, session);
+
+        for (const peer of matches) {
+          sendWsJson(peer.ws, {
+            type: 'call:incoming',
+            callId,
+            threadId: msg.threadId,
+            productId: msg.productId,
+            productTitle: msg.productTitle,
+            productImage: msg.productImage,
+            sdp: msg.sdp,
+            from: {
+              userId: client.userId || msg.fromUserId || '',
+              name: client.name || msg.fromName || 'MarketBD User',
+              email: client.email || msg.fromEmail || '',
+              phone: msg.fromPhone || '',
+            },
+          });
+        }
+
+        sendWsJson(ws, {
+          type: 'call:ringing',
+          callId,
+          peerCount: matches.length,
+        });
+        return;
+      }
+
+      if (type === 'call:answer') {
+        const callId = String(msg.callId || '');
+        const session = activeCallSessions.get(callId);
+        if (!session) return;
+
+        session.answeredClientId = clientId;
+        const caller = callClients.get(session.callerClientId);
+        sendWsJson(caller?.ws, {
+          type: 'call:answered',
+          callId,
+          sdp: msg.sdp,
+        });
+
+        // Notify any other signed-in devices of callee that call was picked up
+        for (const otherId of session.calleeClientIds) {
+          if (otherId !== clientId) {
+            sendWsJson(callClients.get(otherId)?.ws, {
+              type: 'call:handled-elsewhere',
+              callId,
+            });
+          }
+        }
+        return;
+      }
+
+      if (type === 'call:ice') {
+        const callId = String(msg.callId || '');
+        const session = activeCallSessions.get(callId);
+        if (!session || !msg.candidate) return;
+
+        if (clientId === session.callerClientId) {
+          if (session.answeredClientId) {
+            sendWsJson(callClients.get(session.answeredClientId)?.ws, {
+              type: 'call:ice',
+              callId,
+              candidate: msg.candidate,
+            });
+          } else {
+            for (const calleeId of session.calleeClientIds) {
+              sendWsJson(callClients.get(calleeId)?.ws, {
+                type: 'call:ice',
+                callId,
+                candidate: msg.candidate,
+              });
+            }
+          }
+        } else {
+          sendWsJson(callClients.get(session.callerClientId)?.ws, {
+            type: 'call:ice',
+            callId,
+            candidate: msg.candidate,
+          });
+        }
+        return;
+      }
+
+      if (type === 'call:reject') {
+        const callId = String(msg.callId || '');
+        const session = activeCallSessions.get(callId);
+        if (!session) return;
+
+        session.calleeClientIds.delete(clientId);
+        if (session.calleeClientIds.size === 0 && !session.answeredClientId) {
+          sendWsJson(callClients.get(session.callerClientId)?.ws, {
+            type: 'call:rejected',
+            callId,
+            reason: msg.reason || 'declined',
+          });
+          activeCallSessions.delete(callId);
+        }
+        return;
+      }
+
+      if (type === 'call:hangup') {
+        const callId = String(msg.callId || '');
+        const session = activeCallSessions.get(callId);
+        if (!session) return;
+
+        if (clientId === session.callerClientId) {
+          for (const calleeId of session.calleeClientIds) {
+            sendWsJson(callClients.get(calleeId)?.ws, {
+              type: 'call:ended',
+              callId,
+              reason: msg.reason || 'hangup',
+            });
+          }
+        } else {
+          sendWsJson(callClients.get(session.callerClientId)?.ws, {
+            type: 'call:ended',
+            callId,
+            reason: msg.reason || 'hangup',
+          });
+        }
+        activeCallSessions.delete(callId);
+      }
+    });
+
+    ws.on('close', () => {
+      callClients.delete(clientId);
+      for (const [callId, session] of activeCallSessions.entries()) {
+        if (session.callerClientId === clientId) {
+          for (const calleeId of session.calleeClientIds) {
+            sendWsJson(callClients.get(calleeId)?.ws, {
+              type: 'call:ended',
+              callId,
+              reason: 'caller_disconnected',
+            });
+          }
+          activeCallSessions.delete(callId);
+        } else if (session.calleeClientIds.has(clientId)) {
+          session.calleeClientIds.delete(clientId);
+          if (session.answeredClientId === clientId || session.calleeClientIds.size === 0) {
+            sendWsJson(callClients.get(session.callerClientId)?.ws, {
+              type: 'call:ended',
+              callId,
+              reason: 'peer_disconnected',
+            });
+            activeCallSessions.delete(callId);
+          }
+        }
+      }
+    });
+  });
+
+  const callHeartbeat = setInterval(() => {
+    for (const [cid, client] of callClients.entries()) {
+      if (!client.isAlive) {
+        try {
+          client.ws.terminate();
+        } catch {}
+        callClients.delete(cid);
+        continue;
+      }
+      client.isAlive = false;
+      try {
+        client.ws.ping();
+      } catch {}
+    }
+  }, 25000);
+
+  wssCall.on('close', () => clearInterval(callHeartbeat));
+
+  httpServer.on('upgrade', (request, socket, head) => {
+    const reqUrl = String(request.url || '');
+    if (reqUrl.startsWith('/ws/call')) {
+      wssCall.handleUpgrade(request, socket, head, (ws) => {
+        wssCall.emit('connection', ws, request);
+      });
+    }
+  });
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Market BD server running on http://0.0.0.0:${PORT}`);
   });
 }

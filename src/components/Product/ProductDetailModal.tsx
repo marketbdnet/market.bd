@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMarket } from '../../context/MarketContext';
+import { useAudioCall } from '../../context/AudioCallContext';
 import { getOptimizedImageUrl } from '../../utils/imageUtils';
 import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
 import { EMPTY_REACTION } from '../../utils/reactionUtils';
@@ -12,6 +13,7 @@ import { isEffectiveLoggedIn, isEffectiveAdmin, isAdOwner } from '../../utils/au
 import { getSimilarProducts } from '../../utils/similarProducts';
 import {
   Phone,
+  PhoneCall,
   MessageSquare,
   ShieldCheck,
   MapPin,
@@ -112,6 +114,7 @@ export const ProductDetailModal: React.FC = () => {
     setEditingAd,
     updateProductStatus
   } = useMarket();
+  const { startAudioCall } = useAudioCall();
 
   const isOwner = isAdOwner(selectedProduct, currentUser, isLoggedIn);
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
@@ -279,12 +282,8 @@ export const ProductDetailModal: React.FC = () => {
 
   const handleRevealOrCall = () => {
     if (!phoneVisible) {
-      setInlineFeedback({
-        type: 'info',
-        text: isBn
-          ? 'বিক্রেতা ফোন নম্বর গোপন রেখেছেন — নিচের চ্যাটে সরাসরি কথা বলুন।'
-          : 'Seller hid phone number — use Chat directly above.'
-      });
+      startAudioCall({ product: selectedProduct });
+      setSelectedProduct(null);
       return;
     }
     if (!showPhone) {
@@ -502,6 +501,7 @@ export const ProductDetailModal: React.FC = () => {
               <div className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden">
                 <WatermarkedImage
                   src={getOptimizedImageUrl(currentImage, 960)}
+                  fallbackSrc={getOptimizedImageUrl(dynamicFallback1, 960)}
                   alt={selectedProduct.title || 'Product'}
                   loading="eager"
                   watermarkSize="lg"
@@ -597,6 +597,7 @@ export const ProductDetailModal: React.FC = () => {
                     >
                       <WatermarkedImage
                         src={getOptimizedImageUrl(img, 200)}
+                        fallbackSrc={getOptimizedImageUrl(dynamicFallback1, 200)}
                         alt=""
                         loading="lazy"
                         watermarkSize="sm"
@@ -1080,10 +1081,10 @@ export const ProductDetailModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleRevealOrCall}
-                    className="mbd-glass-subcard min-h-[44px] text-[#1A1A1A] dark:text-slate-200 font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs cursor-pointer"
+                    className="mbd-btn-call-mint min-h-[44px] font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer transition"
                   >
-                    <EyeOff className="w-4 h-4 text-[#E60000] dark:text-sky-300 shrink-0" />
-                    <span>{isBn ? 'নম্বর গোপন' : 'Phone Hidden'}</span>
+                    <PhoneCall className="w-4 h-4 shrink-0" />
+                    <span>{isBn ? 'অডিও কল করুন' : 'Audio Call'}</span>
                   </button>
                 ) : (
                   <button

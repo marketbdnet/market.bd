@@ -409,7 +409,7 @@ export const BRAND_SECOND_LEVEL_IMAGES: Record<string, string> = {
   ergonomic_office_chairs: subOfficeFurnitureImg,
 
   // Fashion Items
-  panjabi_pajama: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=400&q=80',
+  panjabi_pajama: SUBCATEGORY_COMBO_IMAGES.mens_clothing,
   casual_formal_shirts: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=400&q=80',
   jeans_trousers: subJeansTrousersImg,
   suits_blazers: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=400&q=80',
@@ -454,7 +454,7 @@ export const BRAND_SECOND_LEVEL_IMAGES: Record<string, string> = {
   tiles_sanitary_fittings: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80',
   paints_waterproofing: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=400&q=80',
   power_drills_tools: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=400&q=80',
-  electrical_cables_boards: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=400&q=80',
+  electrical_cables_boards: SUBCATEGORY_COMBO_IMAGES.electrical_hardware_tools,
 
   // Seeking Work - CVs
   web_software_cv: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=400&q=80',
@@ -462,10 +462,10 @@ export const BRAND_SECOND_LEVEL_IMAGES: Record<string, string> = {
   sales_executive_cv: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
   delivery_rider_cv: 'https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=400&q=80',
   accounts_admin_cv: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=400&q=80',
-  driver_technician_cv: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=400&q=80',
+  driver_technician_cv: SUBCATEGORY_COMBO_IMAGES.technical_driver_cvs,
 
   // Business & Industry
-  garments_stock_lots: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80',
+  garments_stock_lots: SUBCATEGORY_COMBO_IMAGES.wholesale_bulk_lots,
   wholesale_fmcg_goods: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=400&q=80',
   carton_packaging_supplies: 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=400&q=80',
   industrial_raw_materials: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80'

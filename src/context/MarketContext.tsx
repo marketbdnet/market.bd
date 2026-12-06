@@ -834,10 +834,11 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             : [],
         }));
       if (activeFastSeed.length > 0) {
-        storage.setItem('marketbd_fast_seed_v1', JSON.stringify(activeFastSeed));
+        storage.setItem('marketbd_fast_seed_v2', JSON.stringify(activeFastSeed));
       } else {
-        storage.removeItem('marketbd_fast_seed_v1');
+        storage.removeItem('marketbd_fast_seed_v2');
       }
+      storage.removeItem('marketbd_fast_seed_v1');
 
       // Wait until the canonical catalog chunk has loaded before writing delta cache
       if (canonicalIdMapRef.current.size === 0) {
@@ -885,7 +886,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         a[i].id !== b[i].id ||
         a[i].status !== b[i].status ||
         a[i].updatedAt !== b[i].updatedAt ||
-        a[i].price !== b[i].price
+        a[i].price !== b[i].price ||
+        (a[i].images?.[0] || '') !== (b[i].images?.[0] || '') ||
+        (a[i].images?.length || 0) !== (b[i].images?.length || 0)
       ) {
         return false;
       }
@@ -898,8 +901,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const nowTime = Date.now();
     const oneYearLater = new Date(nowTime + 365 * 24 * 60 * 60 * 1000).toISOString();
 
+    storage.removeItem('marketbd_fast_seed_v1');
     // Instant 0ms boot seed from compact storage (avoids blocking initial render on 977KB catalog chunk)
-    const fastSeedSaved = storage.getItem('marketbd_fast_seed_v1');
+    const fastSeedSaved = storage.getItem('marketbd_fast_seed_v2');
     if (fastSeedSaved) {
       try {
         const parsedSeed = JSON.parse(fastSeedSaved);
@@ -911,7 +915,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
         }
       } catch {
-        storage.removeItem('marketbd_fast_seed_v1');
+        storage.removeItem('marketbd_fast_seed_v2');
       }
     }
 
