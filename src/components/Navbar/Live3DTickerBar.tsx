@@ -180,17 +180,26 @@ export const Live3DTickerBar: React.FC = () => {
           </div>
         </div>
 
-        {/* Sticky Quick MarketBD APK / iPhone App Download Button on Right Edge of Running Banner */}
+        {/* Sticky Single APK / iOS Download Button on Right Edge of Running Banner */}
         {systemNotice.showAppPromo !== false && (
           <button
             type="button"
             onClick={openInstallAppModal}
-            className="shrink-0 z-20 flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 px-2.5 py-1 rounded-xl shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200/80 text-[11px] sm:text-xs font-black tracking-tight transition-transform hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
-            title={language === 'bn' ? 'MarketBD অ্যাপ (Android APK ও iPhone) ডাউনলোড' : 'Download MarketBD App (Android APK & iOS)'}
+            className="shrink-0 z-20 flex items-center gap-1 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 px-2 sm:px-2.5 py-1 rounded-xl shadow-[0_4px_14px_rgba(245,158,11,0.45)] border border-amber-200/80 text-[10.5px] sm:text-xs font-black tracking-tight transition-transform hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
+            title="APK (Android) / IOS (Apple) Download"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">MarketBD APK</span>
-            <span className="hidden sm:inline">{language === 'bn' ? 'MarketBD অ্যাপ (APK)' : 'MarketBD App (APK)'}</span>
+            <span className="inline-flex items-center gap-0.5">
+              <span>APK</span>
+              <span className="inline-flex items-center">
+                (<svg viewBox="0 0 24 24" className="w-3 h-3 inline-block mx-[1px] text-emerald-900" fill="currentColor" aria-label="Android"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 00-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.05 10.95 2.5 13.5 2.2 16.5h19.6c-.3-3-1.85-5.55-4.2-7.02zM8.5 14c-.69 0-1.25-.56-1.25-1.25S7.81 11.5 8.5 11.5s1.25.56 1.25 1.25S9.19 14 8.5 14zm7 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25S16.19 14 15.5 14z" /></svg>)
+              </span>
+              <span>/IOS</span>
+              <span className="inline-flex items-center">
+                (<svg viewBox="0 0 24 24" className="w-2.5 h-2.5 inline-block mx-[1px] text-slate-950" fill="currentColor" aria-label="iOS"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z" /></svg>)
+              </span>
+              <span className="ml-0.5">Download</span>
+            </span>
           </button>
         )}
 
