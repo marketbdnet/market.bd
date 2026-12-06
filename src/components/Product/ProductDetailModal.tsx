@@ -403,8 +403,12 @@ export const ProductDetailModal: React.FC = () => {
 
   return (
     <div className="mbd-glass-canvas min-h-screen py-3 sm:py-6 px-3 sm:px-4 pb-24 lg:pb-10 rounded-2xl transition-colors">
+      {/* Ambient Prism Glow Orbs for Glossy Glass Refraction */}
+      <div aria-hidden="true" className="pointer-events-none absolute -top-20 -left-16 w-72 h-72 rounded-full bg-cyan-400/35 dark:bg-cyan-400/25 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute top-56 -right-16 w-80 h-80 rounded-full bg-fuchsia-400/25 dark:bg-purple-500/25 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute top-[520px] left-1/4 w-80 h-72 rounded-full bg-emerald-400/22 dark:bg-emerald-400/18 blur-3xl" />
       <SEOHelmet product={selectedProduct} />
-      <div className="max-w-5xl mx-auto space-y-3.5 sm:space-y-4">
+      <div className="relative z-10 max-w-5xl mx-auto space-y-3.5 sm:space-y-4">
         {inlineFeedback && (
           <div
             role="status"
@@ -495,7 +499,7 @@ export const ProductDetailModal: React.FC = () => {
           <div className="order-1 lg:col-start-1 lg:col-span-7 lg:row-start-1 space-y-3.5">
             {/* 1. HERO IMAGE STAGE WITH FLOATING GLASS BACK / SHARE / SAVE & PHOTO COUNT PILL */}
             <div className="mbd-glass-card rounded-3xl p-1.5 sm:p-2 overflow-hidden">
-              <div className="relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden bg-slate-100/85 dark:bg-slate-900/50">
+              <div className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden">
                 <WatermarkedImage
                   src={getOptimizedImageUrl(currentImage, 960)}
                   alt={selectedProduct.title || 'Product'}
@@ -607,7 +611,7 @@ export const ProductDetailModal: React.FC = () => {
 
             {/* 2. TITLE, LOCATION, FEATURED BADGE, PRICE & PRICE HISTORY GLASS CARD */}
             <div
-              className="mbd-glass-card rounded-3xl p-4 sm:p-5 space-y-2.5 border-sky-400/35 dark:border-sky-400/35"
+              className="mbd-glass-card-glow rounded-3xl p-4 sm:p-5 space-y-2.5"
               data-testid="product-name-and-price"
             >
               {/* Meta Line (Location + Time on Left, Deal/Featured Badge on Right) */}
