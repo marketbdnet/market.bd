@@ -706,18 +706,25 @@ export const ProductDetailModal: React.FC = () => {
               )}
             </div>
 
-            {/* 3. COMPACT QUICK-SPECS GLASS BAR (Icon + 2-Row Clean Key Facts) */}
-            <div className="mbd-glass-card rounded-3xl p-3.5 sm:p-4 flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-full mbd-glass-subcard border-sky-400/45 dark:border-sky-400/40 flex items-center justify-center shrink-0 shadow-sm">
-                <CategoryIcon className="w-6 h-6 text-[#E60000] dark:text-sky-300" />
+            {/* 3. COMPACT QUICK-SPECS GLASS CARD (Vertical Stacked Rows, No Truncation) */}
+            <div className="mbd-glass-card rounded-3xl p-3.5 sm:p-4 flex items-start gap-3.5">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full mbd-glass-subcard border-sky-400/45 dark:border-sky-400/40 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                <CategoryIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#E60000] dark:text-sky-300" />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 flex-1 text-xs">
+              <div className="flex-1 min-w-0 flex flex-col divide-y divide-slate-900/10 dark:divide-white/10">
                 {compactSpecs.slice(0, 6).map((spec, i) => (
-                  <div key={i} className="flex items-center gap-1.5 min-w-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
-                    <span className="text-[#1A1A1A]/70 dark:text-slate-300 truncate">{spec.label}:</span>
-                    <span className="font-bold text-[#1A1A1A] dark:text-white truncate">{spec.value}</span>
+                  <div
+                    key={i}
+                    className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0.5 last:pb-0.5 text-xs sm:text-[13px]"
+                  >
+                    <span className="flex items-center gap-2 text-[#1A1A1A]/75 dark:text-slate-300 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
+                      <span>{spec.label}:</span>
+                    </span>
+                    <span className="font-bold text-[#1A1A1A] dark:text-white text-right break-words">
+                      {spec.value}
+                    </span>
                   </div>
                 ))}
               </div>
