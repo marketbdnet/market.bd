@@ -585,116 +585,122 @@ export const AdminPage: React.FC = () => {
   if (!isAdmin) {
     if (showOtpStep) {
       return (
-        <div className="max-w-md mx-auto my-12 p-6 sm:p-8 bg-white dark:bg-slate-900 rounded-3xl border-2 border-emerald-500 shadow-2xl space-y-6 animate-in zoom-in-95">
-          <div className="text-center space-y-2">
-            <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800 shadow-inner">
-              <KeyRound className="w-8 h-8 animate-pulse" />
+        <div className="min-h-[82vh] mbd-admin-canvas flex items-center justify-center px-4 py-10 relative overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-16 -left-16 w-72 h-72 rounded-full bg-cyan-400/25 dark:bg-cyan-400/20 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-16 w-80 h-80 rounded-full bg-emerald-400/25 dark:bg-emerald-500/20 blur-3xl" />
+          <div className="relative z-10 max-w-md w-full p-6 sm:p-8 mbd-admin-surface rounded-3xl border-2 border-emerald-400/70 shadow-2xl space-y-6 animate-in zoom-in-95">
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-400/40 shadow-inner">
+                <KeyRound className="w-8 h-8 animate-pulse" />
+              </div>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                {language === 'bn' ? '🔐 ২-স্টেপ ওটিপি সিকিউরিটি ভেরিফিকেশন' : '🔐 2-Step Admin OTP Verification'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {language === 'bn'
+                  ? 'এডমিন একাউন্টের নিরাপত্তার জন্য রেজিস্টার্ড ফোন/ইমেইলে পাঠানো ৬ ডিজিটের ওটিপি প্রবেশ করান।'
+                  : 'Enter the 6-digit OTP code sent to registered admin contact for high security login.'}
+              </p>
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">
-              {language === 'bn' ? '🔐 ২-স্টেপ ওটিপি সিকিউরিটি ভেরিফিকেশন' : '🔐 2-Step Admin OTP Verification'}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {language === 'bn'
-                ? 'এডমিন একাউন্টের নিরাপত্তার জন্য রেজিস্টার্ড ফোন/ইমেইলে পাঠানো ৬ ডিজিটের ওটিপি প্রবেশ করান।'
-                : 'Enter the 6-digit OTP code sent to registered admin contact for high security login.'}
-            </p>
-          </div>
 
-          {/* Live SMS OTP Delivery / Fallback Notice */}
-          <div
-            className={`p-3 rounded-2xl text-xs font-bold space-y-1.5 border ${
-              generatedOtp
-                ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
-                : 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
-            }`}
-          >
-            <p className="leading-relaxed">
-              {isSendingAdminOtp
-                ? language === 'bn'
-                  ? '⏳ আপনার এডমিন নম্বরে লাইভ SMS OTP পাঠানো হচ্ছে...'
-                  : '⏳ Dispatching live SMS OTP to admin phone...'
-                : adminSmsNotice}
-            </p>
-            {generatedOtp && (
-              <div className="flex items-center justify-between pt-1">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck className="w-4 h-4 text-amber-600" />
-                  <span>{language === 'bn' ? 'জরুরি রিকভারি কোড:' : 'Emergency Recovery Code:'}</span>
-                </span>
-                <span className="bg-amber-600 text-white font-mono text-xs px-2.5 py-0.5 rounded-lg font-black tracking-widest">
-                  {generatedOtp}
-                </span>
+            {/* Live SMS OTP Delivery / Fallback Notice */}
+            <div
+              className={`p-3 rounded-2xl text-xs font-bold space-y-1.5 border ${
+                generatedOtp
+                  ? 'bg-amber-50/85 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                  : 'bg-emerald-50/85 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+              }`}
+            >
+              <p className="leading-relaxed">
+                {isSendingAdminOtp
+                  ? language === 'bn'
+                    ? '⏳ আপনার এডমিন নম্বরে লাইভ SMS OTP পাঠানো হচ্ছে...'
+                    : '⏳ Dispatching live SMS OTP to admin phone...'
+                  : adminSmsNotice}
+              </p>
+              {generatedOtp && (
+                <div className="flex items-center justify-between pt-1">
+                  <span className="flex items-center gap-1">
+                    <ShieldCheck className="w-4 h-4 text-amber-600" />
+                    <span>{language === 'bn' ? 'জরুরি রিকভারি কোড:' : 'Emergency Recovery Code:'}</span>
+                  </span>
+                  <span className="bg-amber-600 text-white font-mono text-xs px-2.5 py-0.5 rounded-lg font-black tracking-widest">
+                    {generatedOtp}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {otpErrorMsg && (
+              <div className="p-3 bg-red-50/90 dark:bg-red-950/80 border border-red-300 dark:border-red-800 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
+                <AlertOctagon className="w-4 h-4 flex-shrink-0" />
+                <span>{otpErrorMsg}</span>
               </div>
             )}
-          </div>
 
-          {otpErrorMsg && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/80 border border-red-300 dark:border-red-800 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
-              <AlertOctagon className="w-4 h-4 flex-shrink-0" />
-              <span>{otpErrorMsg}</span>
-            </div>
-          )}
+            <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {language === 'bn' ? '৬ ডিজিটের ওটিপি কোড টাইপ করুন' : 'Enter 6-Digit OTP Code'}
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={enteredOtp}
+                  onChange={e => setEnteredOtp(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123456"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-emerald-500 bg-white/70 dark:bg-slate-800/80 text-slate-900 dark:text-white text-center text-xl font-mono tracking-widest font-black focus:outline-none"
+                  required
+                  autoFocus
+                />
+              </div>
 
-          <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                {language === 'bn' ? '৬ ডিজিটের ওটিপি কোড টাইপ করুন' : 'Enter 6-Digit OTP Code'}
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={enteredOtp}
-                onChange={e => setEnteredOtp(e.target.value.replace(/\D/g, ''))}
-                placeholder="123456"
-                className="w-full px-4 py-3 rounded-xl border-2 border-emerald-500 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-center text-xl font-mono tracking-widest font-black focus:outline-none"
-                required
-                autoFocus
-              />
-            </div>
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                <span>
+                  {language === 'bn' ? 'ওটিপি মেয়াদ বাকি:' : 'Expires in:'}{' '}
+                  <strong className="text-amber-500">{otpCountdown}s</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={(otpCountdown > 90 && !otpErrorMsg) || isSendingAdminOtp}
+                  className="text-emerald-600 dark:text-emerald-400 hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {language === 'bn' ? 'ওটিপি পুনরায় পাঠান' : 'Resend OTP'}
+                </button>
+              </div>
 
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
-              <span>
-                {language === 'bn' ? 'ওটিপি মেয়াদ বাকি:' : 'Expires in:'}{' '}
-                <strong className="text-amber-500">{otpCountdown}s</strong>
-              </span>
+              <button
+                type="submit"
+                className="w-full py-3.5 mbd-btn-call-mint font-extrabold text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-5 h-5" />
+                <span>{language === 'bn' ? 'ওটিপি ভেরিফাই ও সাইন ইন করুন' : 'Verify OTP & Sign In'}</span>
+              </button>
+            </form>
+
+            <div className="pt-2 text-center">
               <button
                 type="button"
-                onClick={handleResendOtp}
-                disabled={(otpCountdown > 90 && !otpErrorMsg) || isSendingAdminOtp}
-                className="text-emerald-600 dark:text-emerald-400 hover:underline disabled:opacity-50 cursor-pointer"
+                onClick={() => setShowOtpStep(false)}
+                className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer"
               >
-                {language === 'bn' ? 'ওটিপি পুনরায় পাঠান' : 'Resend OTP'}
+                {language === 'bn' ? '➔ আইডি পাসওয়ার্ড পরিবর্তন করুন' : '➔ Change ID / Password'}
               </button>
             </div>
-
-            <button
-              type="submit"
-              className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm rounded-xl transition shadow-md cursor-pointer flex items-center justify-center gap-2"
-            >
-              <ShieldCheck className="w-5 h-5" />
-              <span>{language === 'bn' ? 'ওটিপি ভেরিফাই ও সাইন ইন করুন' : 'Verify OTP & Sign In'}</span>
-            </button>
-          </form>
-
-          <div className="pt-2 text-center">
-            <button
-              type="button"
-              onClick={() => setShowOtpStep(false)}
-              className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-bold underline cursor-pointer"
-            >
-              {language === 'bn' ? '➔ আইডি পাসওয়ার্ড পরিবর্তন করুন' : '➔ Change ID / Password'}
-            </button>
           </div>
         </div>
       );
     }
 
     return (
-      <div className="min-h-[82vh] flex items-center justify-center px-4 py-10 bg-slate-50 dark:bg-slate-950">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in">
-          <div className="bg-[#0B1739] px-6 py-5 text-white flex items-center gap-3 border-b border-red-600/40">
+      <div className="min-h-[82vh] flex items-center justify-center px-4 py-10 mbd-admin-canvas relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-20 left-1/4 w-72 h-72 rounded-full bg-sky-400/25 dark:bg-cyan-400/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-1/4 w-72 h-72 rounded-full bg-rose-400/20 dark:bg-purple-500/20 blur-3xl" />
+        <div className="relative z-10 max-w-md w-full mbd-admin-surface rounded-2xl shadow-xl overflow-hidden animate-in fade-in">
+          <div className="mbd-admin-welcome-glass px-6 py-5 text-white flex items-center gap-3 border-b border-red-500/35">
             <img
               src={customLogoUrl || marketBdLogoImg}
               alt="MarketBD.Net Official Logo"
@@ -718,8 +724,8 @@ export const AdminPage: React.FC = () => {
 
           <div className="p-6 space-y-5">
             {/* Live Bot & Hacker Guard Badge */}
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded-xl text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center gap-2 font-bold">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+            <div className="p-3 bg-emerald-500/12 border border-emerald-400/35 rounded-xl text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center gap-2 font-bold">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>
                 {language === 'bn'
                   ? 'WAF Anti-Bot & RBAC Shield সক্রিয়: শুধুমাত্র অনুমোদিত এডমিন অ্যাক্সেস।'
@@ -728,7 +734,7 @@ export const AdminPage: React.FC = () => {
             </div>
 
             {adminLoginError && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/80 border border-red-300 dark:border-red-800 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
+              <div className="p-3 bg-red-500/12 border border-red-400/40 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
                 <AlertOctagon className="w-4 h-4 flex-shrink-0" />
                 <span>{adminLoginError}</span>
               </div>
@@ -744,7 +750,7 @@ export const AdminPage: React.FC = () => {
                   value={adminIdInput}
                   onChange={e => setAdminIdInput(e.target.value)}
                   placeholder="official.marketsbd@gmail.com / graphicsdesign23@gmail.com"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-red-500"
+                  className="w-full px-4 py-2.5 rounded-xl border border-white/70 dark:border-sky-300/20 bg-white/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-red-500"
                   required
                 />
               </div>
@@ -758,21 +764,21 @@ export const AdminPage: React.FC = () => {
                   value={adminPassInput}
                   onChange={e => setAdminPassInput(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-red-500"
+                  className="w-full px-4 py-2.5 rounded-xl border border-white/70 dark:border-sky-300/20 bg-white/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-red-500"
                   required
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-black text-sm rounded-xl transition shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3 mbd-btn-crimson text-white font-black text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <ShieldAlert className="w-4 h-4" />
                 <span>{language === 'bn' ? 'ওটিপি ভেরিফিকেশনে এগিয়ে যান ➔' : 'Proceed to OTP Verification ➔'}</span>
               </button>
             </form>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
+            <div className="pt-3 border-t border-slate-200/60 dark:border-white/10 text-center">
               <button
                 onClick={() => setActiveTab('home')}
                 className="text-xs text-slate-500 hover:text-red-600 font-bold underline cursor-pointer"
@@ -830,7 +836,14 @@ export const AdminPage: React.FC = () => {
   const bn = language === 'bn';
 
   return (
-    <div className="min-h-screen w-full bg-white dark:bg-slate-950 flex">
+    <div className="min-h-screen w-full mbd-admin-canvas flex relative overflow-x-hidden">
+      {/* Ambient Prism Color Reflections */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div className="absolute -top-24 left-64 w-96 h-96 rounded-full bg-sky-400/20 dark:bg-cyan-400/16 blur-3xl" />
+        <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-rose-400/18 dark:bg-fuchsia-500/16 blur-3xl" />
+        <div className="absolute bottom-12 left-1/3 w-96 h-96 rounded-full bg-amber-300/18 dark:bg-emerald-500/14 blur-3xl" />
+      </div>
+
       {/* Navy Collapsible Enterprise Sidebar */}
       <AdminSidebar
         language={language}
@@ -860,15 +873,15 @@ export const AdminPage: React.FC = () => {
       />
 
       {/* Right Main Enterprise Workspace */}
-      <div className="flex-1 flex flex-col min-w-0 bg-slate-50/70 dark:bg-slate-950">
-        {/* Clean White Enterprise Top Header */}
-        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
+      <div className="flex-1 flex flex-col min-w-0 relative z-10">
+        {/* Glossy Frosted Enterprise Top Header */}
+        <header className="mbd-admin-header px-3 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
           {/* Left: Hamburger + Official Logo + Breadcrumb */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer shrink-0"
+              className="lg:hidden p-2 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 cursor-pointer shrink-0"
               aria-label="Open admin sidebar"
             >
               <Menu className="w-5 h-5" />
@@ -892,7 +905,7 @@ export const AdminPage: React.FC = () => {
             </button>
 
             <div className="min-w-0 hidden sm:block">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 <span>Admin</span>
                 <ChevronRight className="w-3 h-3" />
                 <span className="truncate">{bn ? currentGroup.titleBn : currentGroup.titleEn}</span>
@@ -927,14 +940,14 @@ export const AdminPage: React.FC = () => {
                   ? 'মডিউল, বিজ্ঞাপন বা কাস্টমার খুঁজুন...'
                   : 'Search modules, ads, customers...'
               }
-              className="w-full pl-9 pr-10 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:bg-white dark:focus:bg-slate-900 transition"
+              className="w-full pl-9 pr-10 py-2 rounded-xl border border-white/75 dark:border-sky-300/20 bg-white/60 dark:bg-slate-900/55 backdrop-blur-md text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:bg-white/85 dark:focus:bg-slate-900/80 transition"
             />
             <span className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-[10px] font-mono absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
               ⌘K
             </span>
 
             {globalSearchFocused && globalSearchQuery.trim() !== '' && (
-              <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-2 z-40 max-h-80 overflow-y-auto space-y-2">
+              <div className="absolute left-0 right-0 mt-1.5 mbd-admin-surface rounded-2xl shadow-xl p-2 z-40 max-h-80 overflow-y-auto space-y-2">
                 {globalSearchResults.modules.length === 0 &&
                 globalSearchResults.ads.length === 0 &&
                 globalSearchResults.users.length === 0 ? (
@@ -1034,7 +1047,7 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 text-[11px] font-bold cursor-pointer transition"
+              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 text-[11px] font-bold cursor-pointer transition"
               title={bn ? 'মার্কেটপ্লেস সাইটে যান' : 'View Live Marketplace'}
             >
               <Globe className="w-3.5 h-3.5 text-red-600" />
@@ -1045,7 +1058,7 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
-              className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 text-[11px] font-black cursor-pointer transition"
+              className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 text-[11px] font-black cursor-pointer transition"
               title="Switch Language"
             >
               {language === 'bn' ? 'EN' : 'বাংলা'}
@@ -1055,7 +1068,7 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleAdminFullscreen}
-              className="hidden md:inline-flex p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer transition"
+              className="hidden md:inline-flex p-2 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 cursor-pointer transition"
               title={bn ? 'ফুলস্ক্রিন মোড' : 'Toggle Fullscreen'}
               aria-label="Toggle fullscreen"
             >
@@ -1066,7 +1079,7 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={openModulesDirectory}
-              className="hidden sm:inline-flex p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer transition"
+              className="hidden sm:inline-flex p-2 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 cursor-pointer transition"
               title={bn ? 'সকল ৬টি লজিক্যাল গ্রুপ মডিউল' : 'Jump to 6 Logical Groups Directory'}
               aria-label="Jump to Admin Modules Directory"
             >
@@ -1077,7 +1090,7 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleDarkMode}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer transition"
+              className="p-2 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 cursor-pointer transition"
               aria-label="Toggle theme"
             >
               {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
@@ -1087,12 +1100,12 @@ export const AdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateAdmin('maintenance')}
-              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-black cursor-pointer transition ${
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-black cursor-pointer transition backdrop-blur-md ${
                 siteMaintenance.isMasterLockdown
-                  ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300'
+                  ? 'border-red-300/70 dark:border-red-700 bg-red-500/15 text-red-700 dark:text-red-300'
                   : siteMaintenance.isMaintenance
-                  ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                  : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                  ? 'border-amber-300/70 dark:border-amber-700 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  : 'border-emerald-300/70 dark:border-emerald-700 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
               }`}
               title={bn ? 'সাইট সুইচ কন্ট্রোল' : 'Site Maintenance Control'}
             >
@@ -1122,7 +1135,7 @@ export const AdminPage: React.FC = () => {
                   setNotificationsOpen(prev => !prev);
                   setProfileMenuOpen(false);
                 }}
-                className="relative p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer transition"
+                className="relative p-2 rounded-xl mbd-glass-subcard text-slate-700 dark:text-slate-200 hover:border-red-400/60 cursor-pointer transition"
                 aria-label="Admin notifications"
               >
                 <Bell className="w-4 h-4" />
@@ -1134,7 +1147,7 @@ export const AdminPage: React.FC = () => {
               </button>
 
               {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-3 z-40 space-y-2">
+                <div className="absolute right-0 mt-2 w-72 mbd-admin-surface rounded-2xl shadow-xl p-3 z-40 space-y-2">
                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                     <span className="text-xs font-black text-slate-900 dark:text-white">
                       {bn ? 'অ্যাকশন নোটিফিকেশন' : 'Action Notifications'}
@@ -1219,7 +1232,7 @@ export const AdminPage: React.FC = () => {
                   setProfileMenuOpen(prev => !prev);
                   setNotificationsOpen(false);
                 }}
-                className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-500 bg-white dark:bg-slate-900 cursor-pointer transition"
+                className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl mbd-glass-subcard hover:border-red-400/60 cursor-pointer transition"
               >
                 <div className="w-7 h-7 rounded-lg bg-[#0B1739] text-white text-xs font-black flex items-center justify-center shrink-0">
                   {(currentUser?.name || 'M').charAt(0).toUpperCase()}
@@ -1234,8 +1247,8 @@ export const AdminPage: React.FC = () => {
               </button>
 
               {profileMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-3 z-40 space-y-2 text-xs">
-                  <div className="border-b border-slate-100 dark:border-slate-800 pb-2">
+                <div className="absolute right-0 mt-2 w-60 mbd-admin-surface rounded-2xl shadow-xl p-3 z-40 space-y-2 text-xs">
+                  <div className="border-b border-slate-200/60 dark:border-white/10 pb-2">
                     <div className="font-black text-slate-900 dark:text-white truncate">
                       {currentUser?.name || 'MarketBD.Net Admin'}
                     </div>
@@ -1253,7 +1266,7 @@ export const AdminPage: React.FC = () => {
                       setProfileMenuOpen(false);
                       setActiveTab('home');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-white/60 dark:hover:bg-white/10 font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     <Globe className="w-4 h-4 text-slate-500" />
                     <span>{bn ? 'মার্কেটপ্লেস সাইটে যান' : 'View Live Marketplace'}</span>
@@ -1265,7 +1278,7 @@ export const AdminPage: React.FC = () => {
                       logout();
                       setActiveTab('home');
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-black cursor-pointer"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-700 dark:text-red-300 font-black cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{bn ? 'এডমিন লগআউট' : 'Exit Admin Portal'}</span>
@@ -1277,7 +1290,7 @@ export const AdminPage: React.FC = () => {
         </header>
 
         {/* Main Workspace Content */}
-        <div className="p-4 sm:p-6 space-y-5 flex-1 min-w-0">
+        <div className="p-4 sm:p-6 space-y-5 flex-1 min-w-0 mbd-admin-workspace">
           {/* Website Maintenance Active Warning Banner */}
           {(siteMaintenance.isMaintenance || siteMaintenance.isMasterLockdown) && (
             <div
@@ -1382,12 +1395,12 @@ export const AdminPage: React.FC = () => {
 
           {/* Contextual Back Bar on Sub-Tabs */}
           {adminTab !== 'overview' && (
-            <div className="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2.5 rounded-xl">
+            <div className="flex items-center justify-between gap-3 mbd-admin-surface px-4 py-2.5 rounded-xl">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => navigateAdmin('overview')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B1739] hover:bg-red-600 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg mbd-btn-crimson text-white text-xs font-bold transition cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>{bn ? 'ড্যাশবোর্ড হোম' : 'Dashboard Home'}</span>
@@ -1675,8 +1688,8 @@ export const AdminPage: React.FC = () => {
 
       {/* Admin Rejection Modal */}
       {rejectingProduct && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100 relative">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
+          <div className="mbd-admin-surface rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100 relative">
             <button
               onClick={() => setRejectingProduct(null)}
               className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full cursor-pointer"

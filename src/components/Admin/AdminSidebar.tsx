@@ -108,10 +108,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     const isRail = !isMobileDrawer && collapsed;
 
     return (
-      <div className="flex flex-col h-full bg-[#0B1739] text-slate-200 select-none">
+      <div className="flex flex-col h-full mbd-admin-sidebar text-slate-200 select-none">
         {/* Top Official Logo + Collapse Control */}
         <div
-          className={`flex items-center border-b border-white/10 px-3.5 py-3.5 shrink-0 ${
+          className={`flex items-center border-b border-white/15 px-3.5 py-3.5 shrink-0 bg-white/[0.03] ${
             isRail ? 'justify-center' : 'justify-between gap-2'
           }`}
         >
@@ -216,8 +216,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                         title={bn ? item.labelBn : item.labelEn}
                         className={`relative w-full flex items-center justify-center p-2.5 rounded-xl transition cursor-pointer ${
                           isActive
-                            ? 'bg-red-600 text-white shadow-xs'
-                            : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                            ? 'mbd-btn-crimson text-white shadow-sm'
+                            : 'text-slate-300 hover:bg-white/12 hover:text-white'
                         }`}
                       >
                         <ItemIcon className="w-4 h-4 shrink-0" />
@@ -280,8 +280,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                           }}
                           className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition cursor-pointer ${
                             isActive
-                              ? 'bg-red-600 text-white font-bold shadow-xs'
-                              : 'text-slate-300 hover:bg-white/10 hover:text-white font-medium'
+                              ? 'mbd-btn-crimson text-white font-bold shadow-sm'
+                              : 'text-slate-300 hover:bg-white/12 hover:text-white font-medium'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -379,7 +379,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     <>
       {/* Desktop Navy Collapsible Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-[#16244D] transition-all duration-200 ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-sky-300/20 dark:border-cyan-400/20 transition-all duration-200 relative z-20 ${
           collapsed ? 'w-[76px]' : 'w-[272px]'
         }`}
       >

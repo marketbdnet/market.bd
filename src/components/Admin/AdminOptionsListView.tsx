@@ -77,10 +77,10 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+    <div className="mbd-admin-surface rounded-2xl overflow-hidden">
       <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400">
+          <div className="p-2 rounded-xl bg-red-500/12 border border-red-400/25 text-red-600 dark:text-red-400">
             <Grid className="w-4 h-4" />
           </div>
           <div>
@@ -100,7 +100,7 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
         <button
           type="button"
           onClick={() => setIsDirectoryExpanded(prev => !prev)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-red-600 transition cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl mbd-glass-subcard hover:border-red-400/50 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-red-600 transition cursor-pointer self-start sm:self-auto"
         >
           <span>
             {isDirectoryExpanded
@@ -199,8 +199,8 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
                           }}
                           className={`p-3 rounded-xl border text-left transition flex items-start gap-3 cursor-pointer ${
                             isActive
-                              ? 'border-red-600 bg-red-50/70 dark:bg-red-950/30'
-                              : 'border-slate-200 dark:border-slate-800 hover:border-red-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                              ? 'border-red-500/60 bg-red-500/12 dark:bg-red-500/20 shadow-sm'
+                              : 'mbd-glass-subcard border-white/60 dark:border-sky-300/15 hover:border-red-400/50'
                           }`}
                         >
                           <div
