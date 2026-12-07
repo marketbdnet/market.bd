@@ -1765,6 +1765,8 @@ public class MainActivity extends AppCompatActivity {
             } else if (pausedAtMs > 0 && (System.currentTimeMillis() - pausedAtMs) > RESUME_RELOAD_THRESHOLD_MS) {
                 String currentUrl = webView.getUrl() != null ? webView.getUrl() : TARGET_URL;
                 loadPage(currentUrl, false);
+            } else if (pageRenderedSuccessfully && !isLoadFailedState) {
+                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('marketbd:app_resumed'));", null);
             }
             pausedAtMs = 0;
         }

@@ -748,7 +748,7 @@ export const ChatDrawer: React.FC = () => {
                     </a>
                   )}
 
-                  {!isReplyLocked &&
+                  {isAdminViewer &&
                     (confirmDeleteId === activeChat.id ? (
                       <div className="mbd-glass-badge flex items-center gap-1 px-2 py-1 rounded-xl">
                         <button
@@ -774,7 +774,7 @@ export const ChatDrawer: React.FC = () => {
                         type="button"
                         onClick={() => setConfirmDeleteId(activeChat.id)}
                         className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-[#E60000] hover:bg-[#E60000]/10 rounded-lg transition cursor-pointer"
-                        title={language === 'bn' ? 'চ্যাট মুছুন' : 'Delete conversation'}
+                        title={language === 'bn' ? 'চ্যাট মুছুন (শুধু এডমিন)' : 'Delete conversation (Admin only)'}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

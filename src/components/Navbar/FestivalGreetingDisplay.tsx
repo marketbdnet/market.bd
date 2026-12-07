@@ -90,7 +90,7 @@ export const FestivalGreetingDisplay: React.FC<FestivalGreetingDisplayProps> = (
     return (
       <div
         data-testid="festival-navbar-greeting"
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-300/95 text-slate-950 border border-white/80 shadow-xs text-[10px] sm:text-[11px] font-black max-w-[180px] sm:max-w-[260px] truncate shrink-0"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-300/95 text-slate-950 border border-white/80 shadow-xs text-[10px] sm:text-[11px] font-black max-w-full lg:max-w-[260px] truncate shrink-0"
         title={cfg.navbarGreetingText}
       >
         <span className="shrink-0">{badgeIcon}</span>

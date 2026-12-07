@@ -299,6 +299,9 @@ export const Navbar: React.FC = () => {
               <LiveClockWidget />
             </div>
           </div>
+          <div className="mt-1 flex justify-center empty:hidden">
+            <FestivalGreetingDisplay variant="navbar" />
+          </div>
         </div>
       </header>
 
@@ -478,9 +481,6 @@ export const Navbar: React.FC = () => {
 
       {/* ================= MOBILE & TABLET SECONDARY NAVIGATION ROWS (< lg) ================= */}
       <div className="block lg:hidden px-2 pt-1 pb-1.5 space-y-1.5 w-full bg-transparent text-white">
-        <div className="flex justify-center empty:hidden">
-          <FestivalGreetingDisplay variant="navbar" />
-        </div>
         {/* MOBILE ROW 2A: Quick Utilities (Theme, Lang, Login/Profile, Menu) - 4 Equal Columns */}
         <div className="grid grid-cols-4 gap-1.5 w-full items-center">
           {/* 1. Dark/Light Mode */}

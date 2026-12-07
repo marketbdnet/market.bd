@@ -440,6 +440,24 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       }, (err) => {
         console.warn('[Server] Notice on Firestore products realtime listener:', err?.message || err);
       });
+
+      // Keep server festivalGreeting hydrated from Firestore when newer
+      onSnapshot(doc(serverDb, 'settings', 'festival_greeting'), (snapshot) => {
+        if (!snapshot.exists()) return;
+        const val = snapshot.data()?.value || snapshot.data();
+        if (!val || typeof val !== 'object') return;
+        const existing = sharedSyncState.festivalGreeting || sharedSyncState.festival_greeting;
+        const curTs = existing?.updatedAt ? Date.parse(String(existing.updatedAt)) : 0;
+        const incTs = val?.updatedAt ? Date.parse(String(val.updatedAt)) : 0;
+        if (!existing || (Number.isFinite(incTs) && incTs >= curTs)) {
+          sharedSyncState.festivalGreeting = val;
+          sharedSyncState.festival_greeting = val;
+          sharedSyncState.updatedAt = new Date().toISOString();
+          persistSyncState();
+        }
+      }, (err) => {
+        console.warn('[Server] Notice on Firestore festival_greeting listener:', err?.message || err);
+      });
     }
   } catch (err) {
     console.warn('[Server] Firestore init notice:', err);
@@ -1902,16 +1920,15 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     try {
       const isAdmin = isAuthorizedAdminRequest(req);
       const caller = extractCallerIdentity(req);
-      if (!isAdmin && !caller.userId && !caller.email && !caller.phone) {
-        return res.status(401).json({ success: false, message: 'Authentication required to delete chat.' });
+      if (!isAdmin) {
+        if (!caller.userId && !caller.email && !caller.phone) {
+          return res.status(401).json({ success: false, message: 'Admin authorization required to delete chat conversations.' });
+        }
+        return res.status(403).json({ success: false, message: 'Forbidden: Only Admin can delete chat conversations.' });
       }
 
       const { threadId } = req.params;
       if (Array.isArray(sharedSyncState.chatThreads)) {
-        const target = sharedSyncState.chatThreads.find((t: any) => t.id === threadId);
-        if (!isAdmin && target && !isBackendChatParticipant(target, caller)) {
-          return res.status(403).json({ success: false, message: 'Forbidden: caller is not a chat participant.' });
-        }
         sharedSyncState.chatThreads = sharedSyncState.chatThreads.filter((t: any) => t.id !== threadId);
         persistSyncState();
       }

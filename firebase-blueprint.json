@@ -268,7 +268,7 @@
     },
     "/chats/{chatId}": {
       "schema": "ChatThread",
-      "description": "Buyer-seller chat threads"
+      "description": "Buyer-seller chat threads (conversation deletion restricted strictly to Admin)"
     },
     "/chats/{chatId}/messages/{messageId}": {
       "schema": "ChatMessage",

@@ -111,7 +111,7 @@ service cloud.firestore {
           (!('replyDisabled' in resource.data) || resource.data.replyDisabled != true)
           && (!('replyDisabled' in request.resource.data) || request.resource.data.replyDisabled == false)
         ));
-      allow delete: if isValidId(chatId) && isSignedIn() && (isAdmin() || resource.data.buyerId == request.auth.uid);
+      allow delete: if isValidId(chatId) && isAdmin();
 
       match /messages/{messageId} {
         allow read: if isValidId(chatId) && isThreadParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data);

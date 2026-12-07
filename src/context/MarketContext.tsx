@@ -1122,17 +1122,20 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Realtime Cloud State Synchronization Across Android App and Website
   useEffect(() => {
-    // 1. Initial lightweight hydration from server sync API with 4s timeout guard
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const fetchTimer = controller ? setTimeout(() => controller.abort(), 4000) : null;
-    fetch('/api/sync/state?lite=1', {
-      cache: 'no-store',
-      headers: getApiAuthHeaders(currentUserRef.current, false),
-      ...(controller ? { signal: controller.signal } : {})
-    })
-      .then(res => res.json())
-      .then(res => {
-        if (fetchTimer) clearTimeout(fetchTimer);
+    const unsubs: (() => void)[] = [];
+
+    // 1. Lightweight hydration + resume/periodic re-sync from server sync API with 4s timeout guard
+    const fetchLiteSyncState = () => {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const fetchTimer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+      fetch('/api/sync/state?lite=1', {
+        cache: 'no-store',
+        headers: getApiAuthHeaders(currentUserRef.current, false),
+        ...(controller ? { signal: controller.signal } : {})
+      })
+        .then(res => res.json())
+        .then(res => {
+          if (fetchTimer) clearTimeout(fetchTimer);
         if (res && res.success && res.data) {
           const d = res.data;
           if (d.adminActiveSession) {
@@ -1298,9 +1301,36 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       })
       .catch(() => {});
+    };
+
+    fetchLiteSyncState();
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      const handleVisibilityOrFocus = () => {
+        if (document.visibilityState === 'visible') {
+          fetchLiteSyncState();
+        }
+      };
+      const handleAndroidAppResume = () => {
+        fetchLiteSyncState();
+      };
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.addEventListener('focus', handleAndroidAppResume);
+      window.addEventListener('marketbd:app_resumed', handleAndroidAppResume);
+      const syncPollTimer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          fetchLiteSyncState();
+        }
+      }, 45_000);
+      unsubs.push(() => {
+        document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+        window.removeEventListener('focus', handleAndroidAppResume);
+        window.removeEventListener('marketbd:app_resumed', handleAndroidAppResume);
+        window.clearInterval(syncPollTimer);
+      });
+    }
 
     // 2. Real-time Firebase Firestore snapshot listeners
-    const unsubs: (() => void)[] = [];
 
     try {
       const unsubMaintenance = onSnapshot(doc(db, 'settings', 'site_maintenance'), (snapshot) => {
@@ -1364,6 +1394,11 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const val = snapshot.data()?.value || snapshot.data();
           if (val && typeof val === 'object') {
             setFestivalGreetingState(prev => {
+              const prevTs = prev?.updatedAt ? Date.parse(String(prev.updatedAt)) : 0;
+              const incTs = val?.updatedAt ? Date.parse(String(val.updatedAt)) : 0;
+              if (prevTs > 0 && (Number.isNaN(incTs) || incTs <= 0 || prevTs > incTs)) {
+                return prev;
+              }
               const merged = { ...DEFAULT_FESTIVAL_GREETING, ...prev, ...val };
               try {
                 storage.setItem('marketbd_festival_greeting_v1', JSON.stringify(merged));
@@ -4612,8 +4647,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const deleteChatThread = (threadId: string) => {
-    if (!threadId || !isEffectiveLoggedIn(isLoggedIn, currentUser)) return;
-    const targetThread = rawChatThreads.find(t => t.id === threadId);
+    if (!threadId || !isEffectiveAdmin(isLoggedIn, currentUser, userRole)) return;
     setRawChatThreads(prev => {
       const updated = prev.filter(t => t.id !== threadId);
       storage.setItem('marketbd_chat_threads', JSON.stringify(updated));
@@ -4630,7 +4664,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (
       auth.currentUser &&
       isValidFirestoreDocId(threadId) &&
-      (isFirebaseAdminUser(auth.currentUser) || targetThread?.buyerId === auth.currentUser.uid)
+      isFirebaseAdminUser(auth.currentUser)
     ) {
       safeFirestoreDeleteDoc(doc(db, 'chats', threadId)).catch(() => {});
     }

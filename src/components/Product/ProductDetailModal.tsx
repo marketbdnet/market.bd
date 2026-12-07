@@ -1049,55 +1049,55 @@ export const ProductDetailModal: React.FC = () => {
                   className="w-12 h-12 rounded-full object-cover border-2 border-sky-400/70 dark:border-sky-400/65 shrink-0 shadow-sm"
                   referrerPolicy="no-referrer"
                 />
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <h3 className="font-bold text-[#1A1A1A] dark:text-white text-sm sm:text-base truncate">
-                        {selectedProduct.seller.name}
-                      </h3>
-                      <span className="mbd-glass-subcard px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#1A1A1A]/85 dark:text-slate-200 whitespace-nowrap shrink-0">
-                        {selectedProduct.seller.badge || (isBn ? 'সাধারণ বিক্রেতা' : 'Seller')}
-                      </span>
-                      {selectedProduct.seller.isVerified && (
-                        <CheckCircle2
-                          className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0"
-                          aria-label="Verified Seller"
-                        />
-                      )}
-                    </div>
-                    <span className="text-[11px] font-medium text-[#1A1A1A]/75 dark:text-slate-300 whitespace-nowrap shrink-0 tabular-nums">
-                      {isBn
-                        ? `বিজ্ঞাপন সংখ্যা: ${toBengaliDigits(sellerAdCount)}টি`
-                        : `Ads: ${sellerAdCount}`}
-                    </span>
+                <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0 w-full">
+                    <h3 className="font-bold text-[#1A1A1A] dark:text-white text-sm sm:text-base truncate">
+                      {selectedProduct.seller.name}
+                    </h3>
+                    {selectedProduct.seller.isVerified && (
+                      <CheckCircle2
+                        className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0"
+                        aria-label="Verified Seller"
+                      />
+                    )}
                   </div>
 
-                  {/* Rating + Review Count */}
-                  <div className="flex items-center gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
-                          openAuthModal('general');
-                          return;
-                        }
-                        setShowRatingModal(true);
-                      }}
-                      className="inline-flex items-center gap-1 font-semibold text-[#1A1A1A] dark:text-slate-100 hover:underline cursor-pointer tabular-nums"
-                    >
+                  <span className="mbd-glass-subcard px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#1A1A1A]/85 dark:text-slate-200 whitespace-nowrap">
+                    {selectedProduct.seller.badge || (isBn ? 'সাধারণ বিক্রেতা' : 'Seller')}
+                  </span>
+
+                  <span className="text-[11px] font-medium text-[#1A1A1A]/75 dark:text-slate-300 whitespace-nowrap tabular-nums">
+                    {isBn
+                      ? `বিজ্ঞাপন সংখ্যা: ${toBengaliDigits(sellerAdCount)}টি`
+                      : `Ads: ${sellerAdCount}`}
+                  </span>
+
+                  {/* Rating + Review Count (Stacked Vertically) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
+                        openAuthModal('general');
+                        return;
+                      }
+                      setShowRatingModal(true);
+                    }}
+                    className="flex flex-col items-start gap-0.5 font-semibold text-xs text-[#1A1A1A] dark:text-slate-100 hover:underline cursor-pointer tabular-nums"
+                  >
+                    <span className="inline-flex items-center gap-1">
                       <span className="w-2 h-2 rounded-full bg-sky-500 dark:bg-sky-400" />
                       <span>{isBn ? toBengaliDigits(selectedProduct.seller.rating || 4.8) : (selectedProduct.seller.rating || 4.8)}</span>
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      <span className="text-[#1A1A1A]/70 dark:text-slate-300">
-                        ({isBn ? `${toBengaliDigits(sellerReviewsCount)} রিভিউ` : `${sellerReviewsCount} reviews`})
-                      </span>
-                    </button>
-                  </div>
+                    </span>
+                    <span className="text-[#1A1A1A]/70 dark:text-slate-300">
+                      ({isBn ? `${toBengaliDigits(sellerReviewsCount)} রিভিউ` : `${sellerReviewsCount} reviews`})
+                    </span>
+                  </button>
 
-                  {/* Last Seen & Quick Response */}
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#1A1A1A]/75 dark:text-slate-300">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-[#2EE59D]" />
+                  {/* Online Status & Quick Response (Stacked Vertically) */}
+                  <div className="flex flex-col items-start gap-1 text-[11px] text-[#1A1A1A]/75 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-[#2EE59D] shrink-0" />
                       <span>
                         {selectedProduct.seller.isOnline
                           ? (isBn ? 'এখন অনলাইনে আছেন' : 'Online now')
@@ -1106,8 +1106,8 @@ export const ProductDetailModal: React.FC = () => {
                             : (isBn ? 'সম্প্রতি অনলাইনে ছিলেন' : 'Active recently')}
                       </span>
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-[#2EE59D]" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-[#2EE59D] shrink-0" />
                       <span>
                         {selectedProduct.seller.responseTime
                           ? (isBn ? `উত্তর: ${selectedProduct.seller.responseTime}` : `Replies: ${selectedProduct.seller.responseTime}`)
@@ -1118,8 +1118,8 @@ export const ProductDetailModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Delivery & Courier Row + Follow Toggle */}
-              <div className="pt-2.5 border-t border-slate-900/10 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
+              {/* Delivery & Courier + Follow Toggle (Stacked Vertically) */}
+              <div className="pt-2.5 border-t border-slate-900/10 dark:border-white/10 flex flex-col items-start gap-2 text-xs">
                 <span className="flex items-center gap-2 text-[#1A1A1A]/85 dark:text-slate-200 font-medium">
                   <Truck className="w-4 h-4 text-[#059669] dark:text-sky-300 shrink-0" />
                   <span>
