@@ -13,11 +13,14 @@ export const OfflineModal: React.FC = () => {
 
   const handleConnectionRestored = useCallback(() => {
     setIsReconnecting(true);
-    // Smoothly restart/reload website automatically upon connection restoration
     setTimeout(() => {
       setIsOffline(false);
-      window.location.reload();
-    }, 600);
+      setIsReconnecting(false);
+      const rootEl = typeof document !== 'undefined' ? document.getElementById('root') : null;
+      if (!rootEl || rootEl.children.length === 0) {
+        window.location.reload();
+      }
+    }, 500);
   }, []);
 
   // Check actual internet connectivity by probing server/network

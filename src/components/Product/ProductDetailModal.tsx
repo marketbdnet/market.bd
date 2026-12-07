@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { AdComment } from '../../types';
 import { useMarket } from '../../context/MarketContext';
-import { useAudioCall } from '../../context/AudioCallContext';
 import { getOptimizedImageUrl } from '../../utils/imageUtils';
 import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
 import { EMPTY_REACTION } from '../../utils/reactionUtils';
 import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
 import { ShareModal } from './ShareModal';
+import { CallOptionsModal } from './CallOptionsModal';
 import { WatermarkedImage } from './WatermarkedImage';
 import { SEOHelmet } from '../SEO/SEOHelmet';
 import { isPhoneVisibleToBuyers, formatPhoneDisplay, maskPhoneNumber } from '../../utils/phoneUtils';
@@ -121,7 +121,6 @@ export const ProductDetailModal: React.FC = () => {
     fetchAdminAdComments,
     deleteAdminAdComment
   } = useMarket();
-  const { startAudioCall } = useAudioCall();
 
   const isOwner = isAdOwner(selectedProduct, currentUser, isLoggedIn);
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
@@ -133,6 +132,7 @@ export const ProductDetailModal: React.FC = () => {
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showCallOptionsModal, setShowCallOptionsModal] = useState(false);
   const [showFullSafetyModal, setShowFullSafetyModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
@@ -165,6 +165,7 @@ export const ProductDetailModal: React.FC = () => {
   React.useEffect(() => {
     setActiveImageIdx(0);
     setShowPhone(false);
+    setShowCallOptionsModal(false);
     setShowPriceHistory(false);
     setShowMoreDetails(false);
     setInlineChatDraft('');
@@ -308,17 +309,11 @@ export const ProductDetailModal: React.FC = () => {
   ];
 
   const handleRevealOrCall = () => {
-    if (!phoneVisible) {
-      startAudioCall({ product: selectedProduct });
-      setSelectedProduct(null);
-      return;
-    }
-    if (!showPhone) {
+    setShowCallOptionsModal(true);
+    if (phoneVisible && !showPhone) {
       setShowPhone(true);
-      logUserActivity('Revealed Phone', selectedProduct.title, selectedProduct.id);
-    } else if (selectedProduct.seller?.phone && typeof window !== 'undefined') {
-      window.location.href = `tel:${selectedProduct.seller.phone.replace(/[^\d+]/g, '')}`;
     }
+    logUserActivity('Revealed Phone', selectedProduct.title, selectedProduct.id);
   };
 
   const handleStartChat = (overrideMessage?: string) => {
@@ -1214,29 +1209,16 @@ export const ProductDetailModal: React.FC = () => {
                   <span>{isBn ? 'অনুরোধ পাঠান' : 'Make an Offer'}</span>
                 </button>
 
-                {!phoneVisible ? (
-                  <button
-                    type="button"
-                    onClick={handleRevealOrCall}
-                    className="mbd-btn-call-mint min-h-[44px] font-extrabold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer transition"
-                  >
-                    <PhoneCall className="w-4 h-4 shrink-0" />
-                    <span>{isBn ? 'অডিও কল করুন' : 'Audio Call'}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRevealOrCall}
-                    className="mbd-btn-call-mint min-h-[44px] font-extrabold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer"
-                  >
-                    <Phone className="w-4 h-4 shrink-0" />
-                    <span className="tabular-nums truncate">
-                      {showPhone
-                        ? formatPhoneDisplay(selectedProduct.seller?.phone || '')
-                        : (isBn ? 'কল করুন' : 'Call Now')}
-                    </span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleRevealOrCall}
+                  className="min-h-[44px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:brightness-110 text-white font-extrabold shadow-[0_6px_18px_rgba(16,185,129,0.32)] transition flex items-center justify-center gap-1.5 text-xs sm:text-sm cursor-pointer"
+                >
+                  <PhoneCall className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {isBn ? 'কল / ভিডিও কল' : 'Call / Video'}
+                  </span>
+                </button>
               </div>
 
               {/* Revealed Phone Helper (Copy / Show masked info when clicked) */}
@@ -1411,15 +1393,11 @@ export const ProductDetailModal: React.FC = () => {
           <button
             type="button"
             onClick={handleRevealOrCall}
-            className="mbd-btn-call-mint min-h-[42px] font-extrabold px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:brightness-110 text-white font-extrabold shadow-md flex items-center justify-center gap-1.5 text-xs cursor-pointer"
           >
-            <Phone className="w-4 h-4 shrink-0" />
-            <span className="truncate tabular-nums">
-              {!phoneVisible
-                ? (isBn ? 'চ্যাট করুন' : 'Use Chat')
-                : showPhone && selectedProduct.seller?.phone
-                  ? formatPhoneDisplay(selectedProduct.seller.phone)
-                  : (isBn ? 'কল করুন' : 'Call Now')}
+            <PhoneCall className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {isBn ? 'কল / ভিডিও কল' : 'Call / Video'}
             </span>
           </button>
         </div>
@@ -1432,6 +1410,17 @@ export const ProductDetailModal: React.FC = () => {
           isOpen={showShareModal}
           onClose={() => setShowShareModal(false)}
           language={language}
+        />
+      )}
+
+      {/* Colorful Call Options Hub Modal */}
+      {selectedProduct && (
+        <CallOptionsModal
+          product={selectedProduct}
+          sellerAdCount={sellerAdCount}
+          isOpen={showCallOptionsModal}
+          onClose={() => setShowCallOptionsModal(false)}
+          onCallbackSuccess={() => setSelectedProduct(null)}
         />
       )}
 

@@ -203,6 +203,8 @@ export interface ChatMessage {
   offerAmount?: number;
   offerStatus?: 'pending' | 'accepted' | 'declined';
   image?: string;
+  video?: string;
+  mediaType?: 'image' | 'video';
   status?: 'sent' | 'delivered' | 'seen';
 }
 
@@ -218,6 +220,9 @@ export interface ChatThread {
   buyerPhone?: string;
   buyerEmail?: string;
   isCustomerCare?: boolean;
+  replyDisabled?: boolean;
+  replyDisabledNoticeBn?: string;
+  replyDisabledNoticeEn?: string;
   lastMessage: string;
   lastMessageTime: string;
   unreadCount: number;

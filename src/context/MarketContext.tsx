@@ -408,7 +408,8 @@ interface MarketContextType {
   chatThreads: ChatThread[];
   activeChat: ChatThread | null;
   setActiveChat: (thread: ChatThread | null) => void;
-  sendMessage: (threadId: string, text: string, offerAmount?: number, imageUrl?: string) => void;
+  sendMessage: (threadId: string, text: string, offerAmount?: number, imageUrl?: string, videoUrl?: string) => void;
+  toggleChatReplyLock: (threadId: string, disabled: boolean) => void;
   markChatThreadRead: (threadId: string) => void;
   deleteChatThread: (threadId: string) => void;
   isSellerTyping: boolean;
@@ -4642,21 +4643,37 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [activeChat?.id]);
 
   // Real-time messaging (server-authoritative via /api/chats/message + Firestore)
-  const sendMessage = (threadId: string, text: string, offerAmount?: number, imageUrl?: string) => {
+  const sendMessage = (threadId: string, text: string, offerAmount?: number, imageUrl?: string, videoUrl?: string) => {
     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
       openAuthModal('chat');
       return;
     }
+    const isAdminSender = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+    const currentThread =
+      rawChatThreads.find(t => t.id === threadId) ||
+      (activeChat?.id === threadId ? activeChat : undefined);
+
+    if (currentThread?.replyDisabled && !isAdminSender) {
+      return;
+    }
+
     const trimmedText = (text || '').trim();
-    const displayMsg = trimmedText || (imageUrl ? (language === 'bn' ? '📷 [ছবি]' : '📷 [Photo]') : '');
+    const displayMsg =
+      trimmedText ||
+      (videoUrl
+        ? language === 'bn'
+          ? '🎬 [ভিডিও]'
+          : '🎬 [Video]'
+        : imageUrl
+        ? language === 'bn'
+          ? '📷 [ছবি]'
+          : '📷 [Photo]'
+        : '');
     if (!threadId || !displayMsg) return;
 
     const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const nowIso = new Date().toISOString();
     const senderId = currentUser.id;
-    const currentThread =
-      rawChatThreads.find(t => t.id === threadId) ||
-      (activeChat?.id === threadId ? activeChat : undefined);
 
     const newMessage: ChatMessage = {
       id: msgId,
@@ -4667,7 +4684,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : currentThread?.seller?.id || 'seller',
       productId: currentThread?.productId || '',
       text: displayMsg,
-      image: imageUrl,
+      ...(imageUrl ? { image: imageUrl, mediaType: 'image' as const } : {}),
+      ...(videoUrl ? { video: videoUrl, mediaType: 'video' as const } : {}),
       timestamp: nowIso,
       isOffer: Boolean(offerAmount),
       offerAmount,
@@ -4726,6 +4744,31 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         })
       })
         .then(async res => {
+          if (res.status === 403) {
+            setRawChatThreads(prev => {
+              const reverted = prev.map(t =>
+                t.id === threadId
+                  ? {
+                      ...t,
+                      replyDisabled: true,
+                      messages: (t.messages || []).filter(m => m.id !== msgId),
+                    }
+                  : t
+              );
+              storage.setItem('marketbd_chat_threads', JSON.stringify(reverted));
+              return reverted;
+            });
+            setActiveChat(curr =>
+              curr && curr.id === threadId
+                ? {
+                    ...curr,
+                    replyDisabled: true,
+                    messages: (curr.messages || []).filter(m => m.id !== msgId),
+                  }
+                : curr
+            );
+            return null;
+          }
           const ct = res.headers.get('content-type') || '';
           if (!res.ok || !ct.includes('application/json')) return null;
           return res.json();
@@ -4869,6 +4912,27 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return threadId;
   };
 
+  const toggleChatReplyLock = (threadId: string, disabled: boolean) => {
+    if (!threadId || !isEffectiveAdmin(isLoggedIn, currentUser, userRole)) return;
+    setRawChatThreads(prev => {
+      const updated = prev.map(t => (t.id === threadId ? { ...t, replyDisabled: disabled } : t));
+      storage.setItem('marketbd_chat_threads', JSON.stringify(updated));
+      return updated;
+    });
+    setActiveChat(curr => (curr && curr.id === threadId ? { ...curr, replyDisabled: disabled } : curr));
+    if (typeof fetch !== 'undefined') {
+      fetch('/api/chats/thread-settings', {
+        method: 'POST',
+        headers: getApiAuthHeaders(currentUser),
+        body: JSON.stringify({ threadId, replyDisabled: disabled }),
+      }).catch(() => {});
+    }
+    const target = rawChatThreads.find(t => t.id === threadId) || (activeChat?.id === threadId ? activeChat : undefined);
+    if (target && canWriteChatToFirestore(threadId, target.buyerId, target.seller?.id)) {
+      safeFirestoreSetDoc(doc(db, 'chats', threadId), { replyDisabled: disabled }, { merge: true }).catch(() => {});
+    }
+  };
+
   const openChatWithCustomer = (customer: UserProfile, product?: Product): string => {
     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
       openAuthModal('chat');
@@ -4880,6 +4944,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ? `thread-${product.id}-${safeCustomerId}`
       : `thread-customer-${safeCustomerId}`;
 
+    const isAdminInitiator = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+    const isSupportThread = !product;
+
     const existing = rawChatThreads.find(
       t =>
         !isDummyChatThread(t) &&
@@ -4889,10 +4956,15 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
 
     if (existing) {
+      const shouldDefaultLock = isAdminInitiator && isSupportThread && existing.replyDisabled === undefined;
       const normalized: ChatThread = {
         ...existing,
+        ...(shouldDefaultLock ? { replyDisabled: true } : {}),
         messages: Array.isArray(existing.messages) ? existing.messages : [],
       };
+      if (shouldDefaultLock) {
+        toggleChatReplyLock(existing.id, true);
+      }
       setActiveChat(normalized);
       setSelectedProductState(null);
       setActiveTab('chat');
@@ -4903,8 +4975,6 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const nowIso = new Date().toISOString();
-    const isAdminInitiator = currentUser?.role === 'admin' || currentUser?.id === 'admin-master';
-    const isSupportThread = !product;
     const senderSeller = isAdminInitiator
       ? {
           id: currentUser?.id || 'admin-master',
@@ -4940,7 +5010,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       productId: product?.id || 'customer-support',
       productTitle: product
         ? (language === 'bn' && product.titleBn ? product.titleBn : product.title)
-        : (language === 'bn' ? `কাস্টমার চ্যাট: ${customer.name || customer.phone}` : `Customer Chat: ${customer.name || customer.phone}`),
+        : (language === 'bn' ? `কাস্টমার বার্তা: ${customer.name || customer.phone}` : `Customer Notice: ${customer.name || customer.phone}`),
       productImage: product?.images?.[0] || customer.avatar || customLogoUrl || '/logo.jpg',
       productPrice: product?.price || 0,
       seller: senderSeller,
@@ -4949,6 +5019,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       buyerPhone: customer.phone,
       buyerEmail: customer.email,
       isCustomerCare: isSupportThread,
+      replyDisabled: Boolean(isAdminInitiator && isSupportThread),
       lastMessage: '',
       lastMessageTime: nowIso,
       unreadCount: 0,
@@ -6154,6 +6225,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         activeChat,
         setActiveChat,
         sendMessage,
+        toggleChatReplyLock,
         markChatThreadRead,
         deleteChatThread,
         isSellerTyping,

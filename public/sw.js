@@ -1,6 +1,7 @@
 // MarketBD Progressive Web App, Instant Asset Cache & Push Notification Service Worker
-const CACHE_NAME = 'marketbd-app-v13';
+const CACHE_NAME = 'marketbd-app-v14';
 const SHELL_PRECACHE = [
+  '/',
   '/logo.jpg',
   '/marketbd_logo.png',
   '/favicon.ico',
@@ -87,20 +88,25 @@ self.addEventListener('fetch', (event) => {
 
   if (isBypassedRequest(url)) return;
 
-  // 1. Navigation requests: strictly Network-First (no stale HTML flash) with 5s offline fallback
+  // 1. Navigation requests: Network-First with 3.8s AbortController timeout -> instant cached shell fallback
   if (req.mode === 'navigate') {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 3800) : null;
+
     event.respondWith(
-      fetch(req, { cache: 'no-store' })
+      fetch(req, { cache: 'no-store', ...(controller ? { signal: controller.signal } : {}) })
         .then((res) => {
+          if (timeoutId) clearTimeout(timeoutId);
           if (res && res.ok && url.origin === self.location.origin) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() =>
-          caches.match('/').then((cachedRoot) => cachedRoot || Response.error())
-        )
+        .catch(() => {
+          if (timeoutId) clearTimeout(timeoutId);
+          return caches.match('/').then((cachedRoot) => cachedRoot || Response.error());
+        })
     );
     return;
   }

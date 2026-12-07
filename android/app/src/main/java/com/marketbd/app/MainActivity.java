@@ -89,9 +89,10 @@ import java.util.regex.Pattern;
 public class MainActivity extends AppCompatActivity {
 
     private static final String TARGET_URL = "https://marketbd.net/";
-    private static final String APP_USER_AGENT_SUFFIX = " MarketBDAndroidApp/2.5.0";
-    private static final long LOAD_WATCHDOG_TIMEOUT_MS = 15000L; // 15s max wait before showing retry UI
+    private static final String APP_USER_AGENT_SUFFIX = " MarketBDAndroidApp/2.6.0";
+    private static final long LOAD_WATCHDOG_TIMEOUT_MS = 22000L; // 22s generous cold-start allowance before fallback/retry
     private static final long RESUME_RELOAD_THRESHOLD_MS = 10 * 60 * 1000L; // 10 minutes
+    private static final int MAX_AUTO_RETRIES = 3;
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefreshLayout;
@@ -104,9 +105,15 @@ public class MainActivity extends AppCompatActivity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable loadWatchdogRunnable;
+    private Runnable autoRetryRunnable;
+    private Runnable periodicHealthRetryRunnable;
+    private ConnectivityManager.NetworkCallback networkCallback;
     private boolean pageRenderedSuccessfully = false;
     private boolean nativeSplashCompleted = false;
     private boolean isLoadFailedState = false;
+    private boolean mainFrameErrorTriggered = false;
+    private boolean triedCacheFallback = false;
+    private int autoRetryCount = 0;
 
     private ValueCallback<Uri[]> filePathCallback;
     private Uri cameraImageUri;
@@ -272,15 +279,29 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // Runtime CAMERA permission launcher for both native camera capture and WebRTC viewfinder
-    private final ActivityResultLauncher<String> cameraPermissionLauncher = registerForActivityResult(
-            new ActivityResultContracts.RequestPermission(),
-            isGranted -> {
+    // Runtime CAMERA & RECORD_AUDIO permission launcher for WebRTC voice/video calls & camera capture
+    private final ActivityResultLauncher<String[]> mediaPermissionsLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(),
+            grants -> {
                 if (pendingWebPermissionRequest != null) {
                     final PermissionRequest req = pendingWebPermissionRequest;
                     pendingWebPermissionRequest = null;
-                    if (isGranted) {
-                        req.grant(req.getResources());
+                    boolean camOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean micOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    List<String> grantedResources = new ArrayList<>();
+                    if (req.getResources() != null) {
+                        for (String res : req.getResources()) {
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && camOk) {
+                                grantedResources.add(res);
+                            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) && micOk) {
+                                grantedResources.add(res);
+                            } else if (!PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                                grantedResources.add(res);
+                            }
+                        }
+                    }
+                    if (!grantedResources.isEmpty()) {
+                        req.grant(grantedResources.toArray(new String[0]));
                     } else {
                         req.deny();
                     }
@@ -290,7 +311,8 @@ public class MainActivity extends AppCompatActivity {
                     WebChromeClient.FileChooserParams params = pendingFileChooserParams;
                     pendingFileChooserParams = null;
                     pendingPreferCamera = false;
-                    if (isGranted) {
+                    boolean camOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    if (camOk) {
                         launchCameraOrChooser(params, true);
                     } else {
                         Toast.makeText(
@@ -476,8 +498,16 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                boolean isChromeErrorPage = url != null && (url.startsWith("chrome-error://") || "about:blank".equals(url));
+                if (isChromeErrorPage || mainFrameErrorTriggered) {
+                    return;
+                }
                 pageRenderedSuccessfully = true;
+                isLoadFailedState = false;
+                autoRetryCount = 0;
+                triedCacheFallback = false;
                 cancelLoadWatchdog();
+                cancelAutoRetryTimers();
                 hideLoadingOverlay();
                 if (swipeRefreshLayout != null && swipeRefreshLayout.isRefreshing()) {
                     swipeRefreshLayout.setRefreshing(false);
@@ -523,9 +553,14 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 super.onProgressChanged(view, newProgress);
-                if (newProgress >= 75) {
+                String currentUrl = view != null ? view.getUrl() : null;
+                boolean isChromeError = currentUrl != null && currentUrl.startsWith("chrome-error://");
+                if (newProgress >= 65 && !mainFrameErrorTriggered && !isChromeError) {
                     pageRenderedSuccessfully = true;
+                    isLoadFailedState = false;
+                    autoRetryCount = 0;
                     cancelLoadWatchdog();
+                    cancelAutoRetryTimers();
                     hideLoadingOverlay();
                 }
             }
@@ -541,7 +576,7 @@ public class MainActivity extends AppCompatActivity {
                 if (wantsCapture && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                     pendingFileChooserParams = fileChooserParams;
                     pendingPreferCamera = true;
-                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                    mediaPermissionsLauncher.launch(new String[]{Manifest.permission.CAMERA});
                     return true;
                 }
 
@@ -562,18 +597,23 @@ public class MainActivity extends AppCompatActivity {
                 if (request == null) return;
                 runOnUiThread(() -> {
                     String[] resources = request.getResources();
-                    boolean needsCamera = false;
+                    List<String> neededPermissions = new ArrayList<>();
                     if (resources != null) {
                         for (String res : resources) {
                             if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
-                                needsCamera = true;
-                                break;
+                                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                    neededPermissions.add(Manifest.permission.CAMERA);
+                                }
+                            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                    neededPermissions.add(Manifest.permission.RECORD_AUDIO);
+                                }
                             }
                         }
                     }
-                    if (needsCamera && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    if (!neededPermissions.isEmpty()) {
                         pendingWebPermissionRequest = request;
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                        mediaPermissionsLauncher.launch(neededPermissions.toArray(new String[0]));
                     } else {
                         request.grant(resources);
                     }
@@ -623,7 +663,10 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // 9. Initial Page Load using standard HTTP cache (instant open on repeat launches)
+        // 9. Register real-time NetworkCallback so app self-recovers the instant data/Wi-Fi stabilizes
+        registerNetworkRecoveryCallback();
+
+        // 10. Initial Page Load using cache-resilient strategy (instant launch even on flaky connections)
         if (savedInstanceState == null) {
             loadPage(TARGET_URL, false);
         } else {
@@ -829,13 +872,16 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception ignored) {
             }
         }
+        if (isLoadFailedState || mainFrameErrorTriggered) {
+            return;
+        }
         loadingOverlay.animate()
                 .alpha(0f)
-                .setDuration(400L)
+                .setDuration(350L)
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
-                        if (loadingOverlay != null) {
+                        if (loadingOverlay != null && !isLoadFailedState) {
                             loadingOverlay.setVisibility(View.GONE);
                             loadingOverlay.setAlpha(1f);
                         }
@@ -846,6 +892,39 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleMainFrameLoadFailure() {
         cancelLoadWatchdog();
+        mainFrameErrorTriggered = true;
+
+        // First line of defense: try WebView HTTP/ServiceWorker cache fallback before surfacing any error
+        if (!triedCacheFallback && webView != null) {
+            triedCacheFallback = true;
+            mainFrameErrorTriggered = false;
+            webView.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+            String currentUrl = (webView.getUrl() != null && !webView.getUrl().startsWith("chrome-error://"))
+                    ? webView.getUrl()
+                    : TARGET_URL;
+            startLoadWatchdog();
+            webView.loadUrl(currentUrl);
+            return;
+        }
+
+        // Second line of defense: silent exponential auto-retries so temporary DNS/CDN hiccups self-heal
+        if (autoRetryCount < MAX_AUTO_RETRIES && webView != null) {
+            autoRetryCount++;
+            long backoffMs = 1500L * autoRetryCount;
+            if (loadingOverlay != null && loadingOverlay.getVisibility() == View.VISIBLE) {
+                if (loadingSpinner != null) loadingSpinner.setVisibility(View.VISIBLE);
+                if (loadingStatusText != null) {
+                    loadingStatusText.setVisibility(View.VISIBLE);
+                    loadingStatusText.setText("সার্ভারের সাথে পুনরায় সংযোগ করা হচ্ছে (" + autoRetryCount + "/" + MAX_AUTO_RETRIES + ")...");
+                }
+            }
+            cancelAutoRetryTimers();
+            autoRetryRunnable = () -> loadPage(TARGET_URL, false);
+            mainHandler.postDelayed(autoRetryRunnable, backoffMs);
+            return;
+        }
+
+        // Surface interactive recovery UI & schedule background reconnect retry every 5s
         isLoadFailedState = true;
         nativeSplashCompleted = true;
         if (nativeSplashView != null) {
@@ -865,9 +944,10 @@ public class MainActivity extends AppCompatActivity {
         if (loadingStatusText != null) {
             loadingStatusText.setVisibility(View.VISIBLE);
             loadingStatusText.setText(isNetworkAvailable()
-                    ? "সার্ভারের সাথে সংযোগ হতে সময় লাগছে। দয়া করে Retry চাপুন।"
-                    : "ইন্টারনেট সংযোগ নেই। ওয়াইফাই বা মোবাইল ডাটা চালু করে Retry চাপুন।");
+                    ? "সার্ভারের সাথে সংযোগ হতে সময় লাগছে। স্বয়ংক্রিয়ভাবে চেষ্টা চলছে — অথবা Retry চাপুন।"
+                    : "ইন্টারনেট সংযোগ নেই। ওয়াইফাই বা মোবাইল ডাটা চালু হলেই অটোমেটিক চালু হবে।");
         }
+        scheduleBackgroundRecoveryRetry();
     }
 
     /**
@@ -1326,6 +1406,55 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void cancelAutoRetryTimers() {
+        if (autoRetryRunnable != null) {
+            mainHandler.removeCallbacks(autoRetryRunnable);
+            autoRetryRunnable = null;
+        }
+        if (periodicHealthRetryRunnable != null) {
+            mainHandler.removeCallbacks(periodicHealthRetryRunnable);
+            periodicHealthRetryRunnable = null;
+        }
+    }
+
+    private void scheduleBackgroundRecoveryRetry() {
+        if (periodicHealthRetryRunnable != null) {
+            mainHandler.removeCallbacks(periodicHealthRetryRunnable);
+        }
+        periodicHealthRetryRunnable = () -> {
+            if (isLoadFailedState && !pageRenderedSuccessfully && isNetworkAvailable()) {
+                autoRetryCount = 0;
+                triedCacheFallback = false;
+                loadPage(TARGET_URL, false);
+            } else if (isLoadFailedState && !pageRenderedSuccessfully) {
+                scheduleBackgroundRecoveryRetry();
+            }
+        };
+        mainHandler.postDelayed(periodicHealthRetryRunnable, 5000L);
+    }
+
+    private void registerNetworkRecoveryCallback() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                networkCallback = new ConnectivityManager.NetworkCallback() {
+                    @Override
+                    public void onAvailable(android.net.Network network) {
+                        mainHandler.post(() -> {
+                            if (isLoadFailedState && !pageRenderedSuccessfully) {
+                                autoRetryCount = 0;
+                                triedCacheFallback = false;
+                                loadPage(TARGET_URL, false);
+                            }
+                        });
+                    }
+                };
+                cm.registerDefaultNetworkCallback(networkCallback);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     /**
      * Checks if active internet connection is available
      */
@@ -1338,11 +1467,14 @@ public class MainActivity extends AppCompatActivity {
                     if (activeNetwork != null) {
                         NetworkCapabilities capabilities = cm.getNetworkCapabilities(activeNetwork);
                         return capabilities != null && (
-                                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && (
+                                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                                )
                         );
                     }
+                    return false;
                 } else {
                     android.net.NetworkInfo activeNetworkInfo = cm.getActiveNetworkInfo();
                     return activeNetworkInfo != null && activeNetworkInfo.isConnected();
@@ -1354,18 +1486,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Loads target URL efficiently. Uses WebView disk cache for fast startup;
-     * forces cache revalidation only when explicitly requested (pull-to-refresh or retry).
+     * Loads target URL resiliently. Uses disk HTTP/ServiceWorker cache fallback whenever offline
+     * or if live network fails, and never stalls permanently on failed loads.
      */
     private void loadPage(String url, boolean forceFresh) {
         if (webView == null || url == null) return;
+        if (forceFresh) {
+            autoRetryCount = 0;
+            triedCacheFallback = false;
+        }
         pageRenderedSuccessfully = false;
-        if (!forceFresh || loadingOverlay.getVisibility() == View.VISIBLE) {
+        mainFrameErrorTriggered = false;
+        isLoadFailedState = false;
+        cancelAutoRetryTimers();
+        if (!forceFresh || (loadingOverlay != null && loadingOverlay.getVisibility() == View.VISIBLE)) {
             showLoadingState();
         }
         startLoadWatchdog();
 
-        if (isNetworkAvailable()) {
+        if (isNetworkAvailable() && !triedCacheFallback) {
             webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         } else {
             webView.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
@@ -1580,19 +1719,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Creates an integrated Intent Chooser supporting Camera Capture + File/Gallery Pick
+     * Creates an integrated Intent Chooser supporting Camera Capture + Image/Video Gallery Pick
      */
     private Intent createFileChooserIntent(WebChromeClient.FileChooserParams fileChooserParams) {
         Intent takePictureIntent = createCameraCaptureIntent();
 
         Intent contentSelectionIntent = new Intent(Intent.ACTION_GET_CONTENT);
         contentSelectionIntent.addCategory(Intent.CATEGORY_OPENABLE);
-        contentSelectionIntent.setType("image/*");
+        contentSelectionIntent.setType("*/*");
+        String[] defaultMimeTypes = new String[]{"image/*", "video/*"};
+        contentSelectionIntent.putExtra(Intent.EXTRA_MIME_TYPES, defaultMimeTypes);
 
         if (fileChooserParams != null) {
             String[] acceptTypes = fileChooserParams.getAcceptTypes();
             if (acceptTypes != null && acceptTypes.length > 0 && !acceptTypes[0].isEmpty()) {
                 contentSelectionIntent.putExtra(Intent.EXTRA_MIME_TYPES, acceptTypes);
+                if (acceptTypes.length == 1 && acceptTypes[0].startsWith("image/")) {
+                    contentSelectionIntent.setType("image/*");
+                }
             }
             if (fileChooserParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
                 contentSelectionIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -1603,7 +1747,7 @@ public class MainActivity extends AppCompatActivity {
 
         Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
         chooserIntent.putExtra(Intent.EXTRA_INTENT, contentSelectionIntent);
-        chooserIntent.putExtra(Intent.EXTRA_TITLE, "Select Photo / Gallery / Camera");
+        chooserIntent.putExtra(Intent.EXTRA_TITLE, "Select Photo / Video / Camera");
         chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, intentArray);
 
         return chooserIntent;
@@ -1614,7 +1758,11 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (webView != null) {
             webView.onResume();
-            if (pausedAtMs > 0 && (System.currentTimeMillis() - pausedAtMs) > RESUME_RELOAD_THRESHOLD_MS) {
+            if (isLoadFailedState && !pageRenderedSuccessfully) {
+                autoRetryCount = 0;
+                triedCacheFallback = false;
+                loadPage(TARGET_URL, false);
+            } else if (pausedAtMs > 0 && (System.currentTimeMillis() - pausedAtMs) > RESUME_RELOAD_THRESHOLD_MS) {
                 String currentUrl = webView.getUrl() != null ? webView.getUrl() : TARGET_URL;
                 loadPage(currentUrl, false);
             }
@@ -1634,6 +1782,16 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         cancelLoadWatchdog();
+        cancelAutoRetryTimers();
+        try {
+            if (networkCallback != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm != null) {
+                    cm.unregisterNetworkCallback(networkCallback);
+                }
+            }
+        } catch (Exception ignored) {
+        }
         if (nativeSplashView != null) {
             nativeSplashView.stopAnimation();
         }

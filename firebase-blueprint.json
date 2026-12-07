@@ -44,6 +44,9 @@
         "buyerPhone": { "type": "string", "maxLength": 30 },
         "buyerEmail": { "type": "string", "maxLength": 150 },
         "isCustomerCare": { "type": "boolean" },
+        "replyDisabled": { "type": "boolean" },
+        "replyDisabledNoticeBn": { "type": "string", "maxLength": 400 },
+        "replyDisabledNoticeEn": { "type": "string", "maxLength": 400 },
         "lastMessage": { "type": "string", "maxLength": 2000 },
         "lastMessageTime": { "type": "string", "maxLength": 64 }
       },
@@ -57,6 +60,9 @@
         "senderId": { "type": "string", "maxLength": 128 },
         "receiverId": { "type": "string", "maxLength": 128 },
         "text": { "type": "string", "maxLength": 2000 },
+        "image": { "type": "string", "maxLength": 500000 },
+        "video": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
         "timestamp": { "type": "string", "maxLength": 64 }
       },
       "required": ["senderId", "receiverId", "text"]

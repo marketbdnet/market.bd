@@ -1570,6 +1570,127 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     }
   });
 
+  const CHAT_MEDIA_DIR = path.join(process.cwd(), 'uploads', 'chat-media');
+  try {
+    fs.mkdirSync(CHAT_MEDIA_DIR, { recursive: true });
+  } catch (dirErr) {
+    console.warn('[Server] Could not create chat-media upload dir:', dirErr);
+  }
+
+  const CHAT_MEDIA_MIME_EXT: Record<string, { ext: string; type: 'image' | 'video' }> = {
+    'image/jpeg': { ext: 'jpg', type: 'image' },
+    'image/jpg': { ext: 'jpg', type: 'image' },
+    'image/png': { ext: 'png', type: 'image' },
+    'image/webp': { ext: 'webp', type: 'image' },
+    'image/gif': { ext: 'gif', type: 'image' },
+    'video/mp4': { ext: 'mp4', type: 'video' },
+    'video/webm': { ext: 'webm', type: 'video' },
+    'video/quicktime': { ext: 'mov', type: 'video' },
+    'video/3gpp': { ext: '3gp', type: 'video' },
+  };
+  const CHAT_MEDIA_EXT_MIME: Record<string, string> = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.mov': 'video/quicktime',
+    '.3gp': 'video/3gpp',
+  };
+
+  app.post('/api/chats/media', express.json({ limit: '20mb' }), (req, res) => {
+    try {
+      const isAdmin = isAuthorizedAdminRequest(req);
+      const caller = extractCallerIdentity(req);
+      if (!isAdmin && !caller.userId && !caller.email && !caller.phone) {
+        return res.status(401).json({ success: false, message: 'Authentication required to upload chat media.' });
+      }
+
+      const rawDataUrl = String(req.body?.dataUrl || '').trim();
+      const rawMime = String(req.body?.mimeType || '').trim().toLowerCase().split(';')[0];
+      const match = /^data:([a-zA-Z0-9/+.-]+)(?:;[^,]*)?;base64,(.+)$/.exec(rawDataUrl);
+      const effectiveMime = (match ? match[1].toLowerCase() : rawMime).split(';')[0];
+      const base64Payload = match ? match[2] : rawDataUrl;
+
+      const meta = CHAT_MEDIA_MIME_EXT[effectiveMime];
+      if (!meta || !base64Payload) {
+        return res.status(400).json({
+          success: false,
+          message: 'Unsupported media type. Allowed: JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, 3GP.',
+        });
+      }
+
+      const buffer = Buffer.from(base64Payload, 'base64');
+      const MAX_BYTES = 12 * 1024 * 1024;
+      if (!buffer.length || buffer.length > MAX_BYTES) {
+        return res.status(413).json({
+          success: false,
+          message: 'Media file exceeds maximum allowed size (12 MB).',
+        });
+      }
+
+      const safeFilename = `cm-${Date.now()}-${nodeRandomBytes(5).toString('hex')}.${meta.ext}`;
+      const absTarget = path.join(CHAT_MEDIA_DIR, safeFilename);
+      fs.writeFileSync(absTarget, buffer);
+
+      return res.status(201).json({
+        success: true,
+        url: `/api/chats/media/${safeFilename}`,
+        mediaType: meta.type,
+        size: buffer.length,
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, message: e?.message || 'Media upload failed' });
+    }
+  });
+
+  app.get('/api/chats/media/:filename', (req, res) => {
+    try {
+      const filename = String(req.params.filename || '').trim();
+      if (!/^[a-zA-Z0-9_.-]+$/.test(filename)) {
+        return res.status(400).json({ success: false, message: 'Invalid filename' });
+      }
+      const resolvedBase = path.resolve(CHAT_MEDIA_DIR);
+      const resolvedFile = path.resolve(CHAT_MEDIA_DIR, filename);
+      if (!resolvedFile.startsWith(resolvedBase + path.sep) || !fs.existsSync(resolvedFile)) {
+        return res.status(404).json({ success: false, message: 'Media not found' });
+      }
+
+      const ext = path.extname(filename).toLowerCase();
+      const contentType = CHAT_MEDIA_EXT_MIME[ext] || 'application/octet-stream';
+      const stat = fs.statSync(resolvedFile);
+      const totalSize = stat.size;
+      const rangeHeader = req.headers.range;
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+      if (rangeHeader) {
+        const rangeMatch = /bytes=(\d+)-(\d*)/.exec(rangeHeader);
+        if (rangeMatch) {
+          const start = parseInt(rangeMatch[1], 10);
+          const end = rangeMatch[2] ? Math.min(parseInt(rangeMatch[2], 10), totalSize - 1) : totalSize - 1;
+          if (start >= totalSize || end < start) {
+            res.setHeader('Content-Range', `bytes */${totalSize}`);
+            return res.status(416).end();
+          }
+          res.status(206);
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          return fs.createReadStream(resolvedFile, { start, end }).pipe(res);
+        }
+      }
+
+      res.setHeader('Content-Length', String(totalSize));
+      return fs.createReadStream(resolvedFile).pipe(res);
+    } catch {
+      return res.status(500).end();
+    }
+  });
+
   app.post('/api/chats/thread', (req, res) => {
     try {
       const isAdmin = isAuthorizedAdminRequest(req);
@@ -1589,21 +1710,67 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       if (!Array.isArray(sharedSyncState.chatThreads)) {
         sharedSyncState.chatThreads = [];
       }
-      const existing = sharedSyncState.chatThreads.find(
+      const existingIdx = sharedSyncState.chatThreads.findIndex(
         (t: any) =>
           t.id === incoming.id ||
           (t.productId === incoming.productId && t.buyerId === incoming.buyerId)
       );
-      if (existing) {
+      if (existingIdx >= 0) {
+        const existing = sharedSyncState.chatThreads[existingIdx];
+        if (isAdmin && typeof incoming.replyDisabled === 'boolean' && existing.replyDisabled !== incoming.replyDisabled) {
+          const updated = { ...existing, replyDisabled: incoming.replyDisabled };
+          sharedSyncState.chatThreads[existingIdx] = updated;
+          persistSyncState();
+          broadcastChatEvent({ type: 'chat:updated', thread: updated });
+          return res.json({ success: true, data: updated });
+        }
         return res.json({ success: true, data: existing });
       }
-      const cleanThread = { ...incoming, messages: Array.isArray(incoming.messages) ? incoming.messages : [] };
+      const cleanThread = {
+        ...incoming,
+        replyDisabled: isAdmin ? Boolean(incoming.replyDisabled) : false,
+        messages: Array.isArray(incoming.messages) ? incoming.messages : []
+      };
       sharedSyncState.chatThreads.unshift(cleanThread);
       persistSyncState();
       broadcastChatEvent({ type: 'chat:updated', thread: cleanThread });
       res.status(201).json({ success: true, data: cleanThread });
     } catch (e: any) {
       res.status(500).json({ success: false, error: e?.message || 'Failed to create chat thread' });
+    }
+  });
+
+  app.post('/api/chats/thread-settings', (req, res) => {
+    try {
+      if (!isAuthorizedAdminRequest(req)) {
+        return res.status(403).json({ success: false, message: 'Forbidden: Only Admin can modify reply lock settings.' });
+      }
+      const { threadId, replyDisabled } = req.body || {};
+      if (!threadId || typeof replyDisabled !== 'boolean') {
+        return res.status(400).json({ success: false, message: 'threadId and boolean replyDisabled are required.' });
+      }
+      if (!Array.isArray(sharedSyncState.chatThreads)) {
+        sharedSyncState.chatThreads = [];
+      }
+      const idx = sharedSyncState.chatThreads.findIndex((t: any) => t.id === threadId);
+      if (idx === -1) {
+        return res.status(404).json({ success: false, message: 'Chat thread not found' });
+      }
+      const updated = {
+        ...sharedSyncState.chatThreads[idx],
+        replyDisabled,
+      };
+      sharedSyncState.chatThreads[idx] = updated;
+      persistSyncState();
+      broadcastChatEvent({ type: 'chat:updated', thread: updated });
+
+      if (serverDb) {
+        setDoc(doc(serverDb, 'chats', threadId), { replyDisabled }, { merge: true }).catch(() => {});
+      }
+
+      return res.json({ success: true, data: updated });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Failed to update thread settings' });
     }
   });
 
@@ -1628,7 +1795,11 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         if (!isAdmin && !isBackendChatParticipant(threadSnapshot, caller)) {
           return res.status(403).json({ success: false, message: 'Forbidden: caller is not a chat participant.' });
         }
-        sharedSyncState.chatThreads.unshift({ ...threadSnapshot, messages: [] });
+        sharedSyncState.chatThreads.unshift({
+          ...threadSnapshot,
+          replyDisabled: isAdmin ? Boolean(threadSnapshot.replyDisabled) : false,
+          messages: []
+        });
         idx = 0;
       }
       if (idx === -1) {
@@ -1638,6 +1809,14 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       const target = sharedSyncState.chatThreads[idx];
       if (!isAdmin && !isBackendChatParticipant(target, caller)) {
         return res.status(403).json({ success: false, message: 'Forbidden: caller is not a chat participant.' });
+      }
+
+      if (!isAdmin && target.replyDisabled === true) {
+        return res.status(403).json({
+          success: false,
+          code: 'REPLY_DISABLED',
+          message: 'এটি মার্কেটবিডি এডমিনের পক্ষ থেকে একমুখী বার্তা — এই চ্যাটে রিপ্লাই অপশন বন্ধ রয়েছে।',
+        });
       }
 
       const existingMsgs: any[] = Array.isArray(target.messages) ? target.messages : [];
@@ -2367,6 +2546,7 @@ Sitemap: https://marketbd.net/sitemap.xml`;
           return;
         }
 
+        const callType = msg.callType === 'video' ? 'video' : 'audio';
         const session: ActiveCallSession = {
           callId,
           callerClientId: clientId,
@@ -2381,6 +2561,7 @@ Sitemap: https://marketbd.net/sitemap.xml`;
           sendWsJson(peer.ws, {
             type: 'call:incoming',
             callId,
+            callType,
             threadId: msg.threadId,
             productId: msg.productId,
             productTitle: msg.productTitle,
@@ -2398,6 +2579,7 @@ Sitemap: https://marketbd.net/sitemap.xml`;
         sendWsJson(ws, {
           type: 'call:ringing',
           callId,
+          callType,
           peerCount: matches.length,
         });
         return;

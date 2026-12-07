@@ -84,6 +84,7 @@ service cloud.firestore {
         && data.productId is string && data.productId.size() > 0 && data.productId.size() <= 128
         && data.buyerId is string && data.buyerId.size() > 0 && data.buyerId.size() <= 128
         && (!('buyerName' in data) || (data.buyerName is string && data.buyerName.size() <= 120))
+        && (!('replyDisabled' in data) || data.replyDisabled is bool)
         && (!('lastMessage' in data) || (data.lastMessage is string && data.lastMessage.size() <= 2000))
         && (!('messages' in data) || (data.messages is list && data.messages.size() <= 500));
     }
@@ -96,13 +97,20 @@ service cloud.firestore {
       );
     }
 
-    // Chat System & Direct Messages (Buyer <-> Seller <-> Admin real-time sync)
+    // Chat System & Direct Messages (Buyer <-> Seller <-> Admin real-time sync, including one-way Admin notices)
     match /chats/{chatId} {
       allow list: if isSignedIn() && (isAdmin() || resource.data.buyerId == request.auth.uid || (resource.data.seller is map && resource.data.seller.id == request.auth.uid));
       allow get: if isValidId(chatId) && isThreadParticipant(resource.data);
       allow create: if isValidId(chatId) && isSignedIn() && isValidChatThread(request.resource.data)
-        && (isAdmin() || request.resource.data.buyerId == request.auth.uid);
-      allow update: if isValidId(chatId) && isValidChatThread(request.resource.data) && isThreadParticipant(resource.data);
+        && (isAdmin() || (
+          request.resource.data.buyerId == request.auth.uid
+          && (!('replyDisabled' in request.resource.data) || request.resource.data.replyDisabled == false)
+        ));
+      allow update: if isValidId(chatId) && isValidChatThread(request.resource.data) && isThreadParticipant(resource.data)
+        && (isAdmin() || (
+          (!('replyDisabled' in resource.data) || resource.data.replyDisabled != true)
+          && (!('replyDisabled' in request.resource.data) || request.resource.data.replyDisabled == false)
+        ));
       allow delete: if isValidId(chatId) && isSignedIn() && (isAdmin() || resource.data.buyerId == request.auth.uid);
 
       match /messages/{messageId} {
@@ -111,6 +119,7 @@ service cloud.firestore {
           && isSignedIn()
           && (isAdmin() || request.resource.data.senderId == request.auth.uid)
           && isThreadParticipant(get(/databases/$(database)/documents/chats/$(chatId)).data)
+          && (isAdmin() || !('replyDisabled' in get(/databases/$(database)/documents/chats/$(chatId)).data) || get(/databases/$(database)/documents/chats/$(chatId)).data.replyDisabled != true)
           && request.resource.data.senderId is string
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000;

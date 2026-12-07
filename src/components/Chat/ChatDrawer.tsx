@@ -3,15 +3,19 @@ import { useMarket } from '../../context/MarketContext';
 import { useAudioCall } from '../../context/AudioCallContext';
 import { isPhoneVisibleToBuyers, validateBangladeshiPhone } from '../../utils/phoneUtils';
 import { formatChatTimestamp, isOwnChatMessage } from '../../utils/chatUtils';
-import { isEffectiveLoggedIn, isEffectiveAdmin } from '../../utils/authOwnership';
+import { isEffectiveLoggedIn, isEffectiveAdmin, getApiAuthHeaders } from '../../utils/authOwnership';
 import {
   Send,
   Lock,
+  Unlock,
   LogIn,
   Image as ImageIcon,
+  Film,
+  Smile,
   DollarSign,
   Phone,
   PhoneCall,
+  Video,
   Check,
   CheckCheck,
   X,
@@ -21,8 +25,37 @@ import {
   Download,
   Search,
   MessageSquare,
-  ExternalLink
+  ExternalLink,
+  Loader2,
+  ShieldAlert,
 } from 'lucide-react';
+
+type EmojiTabKey = 'smileys' | 'love' | 'deals' | 'greetings';
+
+const EMOJI_GROUPS: Record<EmojiTabKey, { labelBn: string; labelEn: string; emojis: string[] }> = {
+  smileys: {
+    labelBn: 'স্মাইলি',
+    labelEn: 'Smileys',
+    emojis: ['😀', '😃', '😄', '😁', '😊', '😉', '😍', '🤩', '🥳', '😎', '😇', '🙏', '👍', '👌', '🤝', '👏'],
+  },
+  love: {
+    labelBn: 'রিয়েক্ট',
+    labelEn: 'Reactions',
+    emojis: ['❤️', '🧡', '💛', '💚', '💙', '💖', '💯', '🔥', '✨', '⭐', '🌟', '🎉', '💐', '✅', '🏆', '💎'],
+  },
+  deals: {
+    labelBn: 'ডিল ও কল',
+    labelEn: 'Deals',
+    emojis: ['💰', '💵', '💳', '🛒', '🛍️', '📦', '🚚', '📞', '📹', '💬', '📍', '🕒', '🔔', '🎁', '🏷️', '⚡'],
+  },
+  greetings: {
+    labelBn: 'শুভেচ্ছা',
+    labelEn: 'Everyday',
+    emojis: ['👋', '🤲', '🕌', '🌙', '🌺', '☕', '🏡', '🚗', '🏍️', '📱', '💻', '⌚', '📷', '🎧', '👔', '🫶'],
+  },
+};
+
+const MAX_RAW_MEDIA_BYTES = 11 * 1024 * 1024; // ~11MB file -> fits 12MB decoded server limit comfortably
 
 export const ChatDrawer: React.FC = () => {
   const {
@@ -31,6 +64,7 @@ export const ChatDrawer: React.FC = () => {
     activeChat,
     setActiveChat,
     sendMessage,
+    toggleChatReplyLock,
     markChatThreadRead,
     deleteChatThread,
     products,
@@ -39,7 +73,7 @@ export const ChatDrawer: React.FC = () => {
     isLoggedIn,
     openAuthModal,
     userRole,
-    currentUser
+    currentUser,
   } = useMarket();
   const { startAudioCall } = useAudioCall();
 
@@ -50,12 +84,22 @@ export const ChatDrawer: React.FC = () => {
   const [showOfferBox, setShowOfferBox] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Image attachment & lightbox
+  // Rich Media (Photo + Video) & Emoji Picker
   const [attachedImage, setAttachedImage] = useState<string>('');
+  const [attachedVideo, setAttachedVideo] = useState<string>('');
+  const [isUploadingMedia, setIsUploadingMedia] = useState<boolean>(false);
+  const [mediaError, setMediaError] = useState<string>('');
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState<boolean>(false);
+  const [emojiTab, setEmojiTab] = useState<EmojiTabKey>('smileys');
+
   const chatFileInputRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const userScrolledUpRef = useRef<boolean>(false);
+
+  const isAdminViewer = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+  const isReplyLocked = Boolean(activeChat?.replyDisabled) && !isAdminViewer;
 
   const handleViewAd = () => {
     if (!activeChat) return;
@@ -83,6 +127,11 @@ export const ChatDrawer: React.FC = () => {
   useEffect(() => {
     userScrolledUpRef.current = false;
     setConfirmDeleteId(null);
+    setShowOfferBox(false);
+    setShowEmojiPicker(false);
+    setAttachedImage('');
+    setAttachedVideo('');
+    setMediaError('');
     if (activeChat?.id && Number(activeChat.unreadCount || 0) > 0) {
       markChatThreadRead(activeChat.id);
     }
@@ -91,8 +140,7 @@ export const ChatDrawer: React.FC = () => {
     }
   }, [activeChat?.id]);
 
-  const isCurrentUserSeller = (thread: typeof chatThreads[number]) => {
-    const isAdminViewer = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+  const isCurrentUserSeller = (thread: (typeof chatThreads)[number]) => {
     return (
       Boolean(currentUser?.id && thread.seller?.id === currentUser.id) ||
       Boolean(isAdminViewer && (thread.isCustomerCare || thread.seller?.id === 'admin-master')) ||
@@ -104,7 +152,7 @@ export const ChatDrawer: React.FC = () => {
     );
   };
 
-  const getCounterpartName = (thread: typeof chatThreads[number]) => {
+  const getCounterpartName = (thread: (typeof chatThreads)[number]) => {
     if (isCurrentUserSeller(thread)) {
       return thread.buyerName || thread.buyerPhone || (language === 'bn' ? 'ক্রেতা' : 'Buyer');
     }
@@ -118,8 +166,8 @@ export const ChatDrawer: React.FC = () => {
     const rawPhone = viewerIsSeller
       ? activeChat.buyerPhone || ''
       : isPhoneVisibleToBuyers(linkedProduct || activeChat.seller)
-        ? activeChat.seller?.phone || ''
-        : '';
+      ? activeChat.seller?.phone || ''
+      : '';
 
     if (!rawPhone.trim()) {
       return { canCall: false, telLink: '', waLink: '', displayPhone: '' };
@@ -136,7 +184,7 @@ export const ChatDrawer: React.FC = () => {
         canCall: true,
         telLink: parsed.telLink,
         waLink: `https://wa.me/88${parsed.normalized}?text=${waText}`,
-        displayPhone: parsed.formatted
+        displayPhone: parsed.formatted,
       };
     }
 
@@ -148,10 +196,11 @@ export const ChatDrawer: React.FC = () => {
 
   const callTarget = getActiveCallTarget();
 
-  const handleStartAudioCall = () => {
-    if (!activeChat) return;
+  const handleStartCall = (callType: 'audio' | 'video') => {
+    if (!activeChat || isReplyLocked) return;
     userScrolledUpRef.current = false;
     startAudioCall({
+      callType,
       thread: activeChat,
       telLink: callTarget.telLink,
       waLink: callTarget.waLink,
@@ -183,35 +232,140 @@ export const ChatDrawer: React.FC = () => {
 
   const unreadTotal = chatThreads.filter(t => Number(t.unreadCount || 0) > 0).length;
 
-  const processImageFile = (file: File) => {
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = evt => {
-        if (evt.target?.result) {
-          setAttachedImage(evt.target.result as string);
-        }
-      };
-      reader.readAsDataURL(file);
+  const processMediaFile = (file: File) => {
+    if (isReplyLocked || !file) return;
+    const isImg = file.type.startsWith('image/');
+    const isVid = file.type.startsWith('video/');
+
+    if (!isImg && !isVid) {
+      setMediaError(
+        language === 'bn'
+          ? 'শুধুমাত্র ছবি বা ভিডিও ফাইল সিলেক্ট করুন।'
+          : 'Only image or video files are supported.'
+      );
+      return;
     }
+
+    if (file.size > MAX_RAW_MEDIA_BYTES) {
+      setMediaError(
+        language === 'bn'
+          ? 'ফাইলের আকার ১১ মেগাবাইটের বেশি হওয়া যাবে না।'
+          : 'File size must be under 11MB.'
+      );
+      return;
+    }
+
+    setMediaError('');
+    setIsUploadingMedia(true);
+
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setIsUploadingMedia(false);
+      setMediaError(
+        language === 'bn' ? 'ফাইল পড়া যায়নি, আবার চেষ্টা করুন।' : 'Failed to read file.'
+      );
+    };
+    reader.onload = async evt => {
+      const dataUrl = typeof evt.target?.result === 'string' ? evt.target.result : '';
+      if (!dataUrl) {
+        setIsUploadingMedia(false);
+        return;
+      }
+      try {
+        const res = await fetch('/api/chats/media', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getApiAuthHeaders(currentUser),
+          },
+          body: JSON.stringify({
+            dataUrl,
+            filename: file.name,
+            mimeType: file.type,
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.url) {
+            if (isVid) {
+              setAttachedImage('');
+              setAttachedVideo(data.url);
+            } else {
+              setAttachedVideo('');
+              setAttachedImage(data.url);
+            }
+            setIsUploadingMedia(false);
+            return;
+          }
+        }
+
+        // Inline fallback ONLY for compact images (< 550KB)
+        if (isImg && file.size < 550 * 1024) {
+          setAttachedVideo('');
+          setAttachedImage(dataUrl);
+        } else {
+          setMediaError(
+            language === 'bn'
+              ? 'মিডিয়া আপলোড ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+              : 'Media upload failed. Please try again.'
+          );
+        }
+      } catch {
+        if (isImg && file.size < 550 * 1024) {
+          setAttachedVideo('');
+          setAttachedImage(dataUrl);
+        } else {
+          setMediaError(
+            language === 'bn'
+              ? 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি।'
+              : 'Could not reach upload server.'
+          );
+        }
+      } finally {
+        setIsUploadingMedia(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) processImageFile(file);
+    if (file) {
+      processMediaFile(file);
+    }
+    e.target.value = '';
+  };
+
+  const insertEmoji = (emoji: string) => {
+    if (isReplyLocked) return;
+    setMessageInput(prev => `${prev}${emoji}`);
+    textInputRef.current?.focus();
   };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!messageInput.trim() && !attachedImage) || !activeChat) return;
+    if (isReplyLocked || isUploadingMedia) return;
+    if ((!messageInput.trim() && !attachedImage && !attachedVideo) || !activeChat) return;
 
-    sendMessage(activeChat.id, messageInput.trim(), undefined, attachedImage || undefined);
+    sendMessage(
+      activeChat.id,
+      messageInput.trim(),
+      undefined,
+      attachedImage || undefined,
+      attachedVideo || undefined
+    );
     setMessageInput('');
     setAttachedImage('');
+    setAttachedVideo('');
+    setShowEmojiPicker(false);
+    setMediaError('');
     userScrolledUpRef.current = false;
   };
 
   const handleSendOffer = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isReplyLocked) return;
     const amount = Number(offerInput);
     if (!amount || amount <= 0 || !activeChat) return;
 
@@ -229,7 +383,7 @@ export const ChatDrawer: React.FC = () => {
     { bn: 'এটি কি এখনো আছে?', en: 'Is this still available?' },
     { bn: 'শেষ দাম কত?', en: 'What is the last price?' },
     { bn: 'লোকেশন কোথায়?', en: 'Where is the location?' },
-    { bn: 'কুরিয়ার করা যাবে?', en: 'Can you deliver via courier?' }
+    { bn: 'কুরিয়ার করা যাবে?', en: 'Can you deliver via courier?' },
   ];
 
   if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
@@ -360,13 +514,19 @@ export const ChatDrawer: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-baseline gap-1">
                         <h4
-                          className={`text-xs truncate ${
+                          className={`text-xs truncate flex items-center gap-1 ${
                             isUnread
                               ? 'font-black text-slate-950 dark:text-white'
                               : 'font-bold text-slate-800 dark:text-slate-200'
                           }`}
                         >
-                          {counterpartName}
+                          <span className="truncate">{counterpartName}</span>
+                          {thread.replyDisabled && (
+                            <Lock
+                              className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0"
+                              aria-label={language === 'bn' ? 'রিপ্লাই বন্ধ' : 'One-way'}
+                            />
+                          )}
                         </h4>
                         <span className="text-[10px] text-slate-400 shrink-0">
                           {formatChatTimestamp(thread.lastMessageTime, language)}
@@ -400,7 +560,7 @@ export const ChatDrawer: React.FC = () => {
                   {language === 'bn' ? 'এখনো কোনো মেসেজ নেই' : 'No conversations yet'}
                 </p>
                 <p className="text-[11px] text-[#1A1A1A]/65 dark:text-slate-400">
-                  {currentUser?.role === 'admin' || currentUser?.id === 'admin-master'
+                  {isAdminViewer
                     ? language === 'bn'
                       ? 'এডমিন প্যানেলের "কাস্টমার ম্যানেজমেন্ট" থেকে যেকোনো কাস্টমারের পাশে চ্যাট বাটনে ক্লিক করে সরাসরি মেসেজ শুরু করুন।'
                       : 'Open Admin Customer Management and tap Chat next to any customer to message them directly.'
@@ -409,7 +569,7 @@ export const ChatDrawer: React.FC = () => {
                     : 'Open any ad and tap Chat to message the seller directly.'}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  {(currentUser?.role === 'admin' || currentUser?.id === 'admin-master') && (
+                  {isAdminViewer && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('admin')}
@@ -436,8 +596,9 @@ export const ChatDrawer: React.FC = () => {
           onDragOver={e => e.preventDefault()}
           onDrop={e => {
             e.preventDefault();
+            if (isReplyLocked) return;
             const file = e.dataTransfer.files?.[0];
-            if (file) processImageFile(file);
+            if (file) processMediaFile(file);
           }}
           className={`md:col-span-2 flex flex-col h-full min-h-0 bg-white/30 dark:bg-slate-900/45 backdrop-blur-[14px] ${
             !activeChat ? 'hidden md:flex' : 'flex'
@@ -446,8 +607,8 @@ export const ChatDrawer: React.FC = () => {
           {activeChat ? (
             <>
               {/* Conversation Header */}
-              <div className="p-3 bg-white/65 dark:bg-slate-950/70 backdrop-blur-[14px] border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2.5 sm:p-3 bg-white/65 dark:bg-slate-950/70 backdrop-blur-[14px] border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <button
                     type="button"
                     onClick={() => setActiveChat(null)}
@@ -475,7 +636,7 @@ export const ChatDrawer: React.FC = () => {
                       <span className="truncate">{activeChat.productTitle}</span>
                       <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
                     </h4>
-                    <div className="flex items-center gap-2 text-[11px] mt-0.5">
+                    <div className="flex items-center gap-1.5 text-[11px] mt-0.5">
                       <span className="font-black text-[#E60000] dark:text-[#FFD000]">
                         ৳{(activeChat.productPrice || 0).toLocaleString()}
                       </span>
@@ -488,28 +649,87 @@ export const ChatDrawer: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setShowOfferBox(!showOfferBox)}
-                    className="mbd-btn-amber text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1"
-                  >
-                    <DollarSign className="w-3.5 h-3.5" />
-                    <span>{language === 'bn' ? 'দাম অফার' : 'Offer'}</span>
-                  </button>
+                  {/* Admin One-Way Lock Toggle */}
+                  {isAdminViewer && (
+                    <button
+                      type="button"
+                      onClick={() => toggleChatReplyLock(activeChat.id, !activeChat.replyDisabled)}
+                      className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition cursor-pointer flex items-center gap-1 ${
+                        activeChat.replyDisabled
+                          ? 'bg-amber-500/20 border-amber-500/45 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-900/5 dark:bg-white/10 border-slate-300/60 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-amber-500/50'
+                      }`}
+                      title={
+                        activeChat.replyDisabled
+                          ? language === 'bn'
+                            ? 'গ্রাহকের রিপ্লাই অপশন চালু করুন'
+                            : 'Unlock customer replies'
+                          : language === 'bn'
+                          ? 'গ্রাহকের রিপ্লাই অপশন বন্ধ রাখুন'
+                          : 'Lock customer replies (one-way)'
+                      }
+                    >
+                      {activeChat.replyDisabled ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        <Unlock className="w-3.5 h-3.5" />
+                      )}
+                      <span className="hidden lg:inline">
+                        {activeChat.replyDisabled
+                          ? language === 'bn'
+                            ? 'রিপ্লাই বন্ধ'
+                            : 'Locked'
+                          : language === 'bn'
+                          ? 'রিপ্লাই খোলা'
+                          : 'Unlocked'}
+                      </span>
+                    </button>
+                  )}
 
-                  <button
-                    type="button"
-                    onClick={handleStartAudioCall}
-                    className="mbd-btn-call-mint text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer"
-                    title={
-                      language === 'bn'
-                        ? 'সরাসরি ইন-অ্যাপ অডিও কল করুন'
-                        : 'Start live in-app audio call'
-                    }
-                  >
-                    <PhoneCall className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{language === 'bn' ? 'অডিও কল' : 'Audio Call'}</span>
-                  </button>
+                  {!isReplyLocked && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowOfferBox(!showOfferBox)}
+                        className="mbd-btn-amber text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1"
+                      >
+                        <DollarSign className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">
+                          {language === 'bn' ? 'দাম অফার' : 'Offer'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleStartCall('video')}
+                        className="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-500 hover:brightness-110 text-white shadow-sm transition flex items-center gap-1 cursor-pointer"
+                        title={
+                          language === 'bn' ? 'সরাসরি HD ভিডিও কল করুন' : 'Start live HD video call'
+                        }
+                      >
+                        <Video className="w-3.5 h-3.5" />
+                        <span className="hidden lg:inline">
+                          {language === 'bn' ? 'ভিডিও কল' : 'Video'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleStartCall('audio')}
+                        className="mbd-btn-call-mint text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer"
+                        title={
+                          language === 'bn'
+                            ? 'সরাসরি ইন-অ্যাপ অডিও কল করুন'
+                            : 'Start live in-app audio call'
+                        }
+                      >
+                        <PhoneCall className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">
+                          {language === 'bn' ? 'অডিও কল' : 'Audio Call'}
+                        </span>
+                      </button>
+                    </>
+                  )}
 
                   {callTarget.canCall && (
                     <a
@@ -522,45 +742,48 @@ export const ChatDrawer: React.FC = () => {
                       }
                     >
                       <Phone className="w-3.5 h-3.5" />
-                      <span className="hidden md:inline">{language === 'bn' ? 'ফোন' : 'Phone'}</span>
+                      <span className="hidden md:inline">
+                        {language === 'bn' ? 'ফোন' : 'Phone'}
+                      </span>
                     </a>
                   )}
 
-                  {confirmDeleteId === activeChat.id ? (
-                    <div className="mbd-glass-badge flex items-center gap-1 px-2 py-1 rounded-xl">
+                  {!isReplyLocked &&
+                    (confirmDeleteId === activeChat.id ? (
+                      <div className="mbd-glass-badge flex items-center gap-1 px-2 py-1 rounded-xl">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteChatThread(activeChat.id);
+                            setConfirmDeleteId(null);
+                          }}
+                          className="text-[10px] font-black text-[#E60000] dark:text-red-400 hover:underline cursor-pointer"
+                        >
+                          {language === 'bn' ? 'হ্যাঁ, মুছুন' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-[#1A1A1A] cursor-pointer ml-1"
+                        >
+                          {language === 'bn' ? 'না' : 'Cancel'}
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          deleteChatThread(activeChat.id);
-                          setConfirmDeleteId(null);
-                        }}
-                        className="text-[10px] font-black text-[#E60000] dark:text-red-400 hover:underline cursor-pointer"
+                        onClick={() => setConfirmDeleteId(activeChat.id)}
+                        className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-[#E60000] hover:bg-[#E60000]/10 rounded-lg transition cursor-pointer"
+                        title={language === 'bn' ? 'চ্যাট মুছুন' : 'Delete conversation'}
                       >
-                        {language === 'bn' ? 'হ্যাঁ, মুছুন' : 'Confirm'}
+                        <Trash2 className="w-4 h-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-[#1A1A1A] cursor-pointer ml-1"
-                      >
-                        {language === 'bn' ? 'না' : 'Cancel'}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(activeChat.id)}
-                      className="p-1.5 text-slate-500 dark:text-slate-300 hover:text-[#E60000] hover:bg-[#E60000]/10 rounded-lg transition cursor-pointer"
-                      title={language === 'bn' ? 'চ্যাট মুছুন' : 'Delete conversation'}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                    ))}
                 </div>
               </div>
 
               {/* Price Offer Inline Bar */}
-              {showOfferBox && (
+              {showOfferBox && !isReplyLocked && (
                 <form
                   onSubmit={handleSendOffer}
                   className="p-2.5 bg-[#FFD000]/18 dark:bg-[#FFD000]/12 backdrop-blur-[14px] border-b border-[#FFD000]/40 dark:border-[#FFD000]/25 flex items-center gap-2 shrink-0"
@@ -607,14 +830,22 @@ export const ChatDrawer: React.FC = () => {
                         : `Start chatting about "${activeChat.productTitle || 'Chat'}"`}
                     </p>
                     <p className="text-[11px] text-[#1A1A1A]/65 dark:text-slate-400">
-                      {language === 'bn'
-                        ? 'নিচের যেকোনো প্রশ্ন ট্যাপ করুন অথবা নিজের মেসেজ লিখে পাঠান।'
-                        : 'Tap a quick question below or type your own message.'}
+                      {isReplyLocked
+                        ? language === 'bn'
+                          ? 'এই বার্তাটি মার্কেটবিডি এডমিনের পক্ষ থেকে পাঠানো হয়েছে।'
+                          : 'This conversation contains official notices from MarketBD Admin.'
+                        : language === 'bn'
+                        ? 'নিচের যেকোনো প্রশ্ন ট্যাপ করুন অথবা ছবি, ভিডিও ও ইমোজি সহ মেসেজ পাঠান।'
+                        : 'Tap a quick question below or send messages with photos, videos, and emojis.'}
                     </p>
                   </div>
                 ) : (
                   activeMessages.map(msg => {
                     const isMe = isOwnChatMessage(msg, activeChat, currentUser);
+                    const hideAutoCaption =
+                      (msg.image && (msg.text === '📷 [ছবি]' || msg.text === '📷 [Photo]')) ||
+                      (msg.video && (msg.text === '🎬 [ভিডিও]' || msg.text === '🎬 [Video]'));
+
                     return (
                       <div
                         key={msg.id}
@@ -654,7 +885,21 @@ export const ChatDrawer: React.FC = () => {
                             </div>
                           )}
 
-                          <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                          {msg.video && (
+                            <div className="mb-1.5 overflow-hidden rounded-xl max-w-xs border border-white/25 bg-black">
+                              <video
+                                src={msg.video}
+                                controls
+                                playsInline
+                                preload="metadata"
+                                className="w-full max-h-60 object-contain"
+                              />
+                            </div>
+                          )}
+
+                          {!hideAutoCaption && msg.text && (
+                            <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                          )}
 
                           <div
                             className={`text-[9.5px] mt-1 flex items-center justify-end gap-1 ${
@@ -678,80 +923,226 @@ export const ChatDrawer: React.FC = () => {
                 )}
               </div>
 
-              {/* Compact 4 Quick Questions */}
-              <div className="bg-white/55 dark:bg-slate-950/65 backdrop-blur-[14px] px-3 py-1.5 border-t border-slate-900/10 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
-                {quickChips.map((q, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => sendMessage(activeChat.id, language === 'bn' ? q.bn : q.en)}
-                    className="mbd-glass-badge px-2.5 py-1 hover:border-[#E60000]/50 hover:bg-[#FFD000]/22 dark:hover:bg-[#E60000]/25 text-[#1A1A1A] dark:text-slate-100 text-[11px] font-semibold rounded-full transition shrink-0 cursor-pointer whitespace-nowrap"
-                  >
-                    {language === 'bn' ? q.bn : q.en}
-                  </button>
-                ))}
-              </div>
-
-              {/* Message Input Footer */}
-              <div className="bg-white/65 dark:bg-slate-900/75 backdrop-blur-[14px] border-t border-slate-900/10 dark:border-white/10 shrink-0">
-                {attachedImage && (
-                  <div className="px-3 py-2 bg-white/50 dark:bg-slate-800/60 border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={attachedImage}
-                        alt="Preview"
-                        className="w-9 h-9 object-cover rounded-lg border border-white/70 dark:border-white/20"
-                      />
-                      <span className="text-xs font-semibold text-[#1A1A1A] dark:text-slate-200">
-                        {language === 'bn' ? 'ছবি সংযুক্ত করা হয়েছে' : 'Photo attached'}
-                      </span>
+              {isReplyLocked ? (
+                /* ===================== ONE-WAY NO-REPLY LOCKED FOOTER ===================== */
+                <div className="p-3.5 bg-gradient-to-r from-amber-500/18 via-rose-500/12 to-amber-500/18 dark:from-amber-950/60 dark:via-slate-900/80 dark:to-rose-950/50 backdrop-blur-[14px] border-t border-amber-500/35 shrink-0">
+                  <div className="flex items-center justify-center gap-2 text-center">
+                    <div className="w-7 h-7 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                      <ShieldAlert className="w-4 h-4" />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setAttachedImage('')}
-                      className="p-1 text-[#E60000] hover:bg-[#E60000]/10 rounded-full cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                    <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200 leading-snug">
+                      {language === 'bn'
+                        ? activeChat.replyDisabledNoticeBn ||
+                          'এটি মার্কেটবিডি এডমিনের পক্ষ থেকে একমুখী বার্তা — এই চ্যাটে রিপ্লাই অপশন বন্ধ রয়েছে।'
+                        : activeChat.replyDisabledNoticeEn ||
+                          'This is a one-way message from MarketBD Admin — replies are disabled for this chat.'}
+                    </p>
                   </div>
-                )}
+                </div>
+              ) : (
+                <>
+                  {/* Compact 4 Quick Questions */}
+                  <div className="bg-white/55 dark:bg-slate-950/65 backdrop-blur-[14px] px-3 py-1.5 border-t border-slate-900/10 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
+                    {quickChips.map((q, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => sendMessage(activeChat.id, language === 'bn' ? q.bn : q.en)}
+                        className="mbd-glass-badge px-2.5 py-1 hover:border-[#E60000]/50 hover:bg-[#FFD000]/22 dark:hover:bg-[#E60000]/25 text-[#1A1A1A] dark:text-slate-100 text-[11px] font-semibold rounded-full transition shrink-0 cursor-pointer whitespace-nowrap"
+                      >
+                        {language === 'bn' ? q.bn : q.en}
+                      </button>
+                    ))}
+                  </div>
 
-                <form onSubmit={handleSend} className="p-2.5 flex items-center gap-2">
-                  <input
-                    type="file"
-                    ref={chatFileInputRef}
-                    onChange={handleImageSelect}
-                    accept="image/*"
-                    className="hidden"
-                  />
+                  {/* Message Input Footer + Rich Media + Emoji Picker */}
+                  <div className="relative bg-white/65 dark:bg-slate-900/75 backdrop-blur-[14px] border-t border-slate-900/10 dark:border-white/10 shrink-0">
+                    {/* Floating Categorized Emoji Picker Popover */}
+                    {showEmojiPicker && (
+                      <div className="absolute bottom-full left-2 right-2 sm:left-3 sm:right-auto sm:w-80 mb-2 rounded-2xl border border-white/60 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl shadow-2xl p-2.5 z-30 animate-in fade-in slide-in-from-bottom-2 duration-150">
+                        <div className="flex items-center justify-between gap-1 pb-2 border-b border-slate-200/80 dark:border-white/10">
+                          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                            {(Object.keys(EMOJI_GROUPS) as EmojiTabKey[]).map(tabKey => (
+                              <button
+                                key={tabKey}
+                                type="button"
+                                onClick={() => setEmojiTab(tabKey)}
+                                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition whitespace-nowrap cursor-pointer ${
+                                  emojiTab === tabKey
+                                    ? 'bg-gradient-to-r from-[#E60000] to-amber-500 text-white'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
+                                }`}
+                              >
+                                {language === 'bn'
+                                  ? EMOJI_GROUPS[tabKey].labelBn
+                                  : EMOJI_GROUPS[tabKey].labelEn}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowEmojiPicker(false)}
+                            className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
 
-                  <button
-                    type="button"
-                    onClick={() => chatFileInputRef.current?.click()}
-                    className="mbd-glass-subcard p-2 text-[#1A1A1A] dark:text-slate-200 hover:text-[#E60000] dark:hover:text-[#FFD000] rounded-xl transition cursor-pointer shrink-0"
-                    title={language === 'bn' ? 'ছবি পাঠান' : 'Attach photo'}
-                  >
-                    <ImageIcon className="w-4 h-4" />
-                  </button>
+                        <div className="grid grid-cols-8 gap-1 pt-2">
+                          {EMOJI_GROUPS[emojiTab].emojis.map(em => (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => insertEmoji(em)}
+                              className="h-9 rounded-lg hover:bg-amber-500/15 dark:hover:bg-white/10 flex items-center justify-center text-lg transition active:scale-125 cursor-pointer"
+                            >
+                              {em}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                  <input
-                    type="text"
-                    value={messageInput}
-                    onChange={e => setMessageInput(e.target.value)}
-                    placeholder={language === 'bn' ? 'মেসেজ লিখুন...' : 'Write a message...'}
-                    className="mbd-glass-subcard flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs text-[#1A1A1A] dark:text-slate-100 focus:outline-none focus:border-[#E60000] dark:focus:border-[#FFD000]"
-                  />
+                    {/* Error or Upload Progress Banner */}
+                    {mediaError && (
+                      <div className="px-3 py-1.5 bg-rose-500/15 border-b border-rose-500/25 flex items-center justify-between text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                        <span>{mediaError}</span>
+                        <button
+                          type="button"
+                          onClick={() => setMediaError('')}
+                          className="p-0.5 hover:opacity-75 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
 
-                  <button
-                    type="submit"
-                    disabled={!messageInput.trim() && !attachedImage}
-                    className="mbd-btn-crimson px-3.5 py-2 disabled:opacity-40 font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shrink-0 text-xs"
-                  >
-                    <span className="hidden sm:inline">{language === 'bn' ? 'পাঠান' : 'Send'}</span>
-                    <Send className="w-3.5 h-3.5" />
-                  </button>
-                </form>
-              </div>
+                    {isUploadingMedia && (
+                      <div className="px-3 py-2 bg-sky-500/15 border-b border-sky-500/25 flex items-center gap-2 text-xs font-bold text-sky-700 dark:text-sky-300">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>
+                          {language === 'bn'
+                            ? 'ছবি / ভিডিও আপলোড হচ্ছে...'
+                            : 'Uploading photo / video...'}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Image Attachment Preview */}
+                    {attachedImage && (
+                      <div className="px-3 py-2 bg-white/50 dark:bg-slate-800/60 border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={attachedImage}
+                            alt="Preview"
+                            className="w-10 h-10 object-cover rounded-lg border border-white/70 dark:border-white/20"
+                          />
+                          <span className="text-xs font-semibold text-[#1A1A1A] dark:text-slate-200">
+                            {language === 'bn' ? 'ছবি পাঠানোর জন্য প্রস্তুত' : 'Photo ready to send'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedImage('')}
+                          className="p-1 text-[#E60000] hover:bg-[#E60000]/10 rounded-full cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Video Attachment Preview */}
+                    {attachedVideo && (
+                      <div className="px-3 py-2 bg-white/50 dark:bg-slate-800/60 border-b border-slate-900/10 dark:border-white/10 flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <video
+                            src={attachedVideo}
+                            className="w-14 h-10 object-cover rounded-lg border border-violet-400/50 bg-black"
+                            muted
+                            playsInline
+                          />
+                          <span className="text-xs font-bold text-violet-700 dark:text-violet-300 flex items-center gap-1">
+                            <Film className="w-3.5 h-3.5" />
+                            {language === 'bn'
+                              ? 'ভিডিও পাঠানোর জন্য প্রস্তুত'
+                              : 'Video ready to send'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedVideo('')}
+                          className="p-1 text-[#E60000] hover:bg-[#E60000]/10 rounded-full cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSend} className="p-2 sm:p-2.5 flex items-center gap-1.5 sm:gap-2">
+                      <input
+                        type="file"
+                        ref={chatFileInputRef}
+                        onChange={handleMediaSelect}
+                        accept="image/*,video/*"
+                        className="hidden"
+                      />
+
+                      <button
+                        type="button"
+                        disabled={isUploadingMedia}
+                        onClick={() => chatFileInputRef.current?.click()}
+                        className="mbd-glass-subcard p-2 text-[#1A1A1A] dark:text-slate-200 hover:text-[#E60000] dark:hover:text-[#FFD000] rounded-xl transition cursor-pointer shrink-0 flex items-center gap-1"
+                        title={
+                          language === 'bn' ? 'ছবি বা ভিডিও পাঠান' : 'Attach photo or video'
+                        }
+                      >
+                        <ImageIcon className="w-4 h-4" />
+                        <Film className="w-3.5 h-3.5 text-violet-600 dark:text-violet-300 hidden sm:inline" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowEmojiPicker(prev => !prev)}
+                        className={`p-2 rounded-xl border transition cursor-pointer shrink-0 ${
+                          showEmojiPicker
+                            ? 'bg-amber-500/20 border-amber-500 text-amber-600 dark:text-amber-300'
+                            : 'mbd-glass-subcard text-[#1A1A1A] dark:text-slate-200 hover:text-amber-500'
+                        }`}
+                        title={language === 'bn' ? 'ইমোজি' : 'Emojis'}
+                      >
+                        <Smile className="w-4 h-4" />
+                      </button>
+
+                      <input
+                        ref={textInputRef}
+                        type="text"
+                        value={messageInput}
+                        onChange={e => setMessageInput(e.target.value)}
+                        placeholder={
+                          language === 'bn'
+                            ? 'মেসেজ বা ইমোজি লিখুন...'
+                            : 'Write a message or emoji...'
+                        }
+                        className="mbd-glass-subcard flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs text-[#1A1A1A] dark:text-slate-100 focus:outline-none focus:border-[#E60000] dark:focus:border-[#FFD000]"
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={
+                          isUploadingMedia ||
+                          (!messageInput.trim() && !attachedImage && !attachedVideo)
+                        }
+                        className="mbd-btn-crimson px-3.5 py-2 disabled:opacity-40 font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shrink-0 text-xs"
+                      >
+                        <span className="hidden sm:inline">
+                          {language === 'bn' ? 'পাঠান' : 'Send'}
+                        </span>
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-[#1A1A1A]/65 dark:text-slate-400">
@@ -772,7 +1163,10 @@ export const ChatDrawer: React.FC = () => {
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setEnlargedImage(null)}
         >
-          <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onClick={e => e.stopPropagation()}>
+          <div
+            className="relative max-w-4xl max-h-[90vh] flex flex-col items-center"
+            onClick={e => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setEnlargedImage(null)}

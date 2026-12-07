@@ -19,6 +19,7 @@ export type AudioCallStatus =
 
 export interface ActiveCallSessionUI {
   callId: string;
+  callType: 'audio' | 'video';
   direction: 'outgoing' | 'incoming';
   status: AudioCallStatus;
   peerName: string;
@@ -36,10 +37,13 @@ export interface ActiveCallSessionUI {
   durationSeconds: number;
   isMuted: boolean;
   isSpeakerOn: boolean;
+  isCameraOff: boolean;
+  cameraFacing: 'user' | 'environment';
   callbackSent?: boolean;
 }
 
 export interface StartAudioCallParams {
+  callType?: 'audio' | 'video';
   thread?: ChatThread;
   product?: Product;
   targetUserId?: string;
@@ -56,12 +60,16 @@ export interface StartAudioCallParams {
 interface AudioCallContextValue {
   callSession: ActiveCallSessionUI | null;
   wsConnected: boolean;
+  localStream: MediaStream | null;
+  remoteStream: MediaStream | null;
   startAudioCall: (params: StartAudioCallParams) => Promise<void>;
   answerIncomingCall: () => Promise<void>;
   declineIncomingCall: () => void;
   hangupCall: () => void;
   toggleMute: () => void;
   toggleSpeaker: () => void;
+  toggleCamera: () => void;
+  flipCamera: () => Promise<void>;
   sendCallbackMessage: () => void;
   dismissCallOverlay: () => void;
 }
@@ -105,6 +113,7 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     userRole,
     language,
     products,
+    chatThreads,
     openAuthModal,
     sendMessage,
     openChatForProduct,
@@ -112,11 +121,14 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const [callSession, setCallSession] = useState<ActiveCallSessionUI | null>(null);
   const [wsConnected, setWsConnected] = useState(false);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
   const incomingOfferRef = useRef<RTCSessionDescriptionInit | null>(null);
@@ -125,10 +137,15 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const toneIntervalRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const callSessionRef = useRef<ActiveCallSessionUI | null>(null);
+  const chatThreadsRef = useRef(chatThreads);
 
   useEffect(() => {
     callSessionRef.current = callSession;
   }, [callSession]);
+
+  useEffect(() => {
+    chatThreadsRef.current = chatThreads;
+  }, [chatThreads]);
 
   const stopTones = useCallback(() => {
     if (toneIntervalRef.current !== null) {
@@ -221,6 +238,9 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       } catch {}
       localStreamRef.current = null;
     }
+    remoteStreamRef.current = null;
+    setLocalStream(null);
+    setRemoteStream(null);
     if (remoteAudioRef.current) {
       try {
         remoteAudioRef.current.srcObject = null;
@@ -278,10 +298,24 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
 
       pc.ontrack = (evt) => {
-        const remoteStream = evt.streams?.[0];
-        if (remoteAudioRef.current && remoteStream) {
-          remoteAudioRef.current.srcObject = remoteStream;
-          remoteAudioRef.current.play().catch(() => {});
+        const inbound = evt.streams?.[0];
+        if (inbound) {
+          remoteStreamRef.current = inbound;
+          setRemoteStream(inbound);
+          if (remoteAudioRef.current) {
+            remoteAudioRef.current.srcObject = inbound;
+            remoteAudioRef.current.play().catch(() => {});
+          }
+        } else if (evt.track) {
+          const composed = remoteStreamRef.current
+            ? new MediaStream([...remoteStreamRef.current.getTracks(), evt.track])
+            : new MediaStream([evt.track]);
+          remoteStreamRef.current = composed;
+          setRemoteStream(composed);
+          if (remoteAudioRef.current) {
+            remoteAudioRef.current.srcObject = composed;
+            remoteAudioRef.current.play().catch(() => {});
+          }
         }
       };
 
@@ -398,9 +432,11 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
           incomingOfferRef.current = msg.sdp || null;
           pendingIceRef.current = [];
+          const incomingCallType: 'audio' | 'video' = msg.callType === 'video' ? 'video' : 'audio';
           const { telLink, waLink, displayPhone } = normalizeTelAndWa(msg.from?.phone || '', msg.productTitle || '', language);
           setCallSession({
             callId: msg.callId,
+            callType: incomingCallType,
             direction: 'incoming',
             status: 'incoming',
             peerName: msg.from?.name || (language === 'bn' ? 'ক্রেতা / বিক্রেতা' : 'MarketBD Caller'),
@@ -416,7 +452,9 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             displayPhone,
             durationSeconds: 0,
             isMuted: false,
-            isSpeakerOn: false,
+            isSpeakerOn: incomingCallType === 'video',
+            isCameraOff: incomingCallType !== 'video',
+            cameraFacing: 'user',
           });
           startTone('incoming');
           return;
@@ -456,14 +494,19 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           const hadConnected = current.status === 'connected' && current.durationSeconds > 0;
           const dur = current.durationSeconds;
           const tid = current.threadId;
+          const wasVideo = current.callType === 'video';
           cleanupMediaAndPeer();
           setCallSession(prev => (prev && prev.callId === msg.callId ? { ...prev, status: 'ended' } : prev));
-          if (hadConnected && tid) {
+          const targetThread = tid ? chatThreadsRef.current.find(t => t.id === tid) : undefined;
+          const canPostCallLog = !targetThread?.replyDisabled || isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+          if (hadConnected && tid && canPostCallLog) {
             const mins = String(Math.floor(dur / 60)).padStart(2, '0');
             const secs = String(dur % 60).padStart(2, '0');
             sendMessage(
               tid,
-              language === 'bn' ? `📞 অডিও কল সম্পন্ন হয়েছে (${mins}:${secs})` : `📞 Audio call ended (${mins}:${secs})`
+              wasVideo
+                ? language === 'bn' ? `📹 ভিডিও কল সম্পন্ন হয়েছে (${mins}:${secs})` : `📹 Video call ended (${mins}:${secs})`
+                : language === 'bn' ? `📞 অডিও কল সম্পন্ন হয়েছে (${mins}:${secs})` : `📞 Audio call ended (${mins}:${secs})`
             );
           }
         }
@@ -585,12 +628,14 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         language
       );
 
+      const requestedCallType: 'audio' | 'video' = params.callType === 'video' ? 'video' : 'audio';
       const callId = `call-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
       cleanupMediaAndPeer();
 
       setCallSession({
         callId,
+        callType: requestedCallType,
         direction: 'outgoing',
         status: 'acquiring_mic',
         peerName,
@@ -606,13 +651,15 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         displayPhone: params.displayPhone || fallbackPhoneMeta.displayPhone,
         durationSeconds: 0,
         isMuted: false,
-        isSpeakerOn: false,
+        isSpeakerOn: requestedCallType === 'video',
+        isCameraOff: requestedCallType !== 'video',
+        cameraFacing: 'user',
       });
 
       // Play initial ringback immediately on click
       startTone('ringback');
 
-      // 1. Acquire microphone
+      // 1. Acquire microphone (and camera if video call)
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         cleanupMediaAndPeer();
         setCallSession(prev =>
@@ -622,8 +669,8 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 status: 'error',
                 errorMessage:
                   language === 'bn'
-                    ? 'এই ব্রাউজারে মাইক্রোফোন সাপোর্ট করছে না। অনুগ্রহ করে সরাসরি ফোন কল বা কলব্যাক অপশন ব্যবহার করুন।'
-                    : 'Microphone is unavailable in this browser. Use direct phone call or callback request below.',
+                    ? 'এই ব্রাউজারে কল সাপোর্ট করছে না। অনুগ্রহ করে সরাসরি ফোন কল বা কলব্যাক অপশন ব্যবহার করুন।'
+                    : 'Media calling is unavailable in this browser. Use direct phone call or callback request below.',
               }
             : prev
         );
@@ -632,13 +679,39 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       let stream: MediaStream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
+        if (requestedCallType === 'video') {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              },
+              video: {
+                facingMode: 'user',
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+              },
+            });
+          } catch {
+            // Fall back cleanly to audio-only if camera hardware/permission is absent
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+              },
+            });
+          }
+        } else {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+        }
       } catch {
         cleanupMediaAndPeer();
         setCallSession(prev =>
@@ -648,8 +721,8 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 status: 'error',
                 errorMessage:
                   language === 'bn'
-                    ? 'মাইক্রোফোন অনুমতি দেওয়া হয়নি। অডিও কল করতে ব্রাউজারের মাইক্রোফোন অ্যাক্সেস Allow করুন।'
-                    : 'Microphone permission denied. Please allow microphone access to make an audio call.',
+                    ? 'মাইক্রোফোন/ক্যামেরা অনুমতি দেওয়া হয়নি। কল করতে ব্রাউজারের অ্যাক্সেস Allow করুন।'
+                    : 'Microphone/camera permission denied. Please allow media access to place a call.',
               }
             : prev
         );
@@ -662,13 +735,22 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       localStreamRef.current = stream;
-      setCallSession(prev => (prev && prev.callId === callId ? { ...prev, status: 'dialing' } : prev));
+      setLocalStream(stream);
+      const hasVideoTrack = stream.getVideoTracks().length > 0;
+      setCallSession(prev =>
+        prev && prev.callId === callId
+          ? { ...prev, status: 'dialing', isCameraOff: !hasVideoTrack }
+          : prev
+      );
 
       try {
         const pc = createConfiguredPeerConnection(callId);
         stream.getTracks().forEach(track => pc.addTrack(track, stream));
 
-        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        const offer = await pc.createOffer({
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: requestedCallType === 'video',
+        });
         await pc.setLocalDescription(offer);
 
         // Wait briefly for WebSocket open if currently connecting
@@ -681,6 +763,7 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const sent = sendWs({
           type: 'call:offer',
           callId,
+          callType: requestedCallType,
           targetUserId: peerUserId,
           targetEmail: peerEmail,
           targetPhone: rawCounterpartPhone,
@@ -724,7 +807,7 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 errorMessage:
                   language === 'bn'
                     ? 'কল সংযোগ স্থাপন করা যায়নি। আবার চেষ্টা করুন।'
-                    : 'Could not start audio call. Please try again.',
+                    : 'Could not start call. Please try again.',
               }
             : prev
         );
@@ -755,13 +838,38 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      if (current.callType === 'video') {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+            video: {
+              facingMode: 'user',
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+        }
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      }
     } catch {
       sendWs({ type: 'call:reject', callId: current.callId, reason: 'mic_denied' });
       cleanupMediaAndPeer();
@@ -773,7 +881,7 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               errorMessage:
                 language === 'bn'
                   ? 'মাইক্রোফোন অনুমতি না থাকায় কল রিসিভ করা যায়নি।'
-                  : 'Microphone permission required to answer audio call.',
+                  : 'Microphone permission required to answer call.',
             }
           : prev
       );
@@ -781,6 +889,10 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     localStreamRef.current = stream;
+    setLocalStream(stream);
+    if (stream.getVideoTracks().length === 0 && current.callType === 'video') {
+      setCallSession(prev => (prev ? { ...prev, isCameraOff: true } : prev));
+    }
 
     try {
       const pc = createConfiguredPeerConnection(current.callId);
@@ -822,18 +934,23 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const hadConnected = current.status === 'connected' && current.durationSeconds > 0;
     const dur = current.durationSeconds;
     const tid = current.threadId;
+    const wasVideo = current.callType === 'video';
     sendWs({ type: 'call:hangup', callId: current.callId, reason: 'hangup' });
     cleanupMediaAndPeer();
-    if (hadConnected && tid) {
+    const targetThread = tid ? chatThreads.find(t => t.id === tid) : undefined;
+    const canPostCallLog = !targetThread?.replyDisabled || isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+    if (hadConnected && tid && canPostCallLog) {
       const mins = String(Math.floor(dur / 60)).padStart(2, '0');
       const secs = String(dur % 60).padStart(2, '0');
       sendMessage(
         tid,
-        language === 'bn' ? `📞 অডিও কল সম্পন্ন হয়েছে (${mins}:${secs})` : `📞 Audio call ended (${mins}:${secs})`
+        wasVideo
+          ? language === 'bn' ? `📹 ভিডিও কল সম্পন্ন হয়েছে (${mins}:${secs})` : `📹 Video call ended (${mins}:${secs})`
+          : language === 'bn' ? `📞 অডিও কল সম্পন্ন হয়েছে (${mins}:${secs})` : `📞 Audio call ended (${mins}:${secs})`
       );
     }
     setCallSession(null);
-  }, [cleanupMediaAndPeer, language, sendMessage, sendWs]);
+  }, [chatThreads, cleanupMediaAndPeer, currentUser, isLoggedIn, language, sendMessage, sendWs, userRole]);
 
   const toggleMute = useCallback(() => {
     setCallSession(prev => {
@@ -859,16 +976,74 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
+  const toggleCamera = useCallback(() => {
+    setCallSession(prev => {
+      if (!prev) return prev;
+      const nextOff = !prev.isCameraOff;
+      if (localStreamRef.current) {
+        localStreamRef.current.getVideoTracks().forEach(t => {
+          t.enabled = !nextOff;
+        });
+      }
+      return { ...prev, isCameraOff: nextOff };
+    });
+  }, []);
+
+  const flipCamera = useCallback(async () => {
+    const current = callSessionRef.current;
+    if (!current || current.callType !== 'video' || !navigator.mediaDevices?.getUserMedia) return;
+    const nextFacing: 'user' | 'environment' = current.cameraFacing === 'user' ? 'environment' : 'user';
+    try {
+      const newCamStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: nextFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      const newVideoTrack = newCamStream.getVideoTracks()[0];
+      if (!newVideoTrack) return;
+
+      if (localStreamRef.current) {
+        localStreamRef.current.getVideoTracks().forEach(oldTrack => {
+          localStreamRef.current?.removeTrack(oldTrack);
+          try {
+            oldTrack.stop();
+          } catch {}
+        });
+        localStreamRef.current.addTrack(newVideoTrack);
+        const refreshed = new MediaStream(localStreamRef.current.getTracks());
+        localStreamRef.current = refreshed;
+        setLocalStream(refreshed);
+      }
+
+      if (pcRef.current) {
+        const videoSender = pcRef.current.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (videoSender) {
+          await videoSender.replaceTrack(newVideoTrack).catch(() => {});
+        }
+      }
+
+      setCallSession(prev => (prev ? { ...prev, cameraFacing: nextFacing, isCameraOff: false } : prev));
+    } catch {
+      // Camera switch unsupported on single-camera device
+    }
+  }, []);
+
   const sendCallbackMessage = useCallback(() => {
     const current = callSessionRef.current;
     if (!current || !current.threadId || current.callbackSent) return;
+    const targetThread = chatThreads.find(t => t.id === current.threadId);
+    if (targetThread?.replyDisabled && !isEffectiveAdmin(isLoggedIn, currentUser, userRole)) {
+      return;
+    }
     const msgText =
-      language === 'bn'
+      current.callType === 'video'
+        ? language === 'bn'
+          ? `📹 ভিডিও কল অনুরোধ: "${current.productTitle || 'এই পণ্য'}" নিয়ে ভিডিও কলে কথা বলতে চেয়েছিলাম। অনলাইন হলে কল বা মেসেজ দিবেন।`
+          : `📹 Video Call Request: I tried video calling about "${current.productTitle || 'this item'}". Please respond when online.`
+        : language === 'bn'
         ? `📞 অডিও কল মিসড / অনুরোধ: "${current.productTitle || 'এই পণ্য'}" সম্পর্কে আপনার সাথে কথা বলতে চেয়েছিলাম। অনলাইন হলে অনুগ্রহ করে কল বা মেসেজ দিবেন।`
         : `📞 Missed Audio Call / Callback Request: I tried calling about "${current.productTitle || 'this item'}". Please call or message back when available.`;
     sendMessage(current.threadId, msgText);
     setCallSession(prev => (prev ? { ...prev, callbackSent: true } : prev));
-  }, [language, sendMessage]);
+  }, [chatThreads, currentUser, isLoggedIn, language, sendMessage, userRole]);
 
   const dismissCallOverlay = useCallback(() => {
     const current = callSessionRef.current;
@@ -891,12 +1066,16 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       value={{
         callSession,
         wsConnected,
+        localStream,
+        remoteStream,
         startAudioCall,
         answerIncomingCall,
         declineIncomingCall,
         hangupCall,
         toggleMute,
         toggleSpeaker,
+        toggleCamera,
+        flipCamera,
         sendCallbackMessage,
         dismissCallOverlay,
       }}
