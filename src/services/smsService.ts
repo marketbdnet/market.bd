@@ -74,12 +74,26 @@ export interface UnifiedSmsOtpResult {
   mode?: string;
 }
 
+export interface UnifiedSmsBatchItemResult {
+  phone: string;
+  ok: boolean;
+  usedCaller?: string;
+  isMaskingSender?: boolean;
+  hint?: string;
+}
+
 export interface UnifiedSmsTextResult {
   ok: boolean;
   status: number;
   code?: string;
   usedCaller?: string;
+  isMaskingSender?: boolean;
+  noReplyEnforced?: boolean;
   providerName?: string;
+  total?: number;
+  sentCount?: number;
+  failedCount?: number;
+  results?: UnifiedSmsBatchItemResult[];
   hint?: string;
   error?: string;
   gateway?: any;
@@ -412,11 +426,13 @@ export async function verifyUnifiedSmsOtp(params: {
 }
 
 /**
- * Single Unified Admin Function: Send custom / test SMS via /api/sms.
+ * Single Unified Admin Function: Send custom / one-way no-reply SMS via /api/sms.
  */
 export async function sendUnifiedSmsText(params: {
   phone: string;
   message: string;
+  oneWayOnly?: boolean;
+  appendNoReplyFooter?: boolean;
   adminSecret?: string;
 }): Promise<UnifiedSmsTextResult> {
   try {
@@ -429,6 +445,8 @@ export async function sendUnifiedSmsText(params: {
         action: 'send_text',
         phone: params.phone.trim(),
         message: params.message.trim(),
+        oneWayOnly: params.oneWayOnly !== false,
+        appendNoReplyFooter: params.appendNoReplyFooter !== false,
       },
       secret
     );
@@ -437,7 +455,60 @@ export async function sendUnifiedSmsText(params: {
       status,
       code: data?.code,
       usedCaller: data?.usedCaller,
+      isMaskingSender: Boolean(data?.isMaskingSender),
+      noReplyEnforced: data?.noReplyEnforced !== false,
       providerName: data?.providerName,
+      hint: data?.hint,
+      error: data?.error,
+      gateway: data?.gateway,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: 0,
+      error: err?.message || 'Failed to connect to SMS gateway server.',
+    };
+  }
+}
+
+/**
+ * Admin One-Way No-Reply Customer Mobile SMS Batch Sender (up to 50 mobile numbers per call).
+ */
+export async function sendBulkOneWayCustomerSms(params: {
+  phones: string[];
+  message: string;
+  oneWayOnly?: boolean;
+  appendNoReplyFooter?: boolean;
+  adminSecret?: string;
+}): Promise<UnifiedSmsTextResult> {
+  try {
+    const secret =
+      params.adminSecret !== undefined
+        ? params.adminSecret
+        : storage.getItem('marketbd_sms_admin_secret') || '';
+    const cleanPhones = params.phones.map(p => String(p || '').trim()).filter(Boolean);
+    const { status, ok, data } = await postUnifiedSmsApi(
+      {
+        action: 'send_text',
+        phones: cleanPhones,
+        message: params.message.trim(),
+        oneWayOnly: params.oneWayOnly !== false,
+        appendNoReplyFooter: params.appendNoReplyFooter !== false,
+      },
+      secret
+    );
+    return {
+      ok,
+      status,
+      code: data?.code,
+      usedCaller: data?.usedCaller,
+      isMaskingSender: Boolean(data?.isMaskingSender),
+      noReplyEnforced: data?.noReplyEnforced !== false,
+      providerName: data?.providerName,
+      total: data?.total,
+      sentCount: data?.sentCount,
+      failedCount: data?.failedCount,
+      results: Array.isArray(data?.results) ? data.results : undefined,
       hint: data?.hint,
       error: data?.error,
       gateway: data?.gateway,

@@ -1896,7 +1896,11 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {adminTab === 'users' && <CustomerManagementAdminPanel />}
+      {adminTab === 'users' && (
+        <CustomerManagementAdminPanel
+          onOpenSmsGateway={() => navigateAdmin('gateways')}
+        />
+      )}
 
       {adminTab === 'logo' && (
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-gray-200 dark:border-slate-800 shadow-2xs space-y-6">

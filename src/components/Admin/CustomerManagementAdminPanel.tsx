@@ -31,10 +31,18 @@ import {
   X,
   FileText,
   UserPlus,
-  MessageSquare
+  MessageSquare,
+  MessageSquareOff
 } from 'lucide-react';
+import { OneWayCustomerSmsModal } from './OneWayCustomerSmsModal';
 
-export const CustomerManagementAdminPanel: React.FC = () => {
+export interface CustomerManagementAdminPanelProps {
+  onOpenSmsGateway?: () => void;
+}
+
+export const CustomerManagementAdminPanel: React.FC<CustomerManagementAdminPanelProps> = ({
+  onOpenSmsGateway,
+}) => {
   const {
     language,
     registeredUsers,
@@ -65,6 +73,13 @@ export const CustomerManagementAdminPanel: React.FC = () => {
   const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
   const [inspectingUser, setInspectingUser] = useState<UserProfile | null>(null);
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState<boolean>(false);
+  const [smsModalOpen, setSmsModalOpen] = useState<boolean>(false);
+  const [smsTargetUser, setSmsTargetUser] = useState<UserProfile | null>(null);
+
+  const openOneWaySmsComposer = (user: UserProfile | null = null) => {
+    setSmsTargetUser(user);
+    setSmsModalOpen(true);
+  };
 
   // New User Form State
   const [newUserName, setNewUserName] = useState('');
@@ -271,6 +286,15 @@ export const CustomerManagementAdminPanel: React.FC = () => {
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => openOneWaySmsComposer(null)}
+              className="mbd-btn-crimson inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap"
+              title={language === 'bn' ? 'গ্রাহকের মোবাইল নম্বরে একমুখী SMS পাঠান (রিপ্লাই বন্ধ)' : 'Send One-Way No-Reply Mobile SMS'}
+            >
+              <MessageSquareOff className="w-4 h-4" />
+              <span>{language === 'bn' ? 'মোবাইলে SMS পাঠান (রিপ্লাই বন্ধ)' : 'Send Mobile SMS (No-Reply)'}</span>
+            </button>
             <button
               onClick={() => setIsAddUserModalOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
@@ -624,6 +648,17 @@ export const CustomerManagementAdminPanel: React.FC = () => {
                       {/* Admin Controls Column */}
                       <td className="py-4 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* One-Way No-Reply Mobile SMS */}
+                          <button
+                            type="button"
+                            onClick={() => openOneWaySmsComposer(user)}
+                            className="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center gap-1 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+                            title={language === 'bn' ? 'গ্রাহকের মোবাইল নম্বরে রিপ্লাই-বন্ধ SMS পাঠান' : 'Send No-Reply Mobile SMS'}
+                          >
+                            <MessageSquareOff className="w-3.5 h-3.5" />
+                            <span>SMS</span>
+                          </button>
+
                           {/* Direct Customer Chat */}
                           <button
                             type="button"
@@ -796,7 +831,16 @@ export const CustomerManagementAdminPanel: React.FC = () => {
                   )}
 
                   {/* Action row */}
-                  <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => openOneWaySmsComposer(user)}
+                      className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer shadow-xs whitespace-nowrap"
+                    >
+                      <MessageSquareOff className="w-3.5 h-3.5" />
+                      <span>SMS</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => openChatWithCustomer(user)}
@@ -1144,19 +1188,33 @@ export const CustomerManagementAdminPanel: React.FC = () => {
             </div>
 
             {/* Footer Actions */}
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = inspectingUser;
-                  setInspectingUser(null);
-                  openChatWithCustomer(target);
-                }}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <MessageSquare className="w-4 h-4" />
-                <span>{language === 'bn' ? 'কাস্টমারের সাথে চ্যাট করুন' : 'Chat with Customer'}</span>
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = inspectingUser;
+                    setInspectingUser(null);
+                    openOneWaySmsComposer(target);
+                  }}
+                  className="mbd-btn-crimson px-4 py-2.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <MessageSquareOff className="w-4 h-4" />
+                  <span>{language === 'bn' ? 'মোবাইলে SMS (রিপ্লাই বন্ধ)' : 'Mobile SMS (No-Reply)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = inspectingUser;
+                    setInspectingUser(null);
+                    openChatWithCustomer(target);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>{language === 'bn' ? 'কাস্টমারের সাথে চ্যাট করুন' : 'Chat with Customer'}</span>
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -1305,6 +1363,21 @@ export const CustomerManagementAdminPanel: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* 📵 MODAL 5: ONE-WAY NO-REPLY MOBILE SMS COMPOSER                         */}
+      {/* ========================================================================= */}
+      <OneWayCustomerSmsModal
+        isOpen={smsModalOpen}
+        onClose={() => {
+          setSmsModalOpen(false);
+          setSmsTargetUser(null);
+        }}
+        language={language}
+        initialRecipientUser={smsTargetUser}
+        availableCustomers={filteredUsers}
+        onOpenSmsGateway={onOpenSmsGateway}
+      />
     </div>
   );
 };

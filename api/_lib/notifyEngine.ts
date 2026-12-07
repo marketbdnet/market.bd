@@ -7,7 +7,7 @@ export const AD_LIVE_EMAIL_BODY = 'Dear Customer,\nYour Ad is now LIVE!\nThanks 
 export interface DeliveryLogRecord {
   id: string;
   adId?: string;
-  purpose: 'ad_live' | 'otp' | 'support';
+  purpose: 'ad_live' | 'otp' | 'support' | 'admin_notice';
   channel: 'sms' | 'email';
   recipient: string;
   status: 'sent' | 'failed' | 'skipped';

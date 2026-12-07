@@ -1371,30 +1371,135 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         });
       }
 
-      const phone = normalizePhone(body.phone);
+      const effectiveNoReplyMode =
+        typeof body.oneWayOnly === 'boolean' ? body.oneWayOnly : (cfg.noReplyMode !== false);
+      const appendFooter = body.appendNoReplyFooter !== false;
       const rawMessage = String(body.message || '').trim();
-      if (!phone || !rawMessage) return res.status(400).json({ ok: false, error: 'নম্বর ও মেসেজ দিন।' });
+      const rawPhonesInput: string[] = Array.isArray(body.phones)
+        ? body.phones.map((p: unknown) => String(p || ''))
+        : body.phone
+        ? [String(body.phone)]
+        : [];
+      const uniquePhones = Array.from(
+        new Set(rawPhonesInput.map(p => normalizePhone(p)).filter((p): p is string => Boolean(p)))
+      ).slice(0, 50);
 
-      const message = formatNoReplyTextSms(rawMessage, cfg.noReplyMode);
+      if (uniquePhones.length === 0 || !rawMessage) {
+        return res.status(400).json({
+          ok: false,
+          error: 'সঠিক মোবাইল নম্বর (01XXXXXXXXX) ও মেসেজ লিখুন।',
+        });
+      }
 
-      const { g, usedCaller } = await dispatchSmsByProvider({
-        providerId: cfg.providerId,
-        apiUrl: cfg.apiUrl,
-        apiKey: effectiveApiKey,
-        senderId: cfg.senderId,
-        sid: cfg.sid,
-        phone,
-        message,
-        isOtp: false,
-        noReplyMode: cfg.noReplyMode,
-      });
-      const success = isOk(g.json, g.raw, g.httpStatus);
-      return res.status(success ? 200 : 424).json({
-        ok: success,
-        usedCaller,
+      const enforcedSender = enforceOneWaySenderId(cfg.senderId, cfg.masking, effectiveNoReplyMode);
+      const message = appendFooter
+        ? formatNoReplyTextSms(rawMessage, effectiveNoReplyMode)
+        : rawMessage;
+
+      if (!Array.isArray(body.phones)) {
+        const singlePhone = uniquePhones[0];
+        const { g, usedCaller } = await dispatchSmsByProvider({
+          providerId: cfg.providerId,
+          apiUrl: cfg.apiUrl,
+          apiKey: effectiveApiKey,
+          senderId: enforcedSender,
+          sid: cfg.sid,
+          phone: singlePhone,
+          message,
+          isOtp: false,
+          noReplyMode: effectiveNoReplyMode,
+        });
+        const success = isOk(g.json, g.raw, g.httpStatus);
+        const hint = success ? undefined : hintFor(g);
+        const isMaskingSender = Boolean(usedCaller && !/^\d+$/.test(usedCaller));
+
+        await recordDeliveryLog({
+          purpose: 'admin_notice',
+          channel: 'sms',
+          recipient: singlePhone,
+          status: success ? 'sent' : 'failed',
+          provider: cfg.providerName,
+          error: hint,
+        });
+
+        return res.status(success ? 200 : 424).json({
+          ok: success,
+          usedCaller,
+          isMaskingSender,
+          noReplyEnforced: effectiveNoReplyMode,
+          providerName: cfg.providerName,
+          hint,
+          gateway: g.json || g.raw,
+        });
+      }
+
+      // Batch one-way no-reply SMS dispatch for selected / filtered customer mobile numbers
+      const results: Array<{
+        phone: string;
+        ok: boolean;
+        usedCaller?: string;
+        isMaskingSender?: boolean;
+        hint?: string;
+      }> = [];
+      let lastUsedCaller = enforcedSender;
+      let firstHint: string | undefined;
+
+      for (const targetPhone of uniquePhones) {
+        const { g, usedCaller } = await dispatchSmsByProvider({
+          providerId: cfg.providerId,
+          apiUrl: cfg.apiUrl,
+          apiKey: effectiveApiKey,
+          senderId: enforcedSender,
+          sid: cfg.sid,
+          phone: targetPhone,
+          message,
+          isOtp: false,
+          noReplyMode: effectiveNoReplyMode,
+        });
+        const success = isOk(g.json, g.raw, g.httpStatus);
+        const hint = success ? undefined : hintFor(g);
+        const isMaskingSender = Boolean(usedCaller && !/^\d+$/.test(usedCaller));
+        lastUsedCaller = usedCaller || lastUsedCaller;
+        if (!success && !firstHint && hint) firstHint = hint;
+
+        await recordDeliveryLog({
+          purpose: 'admin_notice',
+          channel: 'sms',
+          recipient: targetPhone,
+          status: success ? 'sent' : 'failed',
+          provider: cfg.providerName,
+          error: hint,
+        });
+
+        results.push({
+          phone: targetPhone,
+          ok: success,
+          usedCaller,
+          isMaskingSender,
+          ...(hint ? { hint } : {}),
+        });
+
+        if (!success && isFatalGatewayStop(g)) {
+          break;
+        }
+      }
+
+      const sentCount = results.filter(r => r.ok).length;
+      const failedCount = results.length - sentCount;
+      const overallOk = sentCount > 0;
+      const anyMasking = results.some(r => r.ok && r.isMaskingSender);
+
+      return res.status(overallOk ? 200 : 424).json({
+        ok: overallOk,
+        total: uniquePhones.length,
+        sentCount,
+        failedCount,
+        usedCaller: lastUsedCaller,
+        isMaskingSender: anyMasking,
+        noReplyEnforced: effectiveNoReplyMode,
         providerName: cfg.providerName,
-        hint: success ? undefined : hintFor(g),
-        gateway: g.json || g.raw,
+        hint: firstHint,
+        results,
       });
     }
 

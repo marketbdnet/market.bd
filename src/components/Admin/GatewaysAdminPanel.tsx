@@ -37,12 +37,14 @@ import {
 } from '../../services/paymentGateway';
 import { storage } from '../../utils/storage';
 import { FcmNotificationCenterPanel } from './FcmNotificationCenterPanel';
+import { OneWayCustomerSmsModal } from './OneWayCustomerSmsModal';
 
 const DEFAULT_OTP_TEMPLATE = 'Your MarketBD.Net OTP is {otp}. Do not reply.';
 
 export const GatewaysAdminPanel: React.FC = () => {
-  const { language, products } = useMarket();
+  const { language, products, registeredUsers } = useMarket();
   const bn = language === 'bn';
+  const [bulkCustomerSmsOpen, setBulkCustomerSmsOpen] = useState(false);
 
   const [deliveryLogs, setDeliveryLogs] = useState<any[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
@@ -523,6 +525,7 @@ export const GatewaysAdminPanel: React.FC = () => {
     const res = await sendUnifiedSmsText({
       phone: smsTargetPhone,
       message: smsTargetMessage,
+      oneWayOnly: smsNoReplyMode,
       adminSecret,
     });
     if (res.code === 'NOT_CONFIGURED' || res.status === 422 || res.status === 503) {
@@ -530,10 +533,21 @@ export const GatewaysAdminPanel: React.FC = () => {
     } else if (res.status === 401) {
       setSendMsg(bn ? '❌ সঠিক অ্যাডমিন সিক্রেট লিখুন।' : '❌ Invalid admin secret.');
     } else if (res.ok) {
+      const noReplyTag = res.noReplyEnforced
+        ? res.isMaskingSender
+          ? bn
+            ? 'রিপ্লাই অপশন বন্ধ (Brand Masking)'
+            : 'Reply Disabled (Masking)'
+          : bn
+          ? 'রিপ্লাই বন্ধ রুট'
+          : 'No-Reply Route'
+        : bn
+        ? 'স্ট্যান্ডার্ড রুট'
+        : 'Standard Route';
       setSendMsg(
         bn
-          ? `✅ এসএমএস সফলভাবে পাঠানো হয়েছে (${res.providerName || providerName}, Sender: ${res.usedCaller || '1234'})`
-          : `✅ SMS sent successfully! (${res.providerName || providerName}, Sender: ${res.usedCaller || '1234'})`
+          ? `✅ এসএমএস সফলভাবে পাঠানো হয়েছে (${res.providerName || providerName}, Sender: ${res.usedCaller || '1234'} · ${noReplyTag})`
+          : `✅ SMS sent successfully! (${res.providerName || providerName}, Sender: ${res.usedCaller || '1234'} · ${noReplyTag})`
       );
     } else {
       setSendMsg(`❌ ${res.hint || res.error || 'SMS sending failed'}`);
@@ -1281,9 +1295,18 @@ export const GatewaysAdminPanel: React.FC = () => {
 
           {/* Single Unified SMS Send / Test Box */}
           <div className="p-3.5 bg-pink-50/60 dark:bg-pink-950/30 rounded-2xl border border-pink-200 dark:border-pink-900/60 space-y-2">
-            <label className="block text-[11px] font-extrabold text-pink-950 dark:text-pink-300">
-              📩 {bn ? 'টেস্ট বা গ্রাহককে এসএমএস পাঠান' : 'Send Test / Customer SMS'}
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-[11px] font-extrabold text-pink-950 dark:text-pink-300">
+                📩 {bn ? 'গ্রাহকের মোবাইলে এসএমএস পাঠান (রিপ্লাই বন্ধ)' : 'Send Customer One-Way Mobile SMS'}
+              </label>
+              <button
+                type="button"
+                onClick={() => setBulkCustomerSmsOpen(true)}
+                className="text-[11px] font-black text-rose-700 dark:text-rose-300 hover:underline cursor-pointer"
+              >
+                {bn ? 'একাধিক গ্রাহককে পাঠান →' : 'Bulk Customer SMS →'}
+              </button>
+            </div>
             <input
               type="text"
               value={smsTargetPhone}
@@ -1305,7 +1328,7 @@ export const GatewaysAdminPanel: React.FC = () => {
                 className="py-2 bg-pink-700 hover:bg-pink-800 text-white font-bold rounded-xl text-xs cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{bn ? 'এসএমএস পাঠান' : 'Send SMS'}</span>
+                <span>{bn ? 'রিপ্লাই-বন্ধ SMS পাঠান' : 'Send No-Reply SMS'}</span>
               </button>
               <button
                 type="button"
@@ -1318,6 +1341,13 @@ export const GatewaysAdminPanel: React.FC = () => {
             </div>
             {sendMsg && <p className="text-[11px] font-bold text-pink-700 dark:text-pink-300">{sendMsg}</p>}
           </div>
+          <OneWayCustomerSmsModal
+            isOpen={bulkCustomerSmsOpen}
+            onClose={() => setBulkCustomerSmsOpen(false)}
+            language={language}
+            initialPhone={smsTargetPhone}
+            availableCustomers={registeredUsers}
+          />
         </div>
 
         {/* 2. Live Auto Payment Gateway Settings */}
