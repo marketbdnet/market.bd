@@ -3,7 +3,14 @@ import { useMarket } from '../../context/MarketContext';
 import { storage } from '../../utils/storage';
 import { verifyAdminPassword } from '../../utils/adminAuth';
 import { sanitizeUserProfileForCloud } from '../../utils/authOwnership';
-import { sendUnifiedSmsOtp, verifyUnifiedSmsOtp } from '../../services/smsService';
+import {
+  sendUnifiedSmsOtp,
+  verifyUnifiedSmsOtp,
+  lookupRegisteredAccount,
+  syncRegisteredAccountIndex,
+  toCanonicalBDPhone,
+  computePhoneRegistryHash,
+} from '../../services/smsService';
 import { UserProfile } from '../../types';
 import { GoogleLogo, FacebookLogo, GmailLogo } from '../Common/BrandLogos';
 import {
@@ -102,6 +109,14 @@ export const AuthModal: React.FC = () => {
   const [isSocialLoading, setIsSocialLoading] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const resolvedRemoteHintRef = React.useRef<{
+    registered?: boolean;
+    matchedPhone?: string;
+    authEmailHint?: string;
+    uid?: string;
+    isBlocked?: boolean;
+    blockedReason?: string;
+  } | null>(null);
 
   // Normalization Helpers
   const normalizePhone = (p?: string) => {
@@ -223,6 +238,16 @@ export const AuthModal: React.FC = () => {
                 { merge: true }
               ).catch(() => {});
             }
+
+            const canonicalSocialPhone = toCanonicalBDPhone(userProfileData.phone);
+            syncRegisteredAccountIndex({
+              phone: canonicalSocialPhone || userProfileData.phone || undefined,
+              email: userProfileData.email || undefined,
+              authEmailHint: userProfileData.email || undefined,
+              uid: u.uid,
+              name: userProfileData.name,
+              authProvider: 'google',
+            }).catch(() => {});
 
             login(userProfileData);
             setIsSocialLoading(null);
@@ -411,11 +436,12 @@ export const AuthModal: React.FC = () => {
 
   // Phone and Email Validation Helpers
   const isValidBDPhone = (phoneStr: string): boolean => {
-    const cleaned = phoneStr.replace(/[\s\-]/g, '');
-    return /^(?:\+88)?01[3-9]\d{8}$/.test(cleaned);
+    return Boolean(toCanonicalBDPhone(phoneStr));
   };
 
   const formatE164Phone = (phoneStr: string): string => {
+    const canonical = toCanonicalBDPhone(phoneStr);
+    if (canonical) return `+88${canonical}`;
     const cleaned = phoneStr.replace(/[\s\-]/g, '');
     if (cleaned.startsWith('+88')) return cleaned;
     if (cleaned.startsWith('88')) return '+' + cleaned;
@@ -427,14 +453,97 @@ export const AuthModal: React.FC = () => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr.trim());
   };
 
+  const lookupCrossDeviceAccount = async (rawInput: string) => {
+    const canonicalPhone = toCanonicalBDPhone(rawInput);
+    const cleanedEmail = normalizeEmail(rawInput);
+    const [registrySnapRes, apiRes] = await Promise.allSettled([
+      (async () => {
+        if (!canonicalPhone) return null;
+        const hash = await computePhoneRegistryHash(canonicalPhone);
+        if (!hash) return null;
+        const snap = await getDoc(doc(db, 'phone_registry', hash));
+        if (!snap.exists()) return null;
+        const d = snap.data() as any;
+        return d?.registered ? d : null;
+      })(),
+      lookupRegisteredAccount({
+        phoneOrEmail: canonicalPhone || rawInput,
+        ...(canonicalPhone ? { phone: canonicalPhone } : {}),
+        ...(isValidEmail(cleanedEmail) ? { email: cleanedEmail } : {}),
+      }),
+    ]);
+
+    const regData = registrySnapRes.status === 'fulfilled' ? registrySnapRes.value : null;
+    const apiData = apiRes.status === 'fulfilled' ? apiRes.value : null;
+
+    const registered = Boolean(regData?.registered || apiData?.registered);
+    const matchedPhone = apiData?.matchedPhone || canonicalPhone || undefined;
+    const authEmailHint = apiData?.authEmailHint || regData?.authEmailHint || undefined;
+    const uid = regData?.uid || undefined;
+    const isBlocked = Boolean(apiData?.isBlocked || regData?.isBlocked);
+    const blockedReason = apiData?.blockedReason || regData?.blockedReason || undefined;
+
+    const resolved = { registered, matchedPhone, authEmailHint, uid, isBlocked, blockedReason };
+    if (registered) {
+      resolvedRemoteHintRef.current = resolved;
+    }
+    return resolved;
+  };
+
+  const persistAccountLookupIndices = async (params: {
+    phone?: string;
+    email?: string;
+    authEmailHint?: string;
+    uid?: string;
+    name?: string;
+    authProvider?: string;
+  }) => {
+    const canonicalPhone = toCanonicalBDPhone(params.phone);
+    const cleanEmail = params.email && isValidEmail(params.email) ? normalizeEmail(params.email) : '';
+    const hintEmail = params.authEmailHint && isValidEmail(params.authEmailHint) ? normalizeEmail(params.authEmailHint) : cleanEmail;
+
+    syncRegisteredAccountIndex({
+      phone: canonicalPhone || undefined,
+      email: cleanEmail && !cleanEmail.endsWith('@marketbd.net') ? cleanEmail : undefined,
+      authEmailHint: hintEmail || undefined,
+      uid: params.uid,
+      name: params.name,
+      authProvider: params.authProvider,
+    }).catch(() => {});
+
+    if (canonicalPhone && auth.currentUser) {
+      try {
+        const hash = await computePhoneRegistryHash(canonicalPhone);
+        if (hash) {
+          await safeFirestoreSetDoc(
+            doc(db, 'phone_registry', hash),
+            {
+              registered: true,
+              uid: String(params.uid || auth.currentUser.uid).slice(0, 128),
+              ...(hintEmail ? { authEmailHint: hintEmail.slice(0, 160) } : {}),
+              hasEmail: Boolean(cleanEmail && !cleanEmail.endsWith('@marketbd.net')),
+              authProvider: String(params.authProvider || 'firebase').slice(0, 40),
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+        }
+      } catch {
+        // ignore secondary registry write errors
+      }
+    }
+  };
+
   const resolveSmsPhoneTarget = (rawInput: string, fallbackPhone?: string): string => {
     const trimmed = rawInput.trim();
     const norm = normalizePhone(trimmed);
     if (trimmed.toLowerCase() === 'official.marketsbd@gmail.com' || norm === '1634025151') {
       return '01634025151';
     }
-    if (isValidBDPhone(trimmed)) return trimmed;
-    if (fallbackPhone && isValidBDPhone(fallbackPhone)) return fallbackPhone;
+    const canonicalDirect = toCanonicalBDPhone(trimmed);
+    if (canonicalDirect) return canonicalDirect;
+    const canonicalFallback = toCanonicalBDPhone(fallbackPhone);
+    if (canonicalFallback) return canonicalFallback;
     return trimmed;
   };
 
@@ -443,6 +552,7 @@ export const AuthModal: React.FC = () => {
       explicitEmail,
       emailInput,
       isValidEmail(rawPhoneOrEmail) ? rawPhoneOrEmail : '',
+      resolvedRemoteHintRef.current?.authEmailHint || '',
     ]
       .map(s => (s || '').trim())
       .filter(s => s && isValidEmail(s) && !s.toLowerCase().endsWith('@marketbd.net'));
@@ -654,27 +764,28 @@ export const AuthModal: React.FC = () => {
         return;
       }
 
-      // AUTHORITATIVE CHECK (Firestore): the local check above only looks at THIS
-      // browser's storage, which is why the same phone number could previously
-      // register multiple times from different browsers/devices. This query checks
-      // the real shared database so a number already registered anywhere is caught.
+      // AUTHORITATIVE CHECK (Cross-device phone_registry + server lookup + Firestore users)
       try {
         setErrorMsg(language === 'bn' ? '🔎 নম্বরটি যাচাই করা হচ্ছে...' : '🔎 Verifying number...');
-        const usersRef = collection(db, 'users');
-        const dupChecks: Promise<any>[] = [];
-        if (cleanPhone) {
-          dupChecks.push(getDocs(query(usersRef, where('phone', '==', cleanPhone))));
-        }
-        if (cleanInput && cleanInput !== cleanPhone) {
-          dupChecks.push(getDocs(query(usersRef, where('phone', '==', cleanInput))));
-        }
-        if (cleanEmail) {
-          dupChecks.push(getDocs(query(usersRef, where('email', '==', cleanEmail))));
-        }
-        const results = await Promise.all(dupChecks);
-        const remoteDuplicateFound = results.some(snap => !snap.empty);
+        const [remoteLookup, firestoreDupFound] = await Promise.all([
+          lookupCrossDeviceAccount(cleanInput),
+          (async () => {
+            try {
+              const usersRef = collection(db, 'users');
+              const dupChecks: Promise<any>[] = [];
+              const canonicalInputPhone = toCanonicalBDPhone(cleanInput);
+              if (cleanPhone) dupChecks.push(getDocs(query(usersRef, where('phone', '==', cleanPhone))));
+              if (canonicalInputPhone) dupChecks.push(getDocs(query(usersRef, where('phone', '==', canonicalInputPhone))));
+              if (cleanEmail) dupChecks.push(getDocs(query(usersRef, where('email', '==', cleanEmail))));
+              const results = await Promise.all(dupChecks);
+              return results.some(snap => !snap.empty);
+            } catch {
+              return false;
+            }
+          })(),
+        ]);
 
-        if (remoteDuplicateFound) {
+        if (remoteLookup.registered || firestoreDupFound) {
           setErrorMsg(
             language === 'bn'
               ? '⚠️ এই মোবাইল নম্বর বা ইমেইল দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে (অন্য ডিভাইস/ব্রাউজার থেকে হলেও)! একটি নম্বরে একবারই রেজিস্টার করা যাবে। অনুগ্রহ করে "লগইন করুন" অপশন ব্যবহার করুন।'
@@ -684,7 +795,7 @@ export const AuthModal: React.FC = () => {
         }
         setErrorMsg('');
       } catch (dupCheckErr) {
-        console.error('Firestore duplicate-check failed:', dupCheckErr);
+        console.error('Cross-device duplicate-check notice:', dupCheckErr);
       }
 
       // Everything valid -> Proceed to OTP SMS/Email verification step
@@ -703,7 +814,8 @@ export const AuthModal: React.FC = () => {
           );
           return;
         }
-        if (!isValidBDPhone(cleanInput)) {
+        const canonicalLoginPhone = toCanonicalBDPhone(cleanInput);
+        if (!canonicalLoginPhone) {
           setErrorMsg(
             language === 'bn'
               ? '❌ SMS OTP দিয়ে লগইন করতে সঠিক ১১ ডিজিটের বিডি মোবাইল নম্বর দিন (যেমন: 01712345678)।'
@@ -711,7 +823,16 @@ export const AuthModal: React.FC = () => {
           );
           return;
         }
-        await handleSendOtp('sms', cleanInput);
+        const remoteOtpAccount = await lookupCrossDeviceAccount(canonicalLoginPhone);
+        if (remoteOtpAccount.isBlocked) {
+          setErrorMsg(
+            language === 'bn'
+              ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${remoteOtpAccount.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}`
+              : `🚫 This account has been blocked by Admin! Reason: ${remoteOtpAccount.blockedReason || 'Policy violation'}`
+          );
+          return;
+        }
+        await handleSendOtp('sms', canonicalLoginPhone, remoteOtpAccount.authEmailHint);
         return;
       }
 
@@ -734,19 +855,40 @@ export const AuthModal: React.FC = () => {
       }
 
       const allUsers = getAllRegisteredUsers();
+      const canonicalLoginPhone = toCanonicalBDPhone(cleanInput);
       const cleanPhone = normalizePhone(cleanInput);
-      const cleanEmail = normalizeEmail(cleanInput);
+      const cleanEmail = isValidEmail(cleanInput) ? normalizeEmail(cleanInput) : '';
 
-      // Determine target email for Firebase Auth
-      let targetAuthEmail = cleanEmail;
-      if (!targetAuthEmail && cleanPhone) {
-        const foundWithEmail = allUsers.find((u: any) => normalizePhone(u.phone) === cleanPhone && u.email && isValidEmail(u.email));
-        if (foundWithEmail && foundWithEmail.email) {
-          targetAuthEmail = normalizeEmail(foundWithEmail.email);
-        } else {
-          targetAuthEmail = `${cleanPhone}@marketbd.net`;
+      // Determine candidate emails for Firebase Auth (local profile -> cross-device registry -> synthetic)
+      const candidateEmails: string[] = [];
+      if (cleanEmail) {
+        candidateEmails.push(cleanEmail);
+      } else if (cleanPhone) {
+        const foundWithEmail = allUsers.find(
+          (u: any) => normalizePhone(u.phone) === cleanPhone && u.email && isValidEmail(u.email)
+        );
+        if (foundWithEmail?.email) {
+          candidateEmails.push(normalizeEmail(foundWithEmail.email));
+        }
+        const remoteHint = await lookupCrossDeviceAccount(canonicalLoginPhone || cleanInput);
+        if (remoteHint.isBlocked) {
+          setErrorMsg(
+            language === 'bn'
+              ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${remoteHint.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}। সহায়তার জন্য হেল্পলাইনে যোগাযোগ করুন।`
+              : `🚫 This account has been blocked by Admin! Reason: ${remoteHint.blockedReason || 'Policy violation'}. Please contact helpline.`
+          );
+          return;
+        }
+        if (remoteHint.authEmailHint && isValidEmail(remoteHint.authEmailHint)) {
+          candidateEmails.push(normalizeEmail(remoteHint.authEmailHint));
+        }
+        candidateEmails.push(`${cleanPhone}@marketbd.net`);
+        if (canonicalLoginPhone) {
+          candidateEmails.push(`${canonicalLoginPhone}@marketbd.net`);
         }
       }
+      const uniqueCandidateEmails = Array.from(new Set(candidateEmails.filter(Boolean)));
+      const targetAuthEmail = uniqueCandidateEmails[0] || `${cleanPhone || 'user'}@marketbd.net`;
 
       setIsSendingOtp(true);
       if (requireLoginOtp && typeof window !== 'undefined') {
@@ -780,15 +922,27 @@ export const AuthModal: React.FC = () => {
       };
 
       try {
-        // Native Firebase Auth Sign In
-        const cred = await signInWithEmailAndPassword(auth, targetAuthEmail, password);
+        // Native Firebase Auth Sign In (tries resolved email hints automatically)
+        let cred: any = null;
+        let lastFbErr: any = null;
+        for (const authEmailAttempt of uniqueCandidateEmails) {
+          try {
+            cred = await signInWithEmailAndPassword(auth, authEmailAttempt, password);
+            break;
+          } catch (attemptErr: any) {
+            lastFbErr = attemptErr;
+          }
+        }
+        if (!cred) {
+          throw lastFbErr || new Error('Firebase sign-in failed');
+        }
         const fbUser = cred.user;
 
         const isVerifiedFbAdmin = isFirebaseAdminUser(fbUser) || isAuthorizedAdminEmail(fbUser.email);
         let userProfileData: Partial<UserProfile> = {
           id: fbUser.uid,
           name: fbUser.displayName || (cleanEmail ? cleanEmail.split('@')[0] : 'MarketBD User'),
-          phone: cleanPhone ? (cleanPhone.startsWith('0') ? cleanPhone : `0${cleanPhone}`) : (fbUser.phoneNumber || ''),
+          phone: canonicalLoginPhone || (cleanPhone ? `0${cleanPhone}` : (fbUser.phoneNumber || '')),
           email: cleanEmail || fbUser.email || '',
           role: isVerifiedFbAdmin ? 'admin' : 'seller',
           password: password,
@@ -822,6 +976,15 @@ export const AuthModal: React.FC = () => {
           );
           return;
         }
+
+        persistAccountLookupIndices({
+          phone: userProfileData.phone,
+          email: userProfileData.email,
+          authEmailHint: fbUser.email || userProfileData.email || targetAuthEmail,
+          uid: fbUser.uid,
+          name: userProfileData.name,
+          authProvider: userProfileData.authProvider,
+        }).catch(() => {});
 
         await completeOrChallengeLogin(userProfileData);
         return;
@@ -872,6 +1035,15 @@ export const AuthModal: React.FC = () => {
             }
           } catch (createErr) {}
 
+          persistAccountLookupIndices({
+            phone: matchedUser.phone,
+            email: matchedUser.email,
+            authEmailHint: targetAuthEmail,
+            uid: matchedUser.id,
+            name: matchedUser.name,
+            authProvider: matchedUser.authProvider || 'firebase',
+          }).catch(() => {});
+
           await completeOrChallengeLogin({
             id: matchedUser.id,
             name: matchedUser.name,
@@ -889,7 +1061,7 @@ export const AuthModal: React.FC = () => {
           window.sessionStorage?.removeItem('marketbd_2fa_pending');
         }
 
-        // Check if user account exists by phone or email
+        // Check if user account exists locally OR in cross-device server/Firestore registry
         const existingByIdentifier = allUsers.find(
           (u: any) => {
             const uPhone = normalizePhone(u.phone);
@@ -900,13 +1072,25 @@ export const AuthModal: React.FC = () => {
           }
         );
 
+        const remoteLookup =
+          existingByIdentifier
+            ? null
+            : resolvedRemoteHintRef.current?.registered
+            ? resolvedRemoteHintRef.current
+            : await lookupCrossDeviceAccount(canonicalLoginPhone || cleanInput).catch(() => null);
+
         setIsSendingOtp(false);
 
-        if (errCode === 'auth/wrong-password' || errCode === 'auth/invalid-credential' || existingByIdentifier) {
+        if (
+          errCode === 'auth/wrong-password' ||
+          errCode === 'auth/invalid-credential' ||
+          existingByIdentifier ||
+          remoteLookup?.registered
+        ) {
           setErrorMsg(
             language === 'bn'
-              ? '❌ পাসওয়ার্ড ভুল হয়েছে! অনুগ্রহ করে আপনার সঠিক রেজিস্টার্ড পাসওয়ার্ডটি দিন অথবা "পাসওয়ার্ড ভুলে গেছেন?" অপশন ব্যবহার করুন।'
-              : '❌ Incorrect password! Please check your registered password or use "Forgot Password".'
+              ? '❌ পাসওয়ার্ড ভুল হয়েছে! অনুগ্রহ করে আপনার সঠিক রেজিস্টার্ড পাসওয়ার্ডটি দিন অথবা "পাসওয়ার্ড ভুলে গেছেন?" (ওটিপি রিসেট) অপশন ব্যবহার করুন।'
+              : '❌ Incorrect password! Please check your registered password or use "Forgot Password" (OTP Reset).'
           );
           return;
         }
@@ -941,8 +1125,9 @@ export const AuthModal: React.FC = () => {
       }
 
       const allUsers = getAllRegisteredUsers();
+      const canonicalForgotPhone = toCanonicalBDPhone(cleanInput);
       const cleanPhone = normalizePhone(cleanInput);
-      const cleanEmail = normalizeEmail(cleanInput);
+      const cleanEmail = isValidEmail(cleanInput) ? normalizeEmail(cleanInput) : '';
 
       const matchedUser = allUsers.find(
         (u: any) => {
@@ -955,7 +1140,36 @@ export const AuthModal: React.FC = () => {
         }
       );
 
-      if (!matchedUser && cleanInput !== '01634025151' && cleanInput.toLowerCase() !== 'official.marketsbd@gmail.com') {
+      const isBuiltInAdmin =
+        canonicalForgotPhone === '01634025151' ||
+        cleanInput === '01634025151' ||
+        isAuthorizedAdminEmail(cleanInput);
+
+      let remoteLookup: {
+        registered?: boolean;
+        matchedPhone?: string;
+        authEmailHint?: string;
+        uid?: string;
+        isBlocked?: boolean;
+        blockedReason?: string;
+      } | null = null;
+
+      if (!matchedUser && !isBuiltInAdmin) {
+        setErrorMsg(language === 'bn' ? '🔎 অ্যাকাউন্ট যাচাই করা হচ্ছে...' : '🔎 Checking account...');
+        remoteLookup = await lookupCrossDeviceAccount(canonicalForgotPhone || cleanInput);
+        setErrorMsg('');
+      }
+
+      if (matchedUser?.isBlocked || matchedUser?.status === 'blocked' || remoteLookup?.isBlocked) {
+        setErrorMsg(
+          language === 'bn'
+            ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${matchedUser?.blockedReason || remoteLookup?.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}`
+            : `🚫 This account has been blocked by Admin! Reason: ${matchedUser?.blockedReason || remoteLookup?.blockedReason || 'Policy violation'}`
+        );
+        return;
+      }
+
+      if (!matchedUser && !isBuiltInAdmin && !remoteLookup?.registered) {
         setErrorMsg(
           language === 'bn'
             ? '❌ এই মোবাইল নম্বর বা ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি! অনুগ্রহ করে সঠিক রেজিস্টার্ড তথ্য দিন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।'
@@ -964,14 +1178,17 @@ export const AuthModal: React.FC = () => {
         return;
       }
 
-      // User found -> Send OTP to reset password (resolve phone if email entered)
+      // User found -> Send OTP to reset password (resolve phone & email hint across devices)
       const resetSmsPhone =
-        cleanInput.toLowerCase() === 'official.marketsbd@gmail.com'
+        isAuthorizedAdminEmail(cleanInput) || canonicalForgotPhone === '01634025151'
           ? '01634025151'
-          : isValidBDPhone(cleanInput)
-          ? cleanInput
-          : matchedUser?.phone || cleanInput;
-      await handleSendOtp(otpChannel, resetSmsPhone, matchedUser?.email);
+          : canonicalForgotPhone || toCanonicalBDPhone(matchedUser?.phone || remoteLookup?.matchedPhone) || cleanInput;
+      const resetEmail =
+        matchedUser?.email ||
+        (remoteLookup?.authEmailHint && !remoteLookup.authEmailHint.endsWith('@marketbd.net')
+          ? remoteLookup.authEmailHint
+          : undefined);
+      await handleSendOtp(otpChannel, resetSmsPhone, resetEmail);
     }
   };
 
@@ -1069,12 +1286,15 @@ export const AuthModal: React.FC = () => {
         return u;
       });
 
+      const canonicalVerifiedPhone = toCanonicalBDPhone(cleanInput);
+      const remoteHint = resolvedRemoteHintRef.current;
+
       if (!updated) {
         existingUsers.push({
-          id: 'usr-' + Date.now(),
+          id: remoteHint?.uid || 'usr-' + Date.now(),
           name: 'রেজিস্টার্ড ইউজার',
-          phone: isPhone ? cleanInput : '01712345678',
-          email: !isPhone ? cleanInput : '',
+          phone: isPhone ? (canonicalVerifiedPhone || cleanInput) : (remoteHint?.matchedPhone || ''),
+          email: !isPhone ? cleanInput : (remoteHint?.authEmailHint || ''),
           password: newPassword,
           registeredAt: new Date().toISOString()
         });
@@ -1084,13 +1304,21 @@ export const AuthModal: React.FC = () => {
       try {
         const credMapRaw = storage.getItem('marketbd_credentials_store');
         const credMap = credMapRaw ? JSON.parse(credMapRaw) : {};
-        if (cleanPhone) credMap[cleanPhone] = { ...(credMap[cleanPhone] || {}), phone: cleanInput, password: newPassword };
-        if (cleanEmail) credMap[cleanEmail] = { ...(credMap[cleanEmail] || {}), email: cleanInput, password: newPassword };
+        const phoneToStore = canonicalVerifiedPhone || remoteHint?.matchedPhone || '';
+        const normP = normalizePhone(phoneToStore);
+        const normE = normalizeEmail(!isPhone ? cleanInput : remoteHint?.authEmailHint);
+        if (normP) credMap[normP] = { ...(credMap[normP] || {}), phone: phoneToStore, password: newPassword };
+        if (normE) credMap[normE] = { ...(credMap[normE] || {}), email: normE, password: newPassword };
         storage.setItem('marketbd_credentials_store', JSON.stringify(credMap));
       } catch (e) {}
 
       storage.setItem('marketbd_registered_users', JSON.stringify(existingUsers));
-      const targetUser = existingUsers.find((u: any) => u.phone === cleanInput || u.email === cleanInput);
+      const targetUser = existingUsers.find(
+        (u: any) =>
+          u.phone === cleanInput ||
+          u.email === cleanInput ||
+          (canonicalVerifiedPhone && toCanonicalBDPhone(u.phone) === canonicalVerifiedPhone)
+      );
       if (targetUser) {
         if (updateRegisteredUser) {
           updateRegisteredUser(targetUser.id, { password: newPassword });
@@ -1104,6 +1332,13 @@ export const AuthModal: React.FC = () => {
             { merge: true }
           ).catch(() => {});
         }
+        persistAccountLookupIndices({
+          phone: targetUser.phone || canonicalVerifiedPhone,
+          email: targetUser.email,
+          authEmailHint: remoteHint?.authEmailHint || targetUser.email,
+          uid: targetUser.id,
+          name: targetUser.name,
+        }).catch(() => {});
       }
 
       alert(
@@ -1123,7 +1358,9 @@ export const AuthModal: React.FC = () => {
 
     // REGISTRATION MODE -> REGISTER USER
     if (mode === 'register') {
-      let targetAuthEmail = emailInput.trim() || (!isPhone ? cleanInput : `${cleanPhone}@marketbd.net`);
+      const canonicalRegPhone = toCanonicalBDPhone(cleanInput);
+      const regEmail = emailInput.trim() || (!isPhone ? cleanInput : '');
+      let targetAuthEmail = regEmail || `${canonicalRegPhone || `0${cleanPhone}`}@marketbd.net`;
       let firebaseUid = 'usr-' + Date.now();
 
       try {
@@ -1144,8 +1381,8 @@ export const AuthModal: React.FC = () => {
       const newUser = {
         id: firebaseUid,
         name: name.trim() || 'ভেরিফাইড ইউজার',
-        phone: isPhone ? cleanInput : (cleanPhone || '01712345678'),
-        email: emailInput.trim() || (!isPhone ? cleanInput : ''),
+        phone: isPhone ? (canonicalRegPhone || cleanInput) : (canonicalRegPhone || ''),
+        email: regEmail,
         password: password,
         role: 'seller' as const,
         isVerified: true,
@@ -1162,6 +1399,16 @@ export const AuthModal: React.FC = () => {
           { merge: true }
         ).catch(() => {});
       }
+
+      // Always write privacy-safe lookup indices so other devices / Android recognize this account immediately
+      persistAccountLookupIndices({
+        phone: newUser.phone,
+        email: newUser.email,
+        authEmailHint: targetAuthEmail,
+        uid: firebaseUid,
+        name: newUser.name,
+        authProvider: 'firebase',
+      }).catch(() => {});
 
       try {
         const credMapRaw = storage.getItem('marketbd_credentials_store');
@@ -1214,10 +1461,13 @@ export const AuthModal: React.FC = () => {
       }
     );
 
+    const canonicalLoginOtpPhone = toCanonicalBDPhone(cleanInput);
+    const remoteOtpHint = matchedUser ? null : (resolvedRemoteHintRef.current || (await lookupCrossDeviceAccount(canonicalLoginOtpPhone || cleanInput).catch(() => null)));
+
     if (!matchedUser && isPhone) {
       try {
         const usersRef = collection(db, 'users');
-        const candidates = Array.from(new Set([cleanInput, cleanPhone, `0${cleanPhone}`].filter(Boolean)));
+        const candidates = Array.from(new Set([canonicalLoginOtpPhone, cleanInput, cleanPhone, `0${cleanPhone}`].filter(Boolean)));
         for (const cand of candidates) {
           const snap = await getDocs(query(usersRef, where('phone', '==', cand)));
           if (!snap.empty) {
@@ -1230,11 +1480,11 @@ export const AuthModal: React.FC = () => {
       }
     }
 
-    if (matchedUser && (matchedUser.isBlocked || matchedUser.status === 'blocked')) {
+    if ((matchedUser && (matchedUser.isBlocked || matchedUser.status === 'blocked')) || remoteOtpHint?.isBlocked) {
       setOtpError(
         language === 'bn'
-          ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${matchedUser.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}`
-          : `🚫 This account has been blocked by Admin! Reason: ${matchedUser.blockedReason || 'Policy violation'}`
+          ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${matchedUser?.blockedReason || remoteOtpHint?.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}`
+          : `🚫 This account has been blocked by Admin! Reason: ${matchedUser?.blockedReason || remoteOtpHint?.blockedReason || 'Policy violation'}`
       );
       return;
     }
@@ -1242,15 +1492,32 @@ export const AuthModal: React.FC = () => {
     const isAdmin =
       adminPasswordVerified &&
       (isAuthorizedAdminEmail(cleanInput) ||
-        cleanInput === '01634025151' ||
+        canonicalLoginOtpPhone === '01634025151' ||
         cleanPhone === '1634025151' ||
         matchedUser?.role === 'admin');
 
+    const finalPhone = isPhone ? (canonicalLoginOtpPhone || cleanInput) : (matchedUser?.phone || remoteOtpHint?.matchedPhone || (isAdmin ? '01634025151' : ''));
+    const finalEmail = !isPhone
+      ? cleanInput
+      : matchedUser?.email ||
+        (remoteOtpHint?.authEmailHint && !remoteOtpHint.authEmailHint.endsWith('@marketbd.net')
+          ? remoteOtpHint.authEmailHint
+          : '') ||
+        (isAdmin ? 'official.marketsbd@gmail.com' : '');
+
+    persistAccountLookupIndices({
+      phone: finalPhone,
+      email: finalEmail,
+      authEmailHint: remoteOtpHint?.authEmailHint || finalEmail,
+      uid: matchedUser?.id || remoteOtpHint?.uid,
+      name: matchedUser?.name,
+    }).catch(() => {});
+
     login({
-      id: matchedUser?.id || (isAdmin ? 'admin-master' : 'usr-' + Date.now()),
+      id: matchedUser?.id || remoteOtpHint?.uid || (isAdmin ? 'admin-master' : 'usr-' + Date.now()),
       name: matchedUser?.name || (isAdmin ? 'সুপার এডমিন (MarketBD.Net Admin)' : name.trim() || 'ভেরিফাইড ইউজার'),
-      phone: isPhone ? cleanInput : matchedUser?.phone || (isAdmin ? '01634025151' : ''),
-      email: !isPhone ? cleanInput : (matchedUser?.email || (isAdmin ? 'official.marketsbd@gmail.com' : '')),
+      phone: finalPhone,
+      email: finalEmail,
       role: isAdmin ? 'admin' : 'seller',
       password: matchedUser?.password || password,
       isVerified: true

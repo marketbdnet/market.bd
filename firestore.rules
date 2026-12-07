@@ -79,6 +79,34 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isAdmin();
     }
 
+    // Privacy-preserving phone/account registry for cross-device OTP & password reset lookup.
+    // Keyed by SHA-256 hex of 'marketbd-phone:01XXXXXXXXX'; listing/enumeration is disabled.
+    match /phone_registry/{phoneHash} {
+      allow list: if false;
+      allow get: if isValidId(phoneHash);
+      allow create, update: if isValidId(phoneHash)
+        && isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'registered',
+          'uid',
+          'authEmailHint',
+          'hasEmail',
+          'authProvider',
+          'isBlocked',
+          'blockedReason',
+          'updatedAt'
+        ])
+        && request.resource.data.registered == true
+        && (!('uid' in request.resource.data) || (request.resource.data.uid is string && request.resource.data.uid.size() <= 128))
+        && (!('authEmailHint' in request.resource.data) || (request.resource.data.authEmailHint is string && request.resource.data.authEmailHint.size() <= 160))
+        && (!('hasEmail' in request.resource.data) || request.resource.data.hasEmail is bool)
+        && (!('authProvider' in request.resource.data) || (request.resource.data.authProvider is string && request.resource.data.authProvider.size() <= 40))
+        && (!('isBlocked' in request.resource.data) || request.resource.data.isBlocked is bool)
+        && (!('blockedReason' in request.resource.data) || (request.resource.data.blockedReason is string && request.resource.data.blockedReason.size() <= 240))
+        && (!('updatedAt' in request.resource.data) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+      allow delete: if isValidId(phoneHash) && isAdmin();
+    }
+
     function isValidChatThread(data) {
       return data.id is string && data.id.size() > 0 && data.id.size() <= 128
         && data.productId is string && data.productId.size() > 0 && data.productId.size() <= 128

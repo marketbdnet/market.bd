@@ -691,3 +691,113 @@ export async function fetchNotificationDeliveryLogs(limit = 60): Promise<{
   }
 }
 
+const BN_TO_EN_DIGITS: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+export function toCanonicalBDPhone(raw?: string | null): string {
+  const ascii = String(raw || '').replace(/[০-৯]/g, d => BN_TO_EN_DIGITS[d] || d);
+  let digits = ascii.replace(/\D/g, '');
+  if (digits.startsWith('00880')) digits = digits.slice(4);
+  else if (digits.startsWith('880')) digits = digits.slice(2);
+  else if (digits.startsWith('88') && digits.length >= 12) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith('1')) digits = '0' + digits;
+  return /^01[3-9]\d{8}$/.test(digits) ? digits : '';
+}
+
+export async function computePhoneRegistryHash(rawPhone?: string | null): Promise<string> {
+  const canonical = toCanonicalBDPhone(rawPhone);
+  if (!canonical || typeof window === 'undefined' || !window.crypto?.subtle) return '';
+  try {
+    const encoded = new TextEncoder().encode(`marketbd-phone:${canonical}`);
+    const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(digest))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+  } catch {
+    return '';
+  }
+}
+
+export interface RegisteredAccountLookupResult {
+  ok: boolean;
+  registered: boolean;
+  matchedPhone?: string;
+  hasEmail?: boolean;
+  authEmailHint?: string;
+  isBlocked?: boolean;
+  blockedReason?: string;
+  error?: string;
+}
+
+export async function lookupRegisteredAccount(params: {
+  phoneOrEmail?: string;
+  phone?: string;
+  email?: string;
+}): Promise<RegisteredAccountLookupResult> {
+  try {
+    const { ok, data } = await postUnifiedSmsApi({
+      action: 'lookup_registered_account',
+      ...(params.phoneOrEmail ? { phoneOrEmail: params.phoneOrEmail.trim() } : {}),
+      ...(params.phone ? { phone: params.phone.trim() } : {}),
+      ...(params.email ? { email: params.email.trim() } : {}),
+    });
+    return {
+      ok: Boolean(ok),
+      registered: Boolean(data?.registered),
+      matchedPhone: data?.matchedPhone,
+      hasEmail: Boolean(data?.hasEmail),
+      authEmailHint: data?.authEmailHint,
+      isBlocked: Boolean(data?.isBlocked),
+      blockedReason: data?.blockedReason,
+      error: data?.error,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      registered: false,
+      error: err?.message || 'Lookup failed',
+    };
+  }
+}
+
+export async function syncRegisteredAccountIndex(params: {
+  phone?: string;
+  email?: string;
+  authEmailHint?: string;
+  uid?: string;
+  name?: string;
+  authProvider?: string;
+  isBlocked?: boolean;
+  blockedReason?: string;
+  entries?: Array<{
+    phone?: string;
+    email?: string;
+    authEmailHint?: string;
+    uid?: string;
+    name?: string;
+    authProvider?: string;
+    isBlocked?: boolean;
+    blockedReason?: string;
+  }>;
+}): Promise<boolean> {
+  try {
+    const { ok } = await postUnifiedSmsApi({
+      action: 'sync_account_index',
+      ...params,
+    });
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+

@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createHmac, randomInt, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -109,10 +109,312 @@ export interface StoredGatewaySecrets {
 
 const SECRETS_FILE = path.join(process.cwd(), '.gateway_secrets.json');
 const TMP_SECRETS_FILE = path.join(os.tmpdir(), '.marketbd_gateway_secrets.json');
-const FIRESTORE_CFG_URL =
-  'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents/settings/sms_config';
+const USER_DIR_FILE = path.join(process.cwd(), '.marketbd_user_directory.json');
+const TMP_USER_DIR_FILE = path.join(os.tmpdir(), '.marketbd_user_directory.json');
+const SYNC_STATE_FILE = path.join(process.cwd(), 'server_sync_state.json');
+const FIRESTORE_DOC_BASE =
+  'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents';
+const FIRESTORE_CFG_URL = `${FIRESTORE_DOC_BASE}/settings/sms_config`;
 const DEFAULT_TEMPLATE = 'Your MarketBD.Net OTP is {otp}. Do not reply.';
 const OTP_TTL_MS = 5 * 60 * 1000;
+
+interface AccountDirectoryEntry {
+  phone?: string;
+  email?: string;
+  authEmailHint?: string;
+  uid?: string;
+  name?: string;
+  authProvider?: string;
+  isBlocked?: boolean;
+  blockedReason?: string;
+  updatedAt?: string;
+}
+
+const BUILTIN_ADMIN_EMAILS = new Set([
+  'admin@marketbd.net',
+  'official.marketbd@gmail.com',
+  'official.marketsbd@gmail.com',
+  'graphicsdesign23@gmail.com',
+]);
+
+function hashPhoneRegistryKey(canonical01Phone: string): string {
+  return createHash('sha256').update(`marketbd-phone:${canonical01Phone}`).digest('hex');
+}
+
+function decodeFirestoreValue(v: any): any {
+  if (!v || typeof v !== 'object') return undefined;
+  if ('nullValue' in v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return Boolean(v.booleanValue);
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) {
+    const vals = Array.isArray(v.arrayValue?.values) ? v.arrayValue.values : [];
+    return vals.map(decodeFirestoreValue);
+  }
+  if ('mapValue' in v) {
+    const fields = v.mapValue?.fields || {};
+    const out: Record<string, any> = {};
+    for (const k of Object.keys(fields)) {
+      out[k] = decodeFirestoreValue(fields[k]);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function readDirectoryFileSafe(filePath: string): Record<string, AccountDirectoryEntry> {
+  try {
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore unreadable directory file
+  }
+  return {};
+}
+
+function readMergedAccountDirectory(): Record<string, AccountDirectoryEntry> {
+  const base = readDirectoryFileSafe(USER_DIR_FILE);
+  const tmp = TMP_USER_DIR_FILE !== USER_DIR_FILE ? readDirectoryFileSafe(TMP_USER_DIR_FILE) : {};
+  return { ...base, ...tmp };
+}
+
+function writeAccountDirectory(entries: Record<string, AccountDirectoryEntry>): void {
+  const payload = JSON.stringify(entries, null, 2);
+  try {
+    fs.writeFileSync(USER_DIR_FILE, payload, 'utf-8');
+  } catch {
+    // read-only workspace (e.g. Vercel serverless)
+  }
+  try {
+    fs.writeFileSync(TMP_USER_DIR_FILE, payload, 'utf-8');
+  } catch {
+    // ignore tmp write failure
+  }
+}
+
+function upsertAccountDirectoryEntries(items: AccountDirectoryEntry[], allowBlockMutation = false): number {
+  const dir = readMergedAccountDirectory();
+  let changed = 0;
+
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const phone = normalizePhone(item.phone);
+    const rawEmail = normalizeEmailAddress(item.email);
+    const cleanEmail = rawEmail && !isSyntheticPlaceholderEmail(rawEmail) ? rawEmail : '';
+    const rawHint = normalizeEmailAddress(item.authEmailHint);
+    const authEmailHint = rawHint || cleanEmail || '';
+
+    if (!phone && !cleanEmail && !authEmailHint) continue;
+
+    const keys = [
+      phone ? `p:${phone}` : '',
+      cleanEmail ? `e:${cleanEmail}` : '',
+    ].filter(Boolean);
+
+    const existing = keys.reduce<AccountDirectoryEntry | undefined>((acc, k) => acc || dir[k], undefined) || {};
+    const merged: AccountDirectoryEntry = {
+      ...existing,
+      ...(phone ? { phone } : {}),
+      ...(cleanEmail ? { email: cleanEmail } : {}),
+      ...(authEmailHint ? { authEmailHint } : {}),
+      ...(item.uid && typeof item.uid === 'string' ? { uid: item.uid.slice(0, 128) } : {}),
+      ...(item.name && typeof item.name === 'string' ? { name: item.name.slice(0, 100) } : {}),
+      ...(item.authProvider && typeof item.authProvider === 'string' ? { authProvider: item.authProvider.slice(0, 40) } : {}),
+      ...(allowBlockMutation && typeof item.isBlocked === 'boolean' ? { isBlocked: item.isBlocked } : {}),
+      ...(allowBlockMutation && typeof item.blockedReason === 'string'
+        ? { blockedReason: item.blockedReason.slice(0, 240) }
+        : {}),
+      updatedAt: item.updatedAt || new Date().toISOString(),
+    };
+
+    for (const k of keys) {
+      dir[k] = merged;
+      changed++;
+    }
+  }
+
+  if (changed > 0) {
+    writeAccountDirectory(dir);
+  }
+  return changed;
+}
+
+function findInLocalDirectoryOrSyncState(
+  phone: string | null,
+  email: string | null
+): AccountDirectoryEntry | null {
+  const dir = readMergedAccountDirectory();
+  if (phone && dir[`p:${phone}`]) return dir[`p:${phone}`];
+  if (email && dir[`e:${email}`]) return dir[`e:${email}`];
+
+  // Check server_sync_state.json (written by Admin & REST product/user sync)
+  try {
+    if (fs.existsSync(SYNC_STATE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SYNC_STATE_FILE, 'utf-8'));
+      const users = Array.isArray(parsed?.registered_users) ? parsed.registered_users : [];
+      for (const u of users) {
+        if (!u || typeof u !== 'object') continue;
+        const uPhone = normalizePhone(u.phone);
+        const uEmail = normalizeEmailAddress(u.email);
+        if ((phone && uPhone === phone) || (email && uEmail && uEmail === email)) {
+          const entry: AccountDirectoryEntry = {
+            phone: uPhone || undefined,
+            email: uEmail && !isSyntheticPlaceholderEmail(uEmail) ? uEmail : undefined,
+            authEmailHint: uEmail || undefined,
+            uid: typeof u.id === 'string' ? u.id : undefined,
+            name: typeof u.name === 'string' ? u.name : undefined,
+            authProvider: typeof u.authProvider === 'string' ? u.authProvider : undefined,
+            isBlocked: Boolean(u.isBlocked || u.status === 'blocked'),
+            blockedReason: typeof u.blockedReason === 'string' ? u.blockedReason : undefined,
+          };
+          upsertAccountDirectoryEntries([entry], true);
+          return entry;
+        }
+      }
+
+      // Also check real user-submitted listings in marketplace_products (ignoring mock/demo items)
+      if (phone) {
+        const prods = Array.isArray(parsed?.marketplace_products) ? parsed.marketplace_products : [];
+        for (const p of prods) {
+          if (!p || typeof p !== 'object') continue;
+          const pid = String(p.id || '');
+          const sid = String(p.sellerId || p.seller?.id || '');
+          if (!sid || /^(mock|dummy|seed|demo|seller-?\d)/i.test(sid) || /^(mock|dummy|seed|demo)/i.test(pid)) {
+            continue;
+          }
+          const sPhone = normalizePhone(p.seller?.phone || p.sellerPhone);
+          if (sPhone === phone) {
+            const sEmail = normalizeEmailAddress(p.seller?.email || p.sellerEmail);
+            const entry: AccountDirectoryEntry = {
+              phone: sPhone,
+              email: sEmail && !isSyntheticPlaceholderEmail(sEmail) ? sEmail : undefined,
+              authEmailHint: sEmail || undefined,
+              uid: sid,
+              name: typeof p.seller?.name === 'string' ? p.seller.name : undefined,
+            };
+            upsertAccountDirectoryEntries([entry], false);
+            return entry;
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore sync state read failure
+  }
+
+  return null;
+}
+
+async function lookupAccountInFirestoreRest(
+  phone: string | null,
+  email: string | null
+): Promise<AccountDirectoryEntry | null> {
+  // 1) Privacy-preserving direct phone_registry lookup by SHA-256 hash
+  if (phone) {
+    try {
+      const hash = hashPhoneRegistryKey(phone);
+      const r = await fetchWithTimeout(`${FIRESTORE_DOC_BASE}/phone_registry/${hash}`, {}, 2500);
+      if (r.ok) {
+        const docJson: any = await r.json();
+        const fields = docJson?.fields || {};
+        if (fields.registered?.booleanValue) {
+          const authEmailHint = String(fields.authEmailHint?.stringValue || '').trim().toLowerCase();
+          const entry: AccountDirectoryEntry = {
+            phone,
+            email: authEmailHint && !isSyntheticPlaceholderEmail(authEmailHint) ? authEmailHint : undefined,
+            authEmailHint: authEmailHint || undefined,
+            uid: fields.uid?.stringValue || undefined,
+            authProvider: fields.authProvider?.stringValue || undefined,
+            isBlocked: Boolean(fields.isBlocked?.booleanValue),
+            blockedReason: fields.blockedReason?.stringValue || undefined,
+          };
+          upsertAccountDirectoryEntries([entry], true);
+          return entry;
+        }
+      }
+    } catch {
+      // continue to fallback checks
+    }
+  }
+
+  // 2) Settings/registered_users document synced by Admin
+  try {
+    const r = await fetchWithTimeout(`${FIRESTORE_DOC_BASE}/settings/registered_users`, {}, 2500);
+    if (r.ok) {
+      const docJson: any = await r.json();
+      const rawUsers = decodeFirestoreValue(docJson?.fields?.value);
+      if (Array.isArray(rawUsers)) {
+        const matched = rawUsers.find((u: any) => {
+          if (!u || typeof u !== 'object') return false;
+          const uPhone = normalizePhone(u.phone);
+          const uEmail = normalizeEmailAddress(u.email);
+          return Boolean((phone && uPhone === phone) || (email && uEmail && uEmail === email));
+        });
+        if (matched) {
+          const uPhone = normalizePhone(matched.phone);
+          const uEmail = normalizeEmailAddress(matched.email);
+          const entry: AccountDirectoryEntry = {
+            phone: uPhone || undefined,
+            email: uEmail && !isSyntheticPlaceholderEmail(uEmail) ? uEmail : undefined,
+            authEmailHint: uEmail || undefined,
+            uid: typeof matched.id === 'string' ? matched.id : undefined,
+            name: typeof matched.name === 'string' ? matched.name : undefined,
+            authProvider: typeof matched.authProvider === 'string' ? matched.authProvider : undefined,
+            isBlocked: Boolean(matched.isBlocked || matched.status === 'blocked'),
+            blockedReason: typeof matched.blockedReason === 'string' ? matched.blockedReason : undefined,
+          };
+          upsertAccountDirectoryEntries([entry], true);
+          return entry;
+        }
+      }
+    }
+  } catch {
+    // ignore Firestore settings failure
+  }
+
+  // 3) Real user-submitted products in Firestore (non-mock sellers)
+  if (phone) {
+    try {
+      const r = await fetchWithTimeout(`${FIRESTORE_DOC_BASE}/products?pageSize=120`, {}, 2800);
+      if (r.ok) {
+        const docJson: any = await r.json();
+        const docs = Array.isArray(docJson?.documents) ? docJson.documents : [];
+        for (const d of docs) {
+          const f = d?.fields || {};
+          const docId = String(d?.name || '').split('/').pop() || '';
+          const sellerMap = decodeFirestoreValue(f.seller);
+          const sellerId = String(f.sellerId?.stringValue || sellerMap?.id || '');
+          if (!sellerId || /^(mock|dummy|seed|demo|seller-?\d)/i.test(sellerId) || /^(mock|dummy|seed|demo)/i.test(docId)) {
+            continue;
+          }
+          const sPhone = normalizePhone(sellerMap?.phone || f.sellerPhone?.stringValue);
+          if (sPhone === phone) {
+            const sEmail = normalizeEmailAddress(sellerMap?.email || f.sellerEmail?.stringValue);
+            const entry: AccountDirectoryEntry = {
+              phone: sPhone,
+              email: sEmail && !isSyntheticPlaceholderEmail(sEmail) ? sEmail : undefined,
+              authEmailHint: sEmail || undefined,
+              uid: sellerId,
+              name: typeof sellerMap?.name === 'string' ? sellerMap.name : undefined,
+            };
+            upsertAccountDirectoryEntries([entry], false);
+            return entry;
+          }
+        }
+      }
+    } catch {
+      // ignore Firestore products fallback failure
+    }
+  }
+
+  return null;
+}
 
 function readJsonSafe(filePath: string): StoredGatewaySecrets {
   try {
@@ -1043,6 +1345,76 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           maskedApiKey: maskSecret(activeKey),
           hasAdminSecret: Boolean(process.env.SMS_ADMIN_SECRET || nextSms.adminSecret),
         },
+      });
+    }
+
+    // ---- 0c) Index registered account metadata (phone/email hint only, no secrets) ----
+    if (action === 'sync_account_index') {
+      if (tooMany(`sync:${ip}`, 35, 10 * 60 * 1000)) {
+        return res.status(429).json({ ok: false, error: 'Too many requests' });
+      }
+      const adminOk = isAdminAuthorized(req, effectiveAdminSecret);
+      const rawEntries: AccountDirectoryEntry[] =
+        adminOk && Array.isArray(body.entries)
+          ? body.entries.slice(0, 500)
+          : [
+              {
+                phone: body.phone,
+                email: body.email,
+                authEmailHint: body.authEmailHint,
+                uid: body.uid,
+                name: body.name,
+                authProvider: body.authProvider,
+                ...(adminOk && typeof body.isBlocked === 'boolean' ? { isBlocked: body.isBlocked } : {}),
+                ...(adminOk && typeof body.blockedReason === 'string' ? { blockedReason: body.blockedReason } : {}),
+              },
+            ];
+      const count = upsertAccountDirectoryEntries(rawEntries, adminOk);
+      return res.status(200).json({ ok: true, indexed: count });
+    }
+
+    // ---- 0d) Cross-device Registered Account Lookup (returns minimal non-PII hint) ----
+    if (action === 'lookup_registered_account') {
+      const rawInput = String(body.phoneOrEmail || body.phone || body.email || '').trim();
+      const phone = normalizePhone(body.phone || rawInput);
+      const emailRaw = normalizeEmailAddress(body.email || rawInput);
+      const validEmail = emailRaw && !isSyntheticPlaceholderEmail(emailRaw) ? emailRaw : null;
+
+      if (!phone && !validEmail) {
+        return res.status(400).json({ ok: false, registered: false, error: 'সঠিক মোবাইল নম্বর বা ইমেইল দিন।' });
+      }
+
+      const targetKey = phone || validEmail || rawInput.toLowerCase();
+      if (tooMany(`lkp_ip:${ip}`, 30, 10 * 60 * 1000) || tooMany(`lkp_id:${targetKey}`, 15, 10 * 60 * 1000)) {
+        return res.status(429).json({ ok: false, registered: false, error: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
+      }
+
+      if (phone === '01634025151' || (validEmail && BUILTIN_ADMIN_EMAILS.has(validEmail))) {
+        return res.status(200).json({
+          ok: true,
+          registered: true,
+          matchedPhone: '01634025151',
+          hasEmail: true,
+          authEmailHint: validEmail && BUILTIN_ADMIN_EMAILS.has(validEmail) ? validEmail : 'official.marketsbd@gmail.com',
+          isBlocked: false,
+        });
+      }
+
+      const localMatch = findInLocalDirectoryOrSyncState(phone, validEmail);
+      const match = localMatch || (await lookupAccountInFirestoreRest(phone, validEmail));
+
+      if (!match) {
+        return res.status(200).json({ ok: true, registered: false });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        registered: true,
+        matchedPhone: match.phone || phone || undefined,
+        hasEmail: Boolean(match.email),
+        authEmailHint: match.authEmailHint || match.email || undefined,
+        isBlocked: Boolean(match.isBlocked),
+        blockedReason: match.isBlocked ? (match.blockedReason || undefined) : undefined,
       });
     }
 

@@ -40,6 +40,7 @@ export interface ActiveCallSessionUI {
   isCameraOff: boolean;
   cameraFacing: 'user' | 'environment';
   callbackSent?: boolean;
+  permissionIssue?: 'denied' | 'hardware' | 'busy' | 'unsupported';
 }
 
 export interface StartAudioCallParams {
@@ -62,7 +63,10 @@ interface AudioCallContextValue {
   wsConnected: boolean;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
+  isAndroidApp: boolean;
   startAudioCall: (params: StartAudioCallParams) => Promise<void>;
+  retryLastCall: () => Promise<void>;
+  openNativeMediaSettings: () => void;
   answerIncomingCall: () => Promise<void>;
   declineIncomingCall: () => void;
   hangupCall: () => void;
@@ -138,6 +142,11 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const audioCtxRef = useRef<AudioContext | null>(null);
   const callSessionRef = useRef<ActiveCallSessionUI | null>(null);
   const chatThreadsRef = useRef(chatThreads);
+  const lastStartParamsRef = useRef<StartAudioCallParams | null>(null);
+
+  const isAndroidApp =
+    typeof window !== 'undefined' &&
+    Boolean((window as any).MarketBDMedia || /MarketBDAndroidApp/i.test(navigator.userAgent || ''));
 
   useEffect(() => {
     callSessionRef.current = callSession;
@@ -248,7 +257,201 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
     pendingIceRef.current = [];
     incomingOfferRef.current = null;
+    try {
+      (window as any).MarketBDMedia?.resetAudioMode?.();
+    } catch {}
   }, [stopTones]);
+
+  const openNativeMediaSettings = useCallback(() => {
+    try {
+      (window as any).MarketBDMedia?.openAppSettings?.();
+    } catch {}
+  }, []);
+
+  const ensureAndroidNativePermissions = useCallback(
+    async (needCamera: boolean): Promise<{ mic: boolean; cam: boolean }> => {
+      if (typeof window === 'undefined') return { mic: true, cam: true };
+      const bridge = (window as any).MarketBDMedia;
+      if (!bridge || typeof bridge.hasAudioPermission !== 'function') {
+        return { mic: true, cam: true };
+      }
+
+      const initialMic = Boolean(bridge.hasAudioPermission());
+      const initialCam = !needCamera || Boolean(bridge.hasCameraPermission?.());
+      if (initialMic && initialCam) {
+        return { mic: true, cam: true };
+      }
+
+      return new Promise<{ mic: boolean; cam: boolean }>((resolve) => {
+        let settled = false;
+        const finish = (res: { mic: boolean; cam: boolean }) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timerId);
+          resolve(res);
+        };
+
+        const prevHandler = (window as any).__onMarketBdMediaPermissionResult;
+        (window as any).__onMarketBdMediaPermissionResult = (res: any) => {
+          try {
+            if (typeof prevHandler === 'function') prevHandler(res);
+          } catch {}
+          finish({
+            mic: Boolean(res?.mic ?? bridge.hasAudioPermission?.()),
+            cam: !needCamera || Boolean(res?.cam ?? bridge.hasCameraPermission?.()),
+          });
+        };
+
+        const timerId = window.setTimeout(() => {
+          finish({
+            mic: Boolean(bridge.hasAudioPermission?.()),
+            cam: !needCamera || Boolean(bridge.hasCameraPermission?.()),
+          });
+        }, 16000);
+
+        try {
+          bridge.requestMediaPermissions?.(needCamera);
+        } catch {
+          finish({
+            mic: Boolean(bridge.hasAudioPermission?.()),
+            cam: !needCamera || Boolean(bridge.hasCameraPermission?.()),
+          });
+        }
+      });
+    },
+    []
+  );
+
+  const acquireCallMediaStream = useCallback(
+    async (callType: 'audio' | 'video'): Promise<MediaStream> => {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const err = new Error('UNSUPPORTED');
+        (err as any).issueType = 'unsupported';
+        throw err;
+      }
+
+      const nativeStatus = await ensureAndroidNativePermissions(callType === 'video');
+      if (!nativeStatus.mic) {
+        const err = new Error('NotAllowedError');
+        err.name = 'NotAllowedError';
+        (err as any).issueType = 'denied';
+        throw err;
+      }
+
+      const tryVideo = callType === 'video' && nativeStatus.cam;
+      let lastError: any = null;
+
+      if (tryVideo) {
+        const videoAttempts: MediaStreamConstraints[] = [
+          {
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+            video: {
+              facingMode: 'user',
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          },
+          { audio: true, video: true },
+        ];
+        for (const constraints of videoAttempts) {
+          try {
+            return await navigator.mediaDevices.getUserMedia(constraints);
+          } catch (e) {
+            lastError = e;
+          }
+        }
+      }
+
+      const audioAttempts: MediaStreamConstraints[] = [
+        {
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        },
+        { audio: true },
+      ];
+      for (const constraints of audioAttempts) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (e) {
+          lastError = e;
+        }
+      }
+
+      throw lastError || new Error('NotAllowedError');
+    },
+    [ensureAndroidNativePermissions]
+  );
+
+  const classifyMediaError = useCallback(
+    (err: any, callType: 'audio' | 'video', isAnswering = false): {
+      issue: 'denied' | 'hardware' | 'busy' | 'unsupported';
+      message: string;
+    } => {
+      const name = String(err?.name || '');
+      const msg = String(err?.message || '').toLowerCase();
+      const explicitIssue = (err as any)?.issueType;
+
+      if (explicitIssue === 'unsupported') {
+        return {
+          issue: 'unsupported',
+          message:
+            language === 'bn'
+              ? 'এই ব্রাউজারে ইন-অ্যাপ কল সাপোর্ট করছে না। সরাসরি ফোন কল বা কলব্যাক অপশন ব্যবহার করুন।'
+              : 'In-app calling is unavailable in this browser. Use direct phone call or callback below.',
+        };
+      }
+
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || msg.includes('requested device not found')) {
+        return {
+          issue: 'hardware',
+          message:
+            language === 'bn'
+              ? 'এই ডিভাইসে সক্রিয় মাইক্রোফোন বা ক্যামেরা পাওয়া যায়নি। মাইক্রোফোন সংযুক্ত করে পুনরায় চেষ্টা করুন।'
+              : 'No active microphone/camera was detected on this device.',
+        };
+      }
+
+      if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError' || msg.includes('could not start')) {
+        return {
+          issue: 'busy',
+          message:
+            language === 'bn'
+              ? 'অন্য কোনো অ্যাপ মাইক্রোফোন বা ক্যামেরা ব্যবহার করছে। সেটি বন্ধ করে পুনরায় চেষ্টা করুন।'
+              : 'Microphone/camera is currently busy in another app. Close it and retry.',
+        };
+      }
+
+      const targetLabel =
+        callType === 'video'
+          ? language === 'bn'
+            ? 'মাইক্রোফোন ও ক্যামেরা'
+            : 'microphone and camera'
+          : language === 'bn'
+          ? 'মাইক্রোফোন'
+          : 'microphone';
+
+      return {
+        issue: 'denied',
+        message: isAndroidApp
+          ? language === 'bn'
+            ? `${targetLabel} পারমিশন চালু নেই। নিচের "অ্যাপ সেটিংস খুলুন" বাটনে ট্যাপ করে Microphone${callType === 'video' ? ' ও Camera' : ''} Allow দিন, অথবা কলব্যাক পাঠান।`
+            : `${targetLabel} permission is disabled. Tap "Open App Settings" below to allow access.`
+          : language === 'bn'
+          ? isAnswering
+            ? `${targetLabel} পারমিশন না থাকায় কল রিসিভ করা যায়নি। ব্রাউজার অ্যাড্রেস বারের 🔒 আইকন থেকে Allow করুন।`
+            : `${targetLabel} পারমিশন চালু নেই। ব্রাউজার অ্যাড্রেস বারের 🔒/সেটিংস আইকন থেকে Allow দিয়ে পুনরায় চেষ্টা করুন।`
+          : `Permission denied for ${targetLabel}. Please allow media access in browser/app settings and retry.`,
+      };
+    },
+    [isAndroidApp, language]
+  );
 
   const sendWs = useCallback((payload: Record<string, any>): boolean => {
     const ws = wsRef.current;
@@ -629,6 +832,7 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
 
       const requestedCallType: 'audio' | 'video' = params.callType === 'video' ? 'video' : 'audio';
+      lastStartParamsRef.current = params;
       const callId = `call-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
       cleanupMediaAndPeer();
@@ -658,71 +862,24 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       // Play initial ringback immediately on click
       startTone('ringback');
+      try {
+        (window as any).MarketBDMedia?.setSpeakerphoneOn?.(requestedCallType === 'video');
+      } catch {}
 
-      // 1. Acquire microphone (and camera if video call)
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        cleanupMediaAndPeer();
-        setCallSession(prev =>
-          prev && prev.callId === callId
-            ? {
-                ...prev,
-                status: 'error',
-                errorMessage:
-                  language === 'bn'
-                    ? 'এই ব্রাউজারে কল সাপোর্ট করছে না। অনুগ্রহ করে সরাসরি ফোন কল বা কলব্যাক অপশন ব্যবহার করুন।'
-                    : 'Media calling is unavailable in this browser. Use direct phone call or callback request below.',
-              }
-            : prev
-        );
-        return;
-      }
-
+      // 1. Acquire microphone (and camera if video call) with native permission pre-flight & fallbacks
       let stream: MediaStream;
       try {
-        if (requestedCallType === 'video') {
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              },
-              video: {
-                facingMode: 'user',
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
-              },
-            });
-          } catch {
-            // Fall back cleanly to audio-only if camera hardware/permission is absent
-            stream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              },
-            });
-          }
-        } else {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
-          });
-        }
-      } catch {
+        stream = await acquireCallMediaStream(requestedCallType);
+      } catch (mediaErr: any) {
+        const classified = classifyMediaError(mediaErr, requestedCallType, false);
         cleanupMediaAndPeer();
         setCallSession(prev =>
           prev && prev.callId === callId
             ? {
                 ...prev,
                 status: 'error',
-                errorMessage:
-                  language === 'bn'
-                    ? 'মাইক্রোফোন/ক্যামেরা অনুমতি দেওয়া হয়নি। কল করতে ব্রাউজারের অ্যাক্সেস Allow করুন।'
-                    : 'Microphone/camera permission denied. Please allow media access to place a call.',
+                permissionIssue: classified.issue,
+                errorMessage: classified.message,
               }
             : prev
         );
@@ -814,6 +971,8 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     },
     [
+      acquireCallMediaStream,
+      classifyMediaError,
       cleanupMediaAndPeer,
       createConfiguredPeerConnection,
       currentUser,
@@ -828,6 +987,13 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ]
   );
 
+  const retryLastCall = useCallback(async () => {
+    const params = lastStartParamsRef.current;
+    if (params) {
+      await startAudioCall(params);
+    }
+  }, [startAudioCall]);
+
   const answerIncomingCall = useCallback(async () => {
     const current = callSessionRef.current;
     const offer = incomingOfferRef.current;
@@ -835,42 +1001,15 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     stopTones();
     setCallSession(prev => (prev ? { ...prev, status: 'connecting' } : prev));
+    try {
+      (window as any).MarketBDMedia?.setSpeakerphoneOn?.(current.callType === 'video');
+    } catch {}
 
     let stream: MediaStream;
     try {
-      if (current.callType === 'video') {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
-            video: {
-              facingMode: 'user',
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-          });
-        } catch {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
-          });
-        }
-      } else {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
-      }
-    } catch {
+      stream = await acquireCallMediaStream(current.callType);
+    } catch (mediaErr: any) {
+      const classified = classifyMediaError(mediaErr, current.callType, true);
       sendWs({ type: 'call:reject', callId: current.callId, reason: 'mic_denied' });
       cleanupMediaAndPeer();
       setCallSession(prev =>
@@ -878,10 +1017,8 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ? {
               ...prev,
               status: 'error',
-              errorMessage:
-                language === 'bn'
-                  ? 'মাইক্রোফোন অনুমতি না থাকায় কল রিসিভ করা যায়নি।'
-                  : 'Microphone permission required to answer call.',
+              permissionIssue: classified.issue,
+              errorMessage: classified.message,
             }
           : prev
       );
@@ -918,7 +1055,7 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       cleanupMediaAndPeer();
       setCallSession(prev => (prev ? { ...prev, status: 'error' } : prev));
     }
-  }, [cleanupMediaAndPeer, createConfiguredPeerConnection, language, sendWs, stopTones]);
+  }, [acquireCallMediaStream, classifyMediaError, cleanupMediaAndPeer, createConfiguredPeerConnection, sendWs, stopTones]);
 
   const declineIncomingCall = useCallback(() => {
     const current = callSessionRef.current;
@@ -972,6 +1109,9 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (remoteAudioRef.current) {
         remoteAudioRef.current.volume = nextSpeaker ? 1.0 : 0.8;
       }
+      try {
+        (window as any).MarketBDMedia?.setSpeakerphoneOn?.(nextSpeaker);
+      } catch {}
       return { ...prev, isSpeakerOn: nextSpeaker };
     });
   }, []);
@@ -1068,7 +1208,10 @@ export const AudioCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         wsConnected,
         localStream,
         remoteStream,
+        isAndroidApp,
         startAudioCall,
+        retryLastCall,
+        openNativeMediaSettings,
         answerIncomingCall,
         declineIncomingCall,
         hangupCall,

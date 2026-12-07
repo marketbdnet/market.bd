@@ -25,6 +25,7 @@ import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
@@ -35,10 +36,12 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
@@ -120,7 +123,9 @@ public class MainActivity extends AppCompatActivity {
     private String currentCameraPhotoPath;
     private WebChromeClient.FileChooserParams pendingFileChooserParams;
     private boolean pendingPreferCamera = false;
-    private PermissionRequest pendingWebPermissionRequest;
+    private final List<PermissionRequest> pendingWebPermissionRequests = new ArrayList<>();
+    private boolean awaitingMediaPermissionResult = false;
+    private boolean isChatScreenProtected = false;
     private long pausedAtMs = 0;
     private long activeApkDownloadId = -1L;
     private long nativeSplashStartedAtMs = 0L;
@@ -279,31 +284,139 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private class MediaSecurityBridge {
+        @JavascriptInterface
+        public boolean hasAudioPermission() {
+            return ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public boolean hasCameraPermission() {
+            return ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestMediaPermissions(final boolean includeCamera) {
+            mainHandler.post(() -> {
+                List<String> needed = new ArrayList<>();
+                if (!hasAudioPermission()) {
+                    needed.add(Manifest.permission.RECORD_AUDIO);
+                }
+                if (includeCamera && !hasCameraPermission()) {
+                    needed.add(Manifest.permission.CAMERA);
+                }
+                if (needed.isEmpty()) {
+                    notifyJsMediaPermissions(hasAudioPermission(), hasCameraPermission());
+                    return;
+                }
+                if (!awaitingMediaPermissionResult) {
+                    awaitingMediaPermissionResult = true;
+                    mediaPermissionsLauncher.launch(needed.toArray(new String[0]));
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openAppSettings() {
+            mainHandler.post(() -> {
+                try {
+                    Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.fromParts("package", getPackageName(), null));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setSpeakerphoneOn(final boolean speakerOn) {
+            mainHandler.post(() -> {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (am != null) {
+                        am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                        am.setSpeakerphoneOn(speakerOn);
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void resetAudioMode() {
+            mainHandler.post(() -> {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (am != null) {
+                        am.setSpeakerphoneOn(false);
+                        am.setMode(AudioManager.MODE_NORMAL);
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setChatScreenProtection(final boolean enabled) {
+            mainHandler.post(() -> {
+                isChatScreenProtected = enabled;
+                if (enabled) {
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                } else {
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            });
+        }
+    }
+
+    private void notifyJsMediaPermissions(boolean micGranted, boolean camGranted) {
+        if (webView == null) return;
+        mainHandler.post(() -> {
+            if (webView != null) {
+                String js = "window.__onMarketBdMediaPermissionResult && window.__onMarketBdMediaPermissionResult({mic:"
+                        + micGranted + ",cam:" + camGranted + "});";
+                webView.evaluateJavascript(js, null);
+            }
+        });
+    }
+
     // Runtime CAMERA & RECORD_AUDIO permission launcher for WebRTC voice/video calls & camera capture
     private final ActivityResultLauncher<String[]> mediaPermissionsLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
             grants -> {
-                if (pendingWebPermissionRequest != null) {
-                    final PermissionRequest req = pendingWebPermissionRequest;
-                    pendingWebPermissionRequest = null;
-                    boolean camOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-                    boolean micOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-                    List<String> grantedResources = new ArrayList<>();
-                    if (req.getResources() != null) {
-                        for (String res : req.getResources()) {
-                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && camOk) {
-                                grantedResources.add(res);
-                            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) && micOk) {
-                                grantedResources.add(res);
-                            } else if (!PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
-                                grantedResources.add(res);
+                awaitingMediaPermissionResult = false;
+                boolean camOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                boolean micOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+
+                notifyJsMediaPermissions(micOk, camOk);
+
+                if (!pendingWebPermissionRequests.isEmpty()) {
+                    List<PermissionRequest> requestsToResolve = new ArrayList<>(pendingWebPermissionRequests);
+                    pendingWebPermissionRequests.clear();
+                    for (PermissionRequest req : requestsToResolve) {
+                        try {
+                            String[] resources = req.getResources();
+                            if (resources == null || resources.length == 0) {
+                                req.deny();
+                                continue;
                             }
+                            boolean needsVideo = false;
+                            boolean needsAudio = false;
+                            for (String res : resources) {
+                                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) needsVideo = true;
+                                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) needsAudio = true;
+                            }
+                            boolean allSatisfied = (!needsVideo || camOk) && (!needsAudio || micOk);
+                            if (allSatisfied) {
+                                req.grant(resources);
+                            } else {
+                                req.deny();
+                            }
+                        } catch (Exception ignored) {
                         }
-                    }
-                    if (!grantedResources.isEmpty()) {
-                        req.grant(grantedResources.toArray(new String[0]));
-                    } else {
-                        req.deny();
                     }
                 }
 
@@ -311,7 +424,6 @@ public class MainActivity extends AppCompatActivity {
                     WebChromeClient.FileChooserParams params = pendingFileChooserParams;
                     pendingFileChooserParams = null;
                     pendingPreferCamera = false;
-                    boolean camOk = ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
                     if (camOk) {
                         launchCameraOrChooser(params, true);
                     } else {
@@ -472,9 +584,10 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
 
-        // Register Google SMS Retriever + Push Notification JS bridges
+        // Register Google SMS Retriever + Push Notification + Media/Security JS bridges
         webView.addJavascriptInterface(new SmsRetrieverBridge(), "MarketBDSmsRetriever");
         webView.addJavascriptInterface(new PushBridge(), "MarketBDPush");
+        webView.addJavascriptInterface(new MediaSecurityBridge(), "MarketBDMedia");
 
         // 4. Setup WebViewClient with fast error recovery and watchdog cancellation
         webView.setWebViewClient(new WebViewClient() {
@@ -596,6 +709,19 @@ public class MainActivity extends AppCompatActivity {
             public void onPermissionRequest(final PermissionRequest request) {
                 if (request == null) return;
                 runOnUiThread(() -> {
+                    Uri origin = request.getOrigin();
+                    String originStr = origin != null ? origin.toString() : "";
+                    boolean trustedOrigin = originStr.isEmpty()
+                            || originStr.startsWith("https://marketbd.net")
+                            || originStr.startsWith("https://www.marketbd.net")
+                            || originStr.startsWith("http://localhost")
+                            || originStr.startsWith("https://localhost")
+                            || originStr.startsWith("http://127.0.0.1");
+                    if (!trustedOrigin) {
+                        request.deny();
+                        return;
+                    }
+
                     String[] resources = request.getResources();
                     List<String> neededPermissions = new ArrayList<>();
                     if (resources != null) {
@@ -612,8 +738,11 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                     if (!neededPermissions.isEmpty()) {
-                        pendingWebPermissionRequest = request;
-                        mediaPermissionsLauncher.launch(neededPermissions.toArray(new String[0]));
+                        pendingWebPermissionRequests.add(request);
+                        if (!awaitingMediaPermissionResult) {
+                            awaitingMediaPermissionResult = true;
+                            mediaPermissionsLauncher.launch(neededPermissions.toArray(new String[0]));
+                        }
                     } else {
                         request.grant(resources);
                     }

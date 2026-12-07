@@ -18,6 +18,8 @@ import {
   WifiOff,
   CheckCircle2,
   Sparkles,
+  Settings,
+  RotateCcw,
 } from 'lucide-react';
 
 function formatCallDuration(seconds: number): string {
@@ -32,6 +34,9 @@ export const AudioCallOverlay: React.FC = () => {
     callSession,
     localStream,
     remoteStream,
+    isAndroidApp,
+    retryLastCall,
+    openNativeMediaSettings,
     answerIncomingCall,
     declineIncomingCall,
     hangupCall,
@@ -412,6 +417,32 @@ export const AudioCallOverlay: React.FC = () => {
                 </p>
 
                 <div className="flex flex-col gap-2">
+                  {status === 'error' && callSession.direction === 'outgoing' && (
+                    <button
+                      type="button"
+                      onClick={() => retryLastCall()}
+                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:brightness-110 text-white font-extrabold text-xs flex items-center justify-center gap-2 transition shadow-md cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>{isBn ? 'পুনরায় কল চেষ্টা করুন' : 'Retry Call Now'}</span>
+                    </button>
+                  )}
+
+                  {status === 'error' && callSession.permissionIssue === 'denied' && isAndroidApp && (
+                    <button
+                      type="button"
+                      onClick={openNativeMediaSettings}
+                      className="w-full py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                    >
+                      <Settings className="w-4 h-4" />
+                      <span>
+                        {isBn
+                          ? 'অ্যাপ সেটিংস খুলুন (মাইক/ক্যামেরা Allow)'
+                          : 'Open App Settings (Allow Mic/Cam)'}
+                      </span>
+                    </button>
+                  )}
+
                   {callSession.telLink && (
                     <a
                       href={callSession.telLink}

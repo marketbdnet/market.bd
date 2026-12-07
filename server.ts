@@ -79,6 +79,7 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-XSS-Protection', '1; mode=block');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'microphone=(self), camera=(self), geolocation=(self)');
     res.setHeader('X-Powered-By', 'MarketBD.Net Engine');
     next();
   });

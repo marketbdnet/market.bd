@@ -9,7 +9,12 @@ import { setGlobalCategoryImageOverrides, getSecondLevelImageUrl, getSubcategory
 import { checkAndExpireAds, renewExpiredAd } from '../utils/adExpiryEngine';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold, isProductExpired, makeApprovedProduct, makePendingProduct, makeRejectedProduct } from '../utils/productStatus';
 import { sendLocalBrowserPushNotification, requestWebPushPermission, registerAndSyncDeviceToken, connectPushStream, dispatchFreePushEvent, parseNotificationRoute, PushEventCategory } from '../services/pushNotificationService';
-import { triggerAdLiveNotification } from '../services/smsService';
+import {
+  triggerAdLiveNotification,
+  syncRegisteredAccountIndex,
+  computePhoneRegistryHash,
+  toCanonicalBDPhone
+} from '../services/smsService';
 import { DEFAULT_FESTIVAL_GREETING } from '../components/Navbar/FestivalGreetingDisplay';
 import {
   db,
@@ -28,7 +33,7 @@ import {
   onAuthStateChanged,
   signOut
 } from '../lib/firebase';
-import { doc, onSnapshot, collection, getDoc, query, where } from 'firebase/firestore';
+import { doc, onSnapshot, collection, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { INITIAL_ADMIN_LOGS, saveAdminLogToFirestore, subscribeToFirestoreAdminLogs, fetchAllAdminLogsFromFirestore, formatAdminLogTimestamp } from '../services/adminLogService';
 import {
   REACTIONS_STORAGE_KEY,
@@ -1905,6 +1910,71 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             storage.setItem('marketbd_is_logged_in', 'true');
             storage.setItem('marketbd_user_role', profile.role || 'seller');
             storage.setItem('marketbd_auth_user', JSON.stringify(sanitizeUserProfileForCloud(profile)));
+
+            // Once per session: Admin backfills Firestore /users into settings/registered_users, phone_registry & server index
+            if (isFirebaseAdminUser(fbUser) && !(window as any).__marketbdAdminDirSynced) {
+              (window as any).__marketbdAdminDirSynced = true;
+              getDocs(collection(db, 'users'))
+                .then(async (usersSnap) => {
+                  const firestoreUsers = usersSnap.docs.map(d => ({
+                    id: d.id,
+                    ...(d.data() as any),
+                  }));
+                  if (firestoreUsers.length === 0) return;
+
+                  setRegisteredUsersState(prev => {
+                    const map = new Map<string, UserProfile>();
+                    (Array.isArray(prev) ? prev : []).forEach(u => {
+                      if (u && (u.id || u.phone)) map.set(u.id || u.phone, u);
+                    });
+                    firestoreUsers.forEach((u: any) => {
+                      const key = u.id || u.phone;
+                      if (!key) return;
+                      const existing = map.get(key);
+                      const pw = u.password || existing?.password;
+                      map.set(key, existing ? { ...existing, ...u, ...(pw ? { password: pw } : {}) } : u);
+                    });
+                    const merged = Array.from(map.values());
+                    storage.setItem('marketbd_registered_users', JSON.stringify(merged));
+                    syncToCloud('registered_users', merged);
+                    syncRegisteredAccountIndex({
+                      entries: merged.slice(0, 500).map(u => ({
+                        phone: toCanonicalBDPhone(u.phone) || u.phone || undefined,
+                        email: u.email || undefined,
+                        authEmailHint: u.email || undefined,
+                        uid: u.id,
+                        name: u.name,
+                        authProvider: u.authProvider,
+                        isBlocked: Boolean(u.isBlocked || u.status === 'blocked'),
+                        blockedReason: u.blockedReason,
+                      })),
+                    }).catch(() => {});
+                    return merged;
+                  });
+
+                  for (const u of firestoreUsers.slice(0, 40)) {
+                    const cPhone = toCanonicalBDPhone(u.phone);
+                    if (!cPhone) continue;
+                    const hash = await computePhoneRegistryHash(cPhone);
+                    if (!hash) continue;
+                    await safeFirestoreSetDoc(
+                      doc(db, 'phone_registry', hash),
+                      {
+                        registered: true,
+                        uid: String(u.id || '').slice(0, 128),
+                        ...(u.email ? { authEmailHint: String(u.email).trim().toLowerCase().slice(0, 160) } : {}),
+                        hasEmail: Boolean(u.email && !String(u.email).toLowerCase().endsWith('@marketbd.net')),
+                        authProvider: String(u.authProvider || 'firebase').slice(0, 40),
+                        isBlocked: Boolean(u.isBlocked || u.status === 'blocked'),
+                        ...(u.blockedReason ? { blockedReason: String(u.blockedReason).slice(0, 240) } : {}),
+                        updatedAt: new Date().toISOString(),
+                      },
+                      { merge: true }
+                    ).catch(() => {});
+                  }
+                })
+                .catch(() => {});
+            }
           }, (err) => {
             if (err?.code !== 'cancelled') {
               console.warn('[Firebase Auth] Firestore user profile sync notice:', err?.message || err);
@@ -3887,6 +3957,33 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             { merge: true }
           ).catch(() => {});
         }
+
+        const canonicalTargetPhone = toCanonicalBDPhone(targetUser.phone);
+        syncRegisteredAccountIndex({
+          phone: canonicalTargetPhone || undefined,
+          email: targetUser.email || undefined,
+          authEmailHint: targetUser.email || undefined,
+          uid: targetUser.id,
+          name: targetUser.name,
+          isBlocked: Boolean(isNowBlocked),
+          blockedReason: isNowBlocked ? (targetUser.blockedReason || 'Admin policy violation') : '',
+        }).catch(() => {});
+        if (canonicalTargetPhone && auth.currentUser) {
+          computePhoneRegistryHash(canonicalTargetPhone).then(hash => {
+            if (!hash) return;
+            safeFirestoreSetDoc(
+              doc(db, 'phone_registry', hash),
+              {
+                registered: true,
+                uid: String(targetUser.id).slice(0, 128),
+                isBlocked: Boolean(isNowBlocked),
+                blockedReason: isNowBlocked ? String(targetUser.blockedReason || 'Admin policy violation').slice(0, 240) : '',
+                updatedAt: new Date().toISOString(),
+              },
+              { merge: true }
+            ).catch(() => {});
+          }).catch(() => {});
+        }
       }
 
       return updated;
@@ -4207,6 +4304,34 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         },
         { merge: true }
       ).catch(() => {});
+    }
+
+    // Keep cross-device server directory & phone_registry up to date for OTP/reset lookup
+    const canonicalLoginP = toCanonicalBDPhone(profile.phone);
+    syncRegisteredAccountIndex({
+      phone: canonicalLoginP || undefined,
+      email: profile.email || undefined,
+      authEmailHint: profile.email || undefined,
+      uid: profile.id,
+      name: profile.name,
+      authProvider: profile.authProvider,
+    }).catch(() => {});
+    if (canonicalLoginP && auth.currentUser) {
+      computePhoneRegistryHash(canonicalLoginP).then(hash => {
+        if (!hash) return;
+        safeFirestoreSetDoc(
+          doc(db, 'phone_registry', hash),
+          {
+            registered: true,
+            uid: String(profile.id).slice(0, 128),
+            ...(profile.email ? { authEmailHint: String(profile.email).trim().toLowerCase().slice(0, 160) } : {}),
+            hasEmail: Boolean(profile.email && !String(profile.email).toLowerCase().endsWith('@marketbd.net')),
+            authProvider: String(profile.authProvider || 'manual').slice(0, 40),
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        ).catch(() => {});
+      }).catch(() => {});
     }
 
     // Record active Admin session metadata without auto-evicting Web & Android companions
