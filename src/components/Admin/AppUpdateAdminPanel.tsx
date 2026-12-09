@@ -31,7 +31,13 @@ import {
   checkAndRequestMicrophone,
   PermissionStatusResult
 } from '../../utils/permissionUtils';
-import { downloadApkFile, formatDirectApkUrl, uploadApkFileToServer } from '../../utils/apkDownloadHelper';
+import {
+  downloadApkFile,
+  formatDirectApkUrl,
+  getApkServerStatus,
+  uploadApkFileToServer,
+  ApkServerStatus
+} from '../../utils/apkDownloadHelper';
 import { getAdminAuthStatus, verifyAdminPassword, claimAdminPassword } from '../../utils/adminAuth';
 import { downloadIosAppProfile, formatDirectIosUrl } from '../../utils/iosDownloadHelper';
 
@@ -64,8 +70,19 @@ export const AppUpdateAdminPanel: React.FC = () => {
   const [pendingApkFile, setPendingApkFile] = useState<File | null>(null);
   const [needsAdminPasscode, setNeedsAdminPasscode] = useState<'verify' | 'claim' | null>(null);
   const [inlineAdminPasscode, setInlineAdminPasscode] = useState('');
+  const [liveApkStatus, setLiveApkStatus] = useState<ApkServerStatus | null>(null);
+  const [copiedApkShareUrl, setCopiedApkShareUrl] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const refreshLiveApkStatus = async () => {
+    const status = await getApkServerStatus();
+    setLiveApkStatus(status);
+  };
+
+  useEffect(() => {
+    refreshLiveApkStatus();
+  }, []);
 
   useEffect(() => {
     const incoming = String(appRelease.apkDownloadUrl || '').trim();
@@ -301,6 +318,7 @@ export const AppUpdateAdminPanel: React.FC = () => {
         apkDownloadUrl: liveUrl,
         publishedAt: new Date().toISOString()
       });
+      refreshLiveApkStatus();
       return;
     }
 
@@ -434,6 +452,7 @@ export const AppUpdateAdminPanel: React.FC = () => {
     });
 
     setPublishSuccess(true);
+    refreshLiveApkStatus();
     setTimeout(() => setPublishSuccess(false), 4000);
   };
 
@@ -722,15 +741,51 @@ export const AppUpdateAdminPanel: React.FC = () => {
 
           {/* APK Download & File Management Section */}
           <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <label className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Download className="w-4 h-4 text-emerald-600" />
                 <span>{language === 'bn' ? 'অ্যান্ড্রয়েড APK ডাউনলোড লিংক ও ফাইল' : 'Android APK Download URL & File'}</span>
               </label>
               <span className="text-[10px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full">
-                {language === 'bn' ? 'বাস্তব ডাউনলোড' : 'Direct Download'}
+                {liveApkStatus?.available
+                  ? `${language === 'bn' ? 'লাইভ সচল' : 'Live Ready'}${
+                      typeof liveApkStatus.sizeBytes === 'number' && liveApkStatus.sizeBytes > 0
+                        ? ` (${(liveApkStatus.sizeBytes / (1024 * 1024)).toFixed(2)} MB)`
+                        : ''
+                    }`
+                  : (language === 'bn' ? 'বাস্তব ডাউনলোড' : 'Direct Download')}
               </span>
             </div>
+
+            {liveApkStatus?.available && (
+              <div className="p-2.5 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+                <div className="text-emerald-900 dark:text-emerald-200 font-bold">
+                  <span>
+                    {liveApkStatus.source === 'local' || liveApkStatus.source === 'static'
+                      ? (language === 'bn' ? 'সার্ভারে সংরক্ষিত APK:' : 'Stored on Server:')
+                      : liveApkStatus.source === 'github_release'
+                        ? (language === 'bn' ? 'গিটহাব রিলিজ লাইভ APK:' : 'GitHub Release Live APK:')
+                        : (language === 'bn' ? 'এক্সটার্নাল ক্লাউড APK:' : 'External Cloud APK:')}
+                  </span>{' '}
+                  <span className="font-mono text-emerald-700 dark:text-emerald-300 select-all">
+                    {typeof window !== 'undefined' ? `${window.location.origin}/api/download/apk` : '/api/download/apk'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const fullShareUrl = typeof window !== 'undefined' ? `${window.location.origin}/api/download/apk` : 'https://marketbd.net/api/download/apk';
+                    navigator.clipboard?.writeText(fullShareUrl);
+                    setCopiedApkShareUrl(true);
+                    setTimeout(() => setCopiedApkShareUrl(false), 2200);
+                  }}
+                  className="px-2.5 py-1 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold flex items-center gap-1 cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  {copiedApkShareUrl ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedApkShareUrl ? (language === 'bn' ? 'লিংক কপি হয়েছে' : 'Copied') : (language === 'bn' ? 'ডাউনলোড লিংক কপি' : 'Copy APK Link')}</span>
+                </button>
+              </div>
+            )}
 
             <div>
               <input

@@ -136,7 +136,7 @@ export const AppUpdateModal: React.FC = () => {
             <div>
               <span className="bg-emerald-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1 mb-1">
                 <Sparkles className="w-3 h-3 text-slate-950" />
-                {language === 'bn' ? 'গুগল প্লে স্টোর অ্যাপ আপডেট আবশ্যক' : 'Google Play Store Update Required'}
+                {language === 'bn' ? 'অ্যান্ড্রয়েড অ্যাপ নতুন ভার্সন উপলব্ধ' : 'New Android App Update Available'}
               </span>
               <h3 className="text-base sm:text-lg font-black leading-tight text-white">
                 {language === 'bn' ? appRelease.titleBn : appRelease.titleEn}
@@ -150,7 +150,7 @@ export const AppUpdateModal: React.FC = () => {
               <strong className="text-amber-400 font-mono">{userInstalledVersion}</strong>
             </span>
             <span className="text-slate-300">
-              {language === 'bn' ? 'প্লে স্টোর ভার্সন:' : 'Play Store:'}{' '}
+              {language === 'bn' ? 'নতুন ভার্সন:' : 'Latest:'}{' '}
               <strong className="text-emerald-400 font-mono font-black">{appRelease.version}</strong>
             </span>
           </div>
@@ -163,12 +163,18 @@ export const AppUpdateModal: React.FC = () => {
             <AlertOctagon className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <span className="block font-black text-amber-600 dark:text-amber-400 uppercase text-[11px] tracking-wider">
-                {language === 'bn' ? '⚠️ আপডেট না করলে অ্যাপ ব্যবহার নিষিদ্ধ' : '⚠️ MANDATORY APP UPDATE'}
+                {appRelease.isMandatory
+                  ? (language === 'bn' ? '⚠️ আপডেট না করলে অ্যাপ ব্যবহার নিষিদ্ধ' : '⚠️ MANDATORY APP UPDATE')
+                  : (language === 'bn' ? '🚀 নতুন আপডেট ইনস্টল করুন' : '🚀 INSTALL NEW UPDATE')}
               </span>
               <p className="leading-snug">
-                {language === 'bn'
-                  ? 'গুগল প্লে স্টোর থেকে অ্যাপটি আপডেট না করা পর্যন্ত ওয়েবসাইটে এবং অ্যাপে প্রবেশ করা যাবে না।'
-                  : 'You must update the app from Google Play Store to browse the website or access services.'}
+                {appRelease.isMandatory
+                  ? (language === 'bn'
+                      ? 'নতুন APK ইনস্টল না করা পর্যন্ত ওয়েবসাইটে এবং অ্যাপে প্রবেশ করা যাবে না।'
+                      : 'You must install the latest APK update to continue using the app.')
+                  : (language === 'bn'
+                      ? 'নতুন ফিচার ও সুরক্ষা পেতে সরাসরি নতুন APK ডাউনলোড করে মোবাইলে ইনস্টল করুন।'
+                      : 'Download and install the latest APK directly to get new features and security fixes.')}
               </p>
             </div>
           </div>
@@ -204,15 +210,22 @@ export const AppUpdateModal: React.FC = () => {
           ) : (
             <>
               <button
-                onClick={handleOpenPlayStore}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-98 text-white font-black text-sm rounded-2xl transition shadow-xl cursor-pointer flex items-center justify-center gap-2 text-center"
+                type="button"
+                onClick={handleDownloadApk}
+                disabled={isDownloadingApk}
+                className="w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-98 text-white font-black text-sm rounded-2xl transition shadow-xl cursor-pointer flex items-center justify-center gap-2 text-center disabled:opacity-60"
               >
-                <ExternalLink className="w-5 h-5 text-white animate-pulse" />
-                <span>{language === 'bn' ? 'গুগল প্লে স্টোরে আপডেট করুন' : 'Update on Google Play Store'}</span>
+                <Download className={`w-5 h-5 text-white ${isDownloadingApk ? 'animate-bounce' : ''}`} />
+                <span>
+                  {isDownloadingApk
+                    ? (language === 'bn' ? 'নতুন APK ডাউনলোড হচ্ছে...' : 'Downloading Latest APK...')
+                    : (language === 'bn' ? `নতুন APK (v${appRelease.version}) ডাউনলোড ও ইনস্টল` : `Download & Install APK (v${appRelease.version})`)}
+                </span>
               </button>
 
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={handleSyncAfterUpdate}
                   disabled={isUpdating}
                   className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold text-xs rounded-xl transition border border-slate-700 shadow-sm cursor-pointer flex items-center justify-center gap-1.5"
@@ -225,30 +238,32 @@ export const AppUpdateModal: React.FC = () => {
                   ) : (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{language === 'bn' ? 'আপডেট শেষ? রিফ্রেশ ও প্রবেশ করুন' : 'Updated? Sync & Access'}</span>
+                      <span>{language === 'bn' ? 'আপডেট শেষ? অ্যাপে প্রবেশ করুন' : 'Updated? Sync & Access'}</span>
                     </>
                   )}
                 </button>
 
                 <button
-                  onClick={handleDownloadApk}
-                  disabled={isDownloadingApk}
-                  className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition border border-slate-700 cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                  title="Direct APK Download"
+                  type="button"
+                  onClick={handleOpenPlayStore}
+                  className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition border border-slate-700 cursor-pointer flex items-center gap-1.5"
+                  title="Google Play Store"
                 >
-                  <Download className={`w-3.5 h-3.5 text-teal-400 ${isDownloadingApk ? 'animate-bounce' : ''}`} />
-                  <span>{isDownloadingApk ? '...' : 'APK'}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Play Store</span>
                 </button>
               </div>
 
               {apkDownloadDone && (
-                <p className="text-[10px] text-emerald-500 font-bold text-center animate-in fade-in">
-                  {language === 'bn' ? '✅ APK ডাউনলোড শুরু হয়েছে!' : '✅ APK download started!'}
+                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold text-center animate-in fade-in">
+                  {language === 'bn'
+                    ? '✅ Download ফোল্ডারে APK সেভ হচ্ছে — ডাউনলোড শেষ হলে ইনস্টলার খুলবে!'
+                    : '✅ APK downloading to your Download folder — tap Install when prompted!'}
                 </p>
               )}
 
               {apkDownloadError && (
-                <p className="text-[10px] text-rose-500 font-bold text-center animate-in fade-in">
+                <p className="text-[11px] text-rose-500 font-bold text-center animate-in fade-in">
                   {apkDownloadError}
                 </p>
               )}

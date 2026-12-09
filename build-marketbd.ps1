@@ -10,7 +10,8 @@
 param(
     [switch]$SkipIconGen,
     [switch]$Release,
-    [switch]$SyncPublic
+    [switch]$SyncPublic,
+    [switch]$SkipPublicSync
 )
 
 $ErrorActionPreference = "Stop"
@@ -277,13 +278,23 @@ if ($FoundApk) {
     $DestUpdateApk = Join-Path -Path $UpdateDir -ChildPath "MarketBD.apk"
     Copy-Item -Path $FoundApk -Destination $DestUpdateApk -Force
 
-    if ($SyncPublic) {
+    $ShouldSyncPublic = (-not $SkipPublicSync) -or $SyncPublic
+    if ($ShouldSyncPublic) {
         $PublicDir = Join-Path -Path $ProjectRoot -ChildPath "public"
         if (-not (Test-Path $PublicDir)) {
             New-Item -ItemType Directory -Path $PublicDir -Force | Out-Null
         }
         $DestPublicApk = Join-Path -Path $PublicDir -ChildPath "MarketBD.apk"
         Copy-Item -Path $FoundApk -Destination $DestPublicApk -Force
+    }
+
+    $BuildGradlePath = Join-Path -Path $AndroidDir -ChildPath "app\build.gradle"
+    $GradleVerName = "2.6.0"
+    $GradleVerCode = "26"
+    if (Test-Path $BuildGradlePath) {
+        $GradleRaw = Get-Content $BuildGradlePath -Raw
+        if ($GradleRaw -match 'versionName\s+"([^"]+)"') { $GradleVerName = $matches[1] }
+        if ($GradleRaw -match 'versionCode\s+(\d+)') { $GradleVerCode = $matches[1] }
     }
 
     Write-Host ""
@@ -293,11 +304,12 @@ if ($FoundApk) {
     Write-Host ""
     Write-Host "  [OK] Android build successful ($ApkSizeMb MB)" -ForegroundColor Green
     Write-Host "  [OK] MarketBD APK saved to: $DestUpdateApk" -ForegroundColor Cyan
-    if ($SyncPublic) {
-        Write-Host "  [OK] Web APK synced to   : $DestPublicApk" -ForegroundColor Cyan
+    if ($ShouldSyncPublic) {
+        Write-Host "  [OK] Website APK synced to: $DestPublicApk" -ForegroundColor Cyan
     }
     Write-Host "  [INFO] App Name          : MarketBD" -ForegroundColor White
     Write-Host "  [INFO] Package ID        : com.marketbd.app" -ForegroundColor White
+    Write-Host "  [INFO] Version           : v$GradleVerName (Build $GradleVerCode)" -ForegroundColor White
     Write-Host "  [INFO] Target URL        : https://marketbd.net/" -ForegroundColor White
     Write-Host ""
 } else {
