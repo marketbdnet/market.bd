@@ -57,6 +57,7 @@ const CustomerCareChat = resilientLazy(() => import('./components/Chat/CustomerC
 const AdDeleteModal = resilientLazy(() => import('./components/Forms/AdDeleteModal'), 'AdDeleteModal');
 const InstallAppModal = resilientLazy(() => import('./components/InstallApp/InstallAppModal'), 'InstallAppModal');
 const AppUpdateModal = resilientLazy(() => import('./components/AppUpdate/AppUpdateModal'), 'AppUpdateModal');
+const GamesZoneRoot = resilientLazy(() => import('./games/GamesZoneRoot'), 'GamesZoneRoot');
 
 const MainContent: React.FC = () => {
   const {
@@ -134,6 +135,8 @@ const MainContent: React.FC = () => {
         setActiveTab('terms');
       } else if (path === '/help') {
         setActiveTab('help');
+      } else if (path === '/games' || path.startsWith('/games/')) {
+        setActiveTab('games');
       }
     };
     const handlePathPopState = (e: PopStateEvent) => {
@@ -144,6 +147,26 @@ const MainContent: React.FC = () => {
     window.addEventListener('popstate', handlePathPopState);
     return () => window.removeEventListener('popstate', handlePathPopState);
   }, [setActiveTab]);
+
+  const prevActiveTabRef = React.useRef(activeTab);
+  React.useEffect(() => {
+    const prev = prevActiveTabRef.current;
+    prevActiveTabRef.current = activeTab;
+    if (
+      prev === 'games' &&
+      activeTab !== 'games' &&
+      typeof window !== 'undefined' &&
+      window.location.pathname.toLowerCase().startsWith('/games')
+    ) {
+      try {
+        window.history.replaceState(
+          { ...(window.history.state || {}), marketbdNav: true, tab: activeTab },
+          '',
+          '/'
+        );
+      } catch {}
+    }
+  }, [activeTab]);
 
   // Smart Scroll Restoration: restore previous scrollY on Back, scroll to top on Forward
   React.useEffect(() => {
@@ -190,6 +213,8 @@ const MainContent: React.FC = () => {
         return language === 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy';
       case 'terms':
         return language === 'bn' ? 'ব্যবহারের শর্তাবলী' : 'Terms of Service';
+      case 'games':
+        return language === 'bn' ? 'মার্কেটবিডি গেমস' : 'MarketBD Games';
       default:
         return language === 'bn' ? 'হোম' : 'Home';
     }
@@ -222,6 +247,8 @@ const MainContent: React.FC = () => {
         return <PrivacyPolicyPage />;
       case 'terms':
         return <TermsOfServicePage />;
+      case 'games':
+        return <GamesZoneRoot />;
       default:
         return <HomePage />;
     }

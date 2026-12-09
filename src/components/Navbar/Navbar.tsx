@@ -43,7 +43,8 @@ import {
   PhoneCall,
   Settings,
   Grid,
-  Package
+  Package,
+  Gamepad2
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -405,6 +406,29 @@ export const Navbar: React.FC = () => {
               )}
             </button>
 
+            <button
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.history?.replaceState) {
+                  try {
+                    window.history.replaceState(
+                      { ...(window.history.state || {}), marketbdNav: true, tab: 'games', gameSlug: null },
+                      '',
+                      '/games'
+                    );
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  } catch {}
+                }
+                setActiveTab('games');
+              }}
+              className={`liquid-btn flex items-center justify-center gap-1 h-6 sm:h-6.5 px-2 cursor-pointer text-[10px] sm:text-[11px] font-black shrink-0 whitespace-nowrap ${
+                activeTab === 'games' ? 'liquid-btn-active' : ''
+              }`}
+              title={language === 'bn' ? 'মার্কেটবিডি গেমস' : 'MarketBD Games'}
+            >
+              <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>{language === 'bn' ? 'গেমস' : 'Games'}</span>
+            </button>
+
             {isAdmin && (
               <>
                 <button
@@ -692,6 +716,32 @@ export const Navbar: React.FC = () => {
                 {visibleWishlistCount}
               </span>
             )}
+          </button>
+
+          {/* 6B. Games */}
+          <button
+            onClick={() => {
+              if (typeof window !== 'undefined' && window.history?.replaceState) {
+                try {
+                  window.history.replaceState(
+                    { ...(window.history.state || {}), marketbdNav: true, tab: 'games', gameSlug: null },
+                    '',
+                    '/games'
+                  );
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                } catch {}
+              }
+              setActiveTab('games');
+            }}
+            className={`liquid-btn flex items-center justify-center gap-1 h-8 cursor-pointer text-[11px] font-black shrink-0 whitespace-nowrap px-1.5 ${
+              activeTab === 'games'
+                ? 'liquid-btn-active'
+                : ''
+            }`}
+            title={language === 'bn' ? 'মার্কেটবিডি গেমস' : 'MarketBD Games'}
+          >
+            <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 drop-shadow-xs" />
+            <span>{language === 'bn' ? 'গেমস' : 'Games'}</span>
           </button>
 
           {/* 7. Site Switches (Master & Maintenance Switch) - ONLY for Admin */}
@@ -1001,6 +1051,30 @@ export const Navbar: React.FC = () => {
                   ) : (
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                   )}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    if (typeof window !== 'undefined' && window.history?.replaceState) {
+                      try {
+                        window.history.replaceState(
+                          { ...(window.history.state || {}), marketbdNav: true, tab: 'games', gameSlug: null },
+                          '',
+                          '/games'
+                        );
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      } catch {}
+                    }
+                    setActiveTab('games');
+                  }}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-800 text-slate-200 transition cursor-pointer group border border-emerald-500/25 bg-emerald-950/30"
+                >
+                  <span className="flex items-center gap-2.5 text-xs font-black text-emerald-300">
+                    <Gamepad2 className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition" />
+                    <span>{language === 'bn' ? 'গেমস (MarketBD Games)' : 'Games (MarketBD Games)'}</span>
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
                 </button>
               </div>
 
