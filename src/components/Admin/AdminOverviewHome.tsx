@@ -30,6 +30,7 @@ import { AdminEnterpriseTelemetry } from '../../hooks/useAdminEnterpriseTelemetr
 import { AdminNavItem, AdminTabType, ADMIN_LOGICAL_GROUPS } from './adminNavigationConfig';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold } from '../../utils/productStatus';
+import { getProductThumbnailCandidates } from '../../utils/imageUtils';
 import marketBdLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 
 interface AdminOverviewHomeProps {
@@ -1110,17 +1111,18 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
           {pendingAds.length > 0 ? (
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {pendingAds.slice(0, 3).map(ad => {
-                const adImg =
-                  Array.isArray(ad.images) && ad.images.length > 0 && ad.images[0]
-                    ? ad.images[0]
-                    : (ad as any).image || marketBdLogoImg;
+                const adThumbs = getProductThumbnailCandidates(ad, [marketBdLogoImg]);
+                const adImg = adThumbs[0];
                 const adPrice = typeof ad.price === 'number' ? ad.price.toLocaleString(locale) : ad.price || '0';
                 return (
                   <div key={ad.id} className="py-2.5 flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <WatermarkedImage
                         src={adImg}
+                        fallbackSrc={adThumbs[1]}
+                        fallbackSrcs={adThumbs.slice(1)}
                         alt=""
+                        loading="eager"
                         watermarkSize="sm"
                         className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700"
                       />

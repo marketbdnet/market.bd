@@ -804,8 +804,8 @@ export const SearchPage: React.FC = () => {
                   : 'space-y-4'
               }
             >
-              {sortedProducts.map(prod => (
-                <ProductCard key={prod.id} product={prod} layout={layoutView} />
+              {sortedProducts.map((prod, idx) => (
+                <ProductCard key={prod.id} product={prod} layout={layoutView} loading={idx < 9 ? 'eager' : 'lazy'} />
               ))}
             </div>
           )}

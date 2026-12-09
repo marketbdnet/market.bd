@@ -1,10 +1,16 @@
 import React from 'react';
 import { useMarket } from '../../context/MarketContext';
-import { getOptimizedImageUrl } from '../../utils/imageUtils';
+import {
+  DEFAULT_FALLBACK_IMAGE,
+  ensureOptimizedImageUrl,
+  isRenderableImageSrc,
+  normalizeImageSrc,
+} from '../../utils/imageUtils';
 
 interface WatermarkedImageProps {
   src: string;
   fallbackSrc?: string;
+  fallbackSrcs?: string[];
   alt?: string;
   className?: string;
   imgClassName?: string;
@@ -16,9 +22,13 @@ interface WatermarkedImageProps {
   onClick?: (e: React.MouseEvent) => void;
 }
 
+const isImmediateSource = (url: string): boolean =>
+  url.startsWith('data:image/') || url.startsWith('/assets/');
+
 export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
   src,
   fallbackSrc: customFallbackSrc,
+  fallbackSrcs,
   alt = '',
   className = '',
   imgClassName = 'w-full h-full object-cover',
@@ -29,13 +39,80 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
   loading = 'lazy',
   onClick,
 }) => {
-  const [hasError, setHasError] = React.useState(false);
-  const [isLoaded, setIsLoaded] = React.useState(false);
+  const candidates = React.useMemo(() => {
+    const rawList: unknown[] = [
+      src,
+      customFallbackSrc,
+      ...(Array.isArray(fallbackSrcs) ? fallbackSrcs : []),
+      DEFAULT_FALLBACK_IMAGE,
+    ];
+    const seen = new Set<string>();
+    const out: string[] = [];
+
+    for (const raw of rawList) {
+      if (!isRenderableImageSrc(raw)) continue;
+      const normalized = normalizeImageSrc(raw);
+      const finalUrl = ensureOptimizedImageUrl(normalized, 380);
+      if (finalUrl && !seen.has(finalUrl)) {
+        seen.add(finalUrl);
+        out.push(finalUrl);
+      }
+    }
+
+    if (out.length === 0) {
+      out.push(DEFAULT_FALLBACK_IMAGE);
+    }
+    return out;
+  }, [src, customFallbackSrc, fallbackSrcs]);
+
+  const candidatesKey = candidates.join('\n');
+  const [candidateIndex, setCandidateIndex] = React.useState(0);
+  const [isLoaded, setIsLoaded] = React.useState(() => isImmediateSource(candidates[0] || ''));
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
 
   React.useEffect(() => {
-    setHasError(false);
-    setIsLoaded(false);
-  }, [src]);
+    setCandidateIndex(0);
+    setIsLoaded(isImmediateSource(candidates[0] || ''));
+  }, [candidatesKey]);
+
+  const safeIndex = Math.min(candidateIndex, Math.max(0, candidates.length - 1));
+  const activeSrc = candidates[safeIndex] || DEFAULT_FALLBACK_IMAGE;
+
+  const advanceToNextCandidate = React.useCallback(() => {
+    setCandidateIndex((prev) => {
+      const next = prev + 1;
+      if (next < candidates.length) {
+        const nextUrl = candidates[next] || '';
+        setIsLoaded(isImmediateSource(nextUrl));
+        return next;
+      }
+      setIsLoaded(true);
+      return prev;
+    });
+  }, [candidates]);
+
+  React.useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (!img) return;
+    if (img.complete) {
+      if (img.naturalWidth > 0) {
+        setIsLoaded(true);
+      } else if (safeIndex < candidates.length - 1) {
+        advanceToNextCandidate();
+      } else {
+        setIsLoaded(true);
+      }
+    }
+  }, [activeSrc, safeIndex, candidates.length, advanceToNextCandidate]);
+
+  // Safety guard: never leave an image trapped invisible if WebView defers or drops onLoad
+  React.useEffect(() => {
+    if (isLoaded) return;
+    const timer = setTimeout(() => {
+      setIsLoaded(true);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [activeSrc, isLoaded]);
 
   let contextWatermarkText = 'MarketBD.Net';
   let contextWatermarkOpacity = 0.05;
@@ -72,9 +149,7 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
     lg: 'text-xs sm:text-sm px-3.5 py-1.5 tracking-widest',
   };
 
-  const fallbackSrc = customFallbackSrc || '/assets/catalog/sub_combo_miscellaneous.jpg';
-  const effectiveSrc = hasError || !src ? fallbackSrc : src;
-  const optimizedSrc = getOptimizedImageUrl(effectiveSrc, 380);
+  const effectiveLoading: 'lazy' | 'eager' = safeIndex > 0 || isImmediateSource(activeSrc) ? 'eager' : loading;
 
   return (
     <div
@@ -88,27 +163,25 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
         WebkitTouchCallout: 'none',
       }}
     >
-      {/* Instant visual shimmer skeleton while photo is decoding */}
-      {!isLoaded && !hasError && (
+      {/* Instant visual shimmer skeleton while remote photo is decoding */}
+      {!isLoaded && (
         <div className="absolute inset-0 bg-slate-200/60 dark:bg-slate-700/60 animate-pulse pointer-events-none" />
       )}
 
       <img
-        src={optimizedSrc}
+        key={activeSrc}
+        ref={imgRef}
+        src={activeSrc}
         alt={alt}
-        loading={loading}
+        loading={effectiveLoading}
         decoding="async"
-        fetchPriority={loading === 'eager' ? 'high' : 'auto'}
+        fetchPriority={effectiveLoading === 'eager' ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
         onLoad={() => setIsLoaded(true)}
-        onError={() => {
-          if (!hasError) {
-            setHasError(true);
-          }
-        }}
+        onError={advanceToNextCandidate}
         onContextMenu={handleContextMenu}
         onDragStart={handleDragStart}
-        className={`pointer-events-none select-none transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'} ${imgClassName}`}
+        className={`pointer-events-none select-none transition-opacity duration-200 ${isLoaded ? 'opacity-100' : 'opacity-0'} ${imgClassName}`}
         style={{
           WebkitUserSelect: 'none',
           userSelect: 'none',

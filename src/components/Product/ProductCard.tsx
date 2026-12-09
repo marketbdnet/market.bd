@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useMarket } from '../../context/MarketContext';
-import { getOptimizedImageUrl } from '../../utils/imageUtils';
+import { getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
 import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
 import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
 import { ShareModal } from './ShareModal';
@@ -54,9 +54,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
     getCategoryImageUrl(product.category) ||
     '/assets/catalog/sub_combo_miscellaneous.jpg';
 
-  const primaryImage = (Array.isArray(product.images) && product.images.length > 0 && product.images[0] && typeof product.images[0] === 'string' && product.images[0].trim() !== '')
-    ? product.images[0]
-    : ((product as any).image || dynamicFallbackImage);
+  const thumbCandidates = getProductThumbnailCandidates(product, [dynamicFallbackImage]);
+  const primaryImage = thumbCandidates[0];
+  const fallbackCandidates = thumbCandidates.slice(1);
 
   const displayPrice = typeof product.price === 'number'
     ? product.price.toLocaleString()
@@ -107,7 +107,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
         >
           <WatermarkedImage
             src={getOptimizedImageUrl(primaryImage, 450)}
-            fallbackSrc={getOptimizedImageUrl(dynamicFallbackImage, 450)}
+            fallbackSrc={getOptimizedImageUrl(fallbackCandidates[0] || dynamicFallbackImage, 450)}
+            fallbackSrcs={fallbackCandidates.map(u => getOptimizedImageUrl(u, 450))}
             alt={product.title || 'Product'}
             loading={loading}
             watermarkSize="md"
@@ -303,7 +304,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
       <div className="w-full h-28 xs:h-32 sm:h-40 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2 relative">
         <WatermarkedImage
           src={getOptimizedImageUrl(primaryImage, 380)}
-          fallbackSrc={getOptimizedImageUrl(dynamicFallbackImage, 380)}
+          fallbackSrc={getOptimizedImageUrl(fallbackCandidates[0] || dynamicFallbackImage, 380)}
+          fallbackSrcs={fallbackCandidates.map(u => getOptimizedImageUrl(u, 380))}
           alt={product.title || 'Product'}
           loading={loading}
           watermarkSize="sm"

@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { AdComment } from '../../types';
 import { useMarket } from '../../context/MarketContext';
-import { getOptimizedImageUrl } from '../../utils/imageUtils';
+import {
+  getOptimizedImageUrl,
+  getProductThumbnailCandidates,
+  getRenderableProductImages,
+} from '../../utils/imageUtils';
 import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
 import { EMPTY_REACTION } from '../../utils/reactionUtils';
 import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
@@ -206,9 +210,7 @@ export const ProductDetailModal: React.FC = () => {
     getCategoryImageUrl(selectedProduct.category);
   const dynamicFallback2 = getSubcategoryImageUrl(selectedProduct.category, selectedProduct.subCategory || '') || dynamicFallback1;
 
-  const validImgs = Array.isArray(selectedProduct.images)
-    ? selectedProduct.images.filter(img => typeof img === 'string' && img.trim() !== '')
-    : [];
+  const validImgs = getRenderableProductImages(selectedProduct);
 
   const productImages = validImgs.length > 0
     ? validImgs
@@ -218,6 +220,11 @@ export const ProductDetailModal: React.FC = () => {
     productImages.push(dynamicFallback1 || '');
   }
 
+  const heroFallbacks = [
+    ...productImages.filter((img, idx) => idx !== activeImageIdx),
+    dynamicFallback1,
+    dynamicFallback2,
+  ].filter((u): u is string => Boolean(u));
   const currentImage = productImages[activeImageIdx] || productImages[0];
 
   const isWishlisted = wishlist.includes(selectedProduct.id);
@@ -526,7 +533,8 @@ export const ProductDetailModal: React.FC = () => {
               <div className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden">
                 <WatermarkedImage
                   src={getOptimizedImageUrl(currentImage, 960)}
-                  fallbackSrc={getOptimizedImageUrl(dynamicFallback1, 960)}
+                  fallbackSrc={getOptimizedImageUrl(heroFallbacks[0] || dynamicFallback1, 960)}
+                  fallbackSrcs={heroFallbacks.map(u => getOptimizedImageUrl(u, 960))}
                   alt={selectedProduct.title || 'Product'}
                   loading="eager"
                   watermarkSize="lg"
@@ -1326,11 +1334,13 @@ export const ProductDetailModal: React.FC = () => {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {similarProducts.map((item) => {
-                const itemImg =
-                  (Array.isArray(item.images) && item.images.find(img => typeof img === 'string' && img.trim() !== '')) ||
+                const catFallback =
                   getSecondLevelImageUrl(item.category, item.subCategory || '', item.secondLevelCategory || '', item.model || item.title) ||
                   getSubcategoryImageUrl(item.category, item.subCategory || '') ||
                   getCategoryImageUrl(item.category);
+                const itemCandidates = getProductThumbnailCandidates(item, [catFallback]);
+                const itemImg = itemCandidates[0];
+                const itemFallbacks = itemCandidates.slice(1);
                 const itemTitle = isBn && item.titleBn ? item.titleBn : item.title;
                 const itemLoc = [item.location?.thana, item.location?.district].filter(Boolean).join(', ') || item.location?.division || '';
 
@@ -1350,8 +1360,10 @@ export const ProductDetailModal: React.FC = () => {
                     <div className="relative aspect-[4/3] w-full bg-white/40 dark:bg-slate-800/60 overflow-hidden">
                       <WatermarkedImage
                         src={getOptimizedImageUrl(itemImg, 400)}
+                        fallbackSrc={getOptimizedImageUrl(itemFallbacks[0] || catFallback, 400)}
+                        fallbackSrcs={itemFallbacks.map(u => getOptimizedImageUrl(u, 400))}
                         alt={itemTitle}
-                        loading="lazy"
+                        loading="eager"
                         watermarkSize="sm"
                         imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         className="w-full h-full"

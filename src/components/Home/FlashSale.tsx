@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useMarket } from '../../context/MarketContext';
-import { getOptimizedImageUrl } from '../../utils/imageUtils';
+import { getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
+import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
 import { isProductPublicActive } from '../../utils/productStatus';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
 import { getAutoAdjustedShowcaseCardClass } from '../../utils/gridLayout';
@@ -86,9 +87,13 @@ export const FlashSale: React.FC = () => {
             ? Math.round(((prod.originalPrice - prod.price) / prod.originalPrice) * 100)
             : 15;
 
-          const prodImg = (Array.isArray(prod.images) && prod.images.length > 0 && prod.images[0])
-            ? prod.images[0]
-            : ((prod as any).image || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80');
+          const categoryFallback =
+            getSecondLevelImageUrl(prod.category, prod.subCategory || '', prod.secondLevelCategory || '', prod.model || prod.title) ||
+            getSubcategoryImageUrl(prod.category, prod.subCategory || '') ||
+            getCategoryImageUrl(prod.category);
+          const thumbCandidates = getProductThumbnailCandidates(prod, [categoryFallback]);
+          const prodImg = thumbCandidates[0];
+          const prodFallbacks = thumbCandidates.slice(1);
 
           const prodPrice = typeof prod.price === 'number' ? prod.price.toLocaleString() : (prod.price || '0');
           const visibilitySpanClass = getAutoAdjustedShowcaseCardClass(idx, displayedProducts.length);
@@ -111,8 +116,10 @@ export const FlashSale: React.FC = () => {
               <div className="w-full h-24 sm:h-28 rounded-lg overflow-hidden mb-1.5 bg-slate-100 dark:bg-slate-900 relative">
                 <WatermarkedImage
                   src={getOptimizedImageUrl(prodImg, 300)}
+                  fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || categoryFallback, 300)}
+                  fallbackSrcs={prodFallbacks.map(u => getOptimizedImageUrl(u, 300))}
                   alt={prod.title || 'Product'}
-                  loading={idx < 4 ? 'eager' : 'lazy'}
+                  loading="eager"
                   watermarkSize="sm"
                   imgClassName="w-full h-full object-cover group-hover:scale-105 transition duration-300 bg-slate-200 dark:bg-slate-800"
                   className="w-full h-full"

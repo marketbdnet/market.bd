@@ -1,6 +1,7 @@
 import React from 'react';
 import { useMarket } from '../../context/MarketContext';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
+import { getProductThumbnailCandidates } from '../../utils/imageUtils';
 import { GitCompare, X, Trash2, CheckCircle, ExternalLink, ArrowLeft } from 'lucide-react';
 
 export const CompareModal: React.FC = () => {
@@ -66,13 +67,21 @@ export const CompareModal: React.FC = () => {
                       >
                         <X className="w-4 h-4" />
                       </button>
-                      <WatermarkedImage
-                        src={(Array.isArray(prod.images) && prod.images.length > 0 && prod.images[0]) ? prod.images[0] : ((prod as any).image || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80')}
-                        alt={prod.title || 'Product'}
-                        watermarkSize="sm"
-                        imgClassName="w-24 h-24 object-cover rounded-xl mx-auto mb-2"
-                        className="w-24 h-24 mx-auto mb-2"
-                      />
+                      {(() => {
+                        const prodThumbs = getProductThumbnailCandidates(prod);
+                        return (
+                          <WatermarkedImage
+                            src={prodThumbs[0]}
+                            fallbackSrc={prodThumbs[1]}
+                            fallbackSrcs={prodThumbs.slice(1)}
+                            alt={prod.title || 'Product'}
+                            loading="eager"
+                            watermarkSize="sm"
+                            imgClassName="w-24 h-24 object-cover rounded-xl mx-auto mb-2"
+                            className="w-24 h-24 mx-auto mb-2"
+                          />
+                        );
+                      })()}
                       <h4 className="font-bold text-gray-900 text-xs line-clamp-2 text-center">
                         {prod.title}
                       </h4>

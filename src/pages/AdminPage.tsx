@@ -7,7 +7,11 @@ import { getRemainingAutoApproveTime } from '../utils/autoApprovalTimer';
 import { isProductPublicActive, isProductPending, isProductRejected } from '../utils/productStatus';
 import { isEffectiveAdmin } from '../utils/authOwnership';
 import { WatermarkedImage } from '../components/Product/WatermarkedImage';
-import { compressImageFileToDataUrl, estimateDataUrlBytes } from '../utils/imageUtils';
+import {
+  compressImageFileToDataUrl,
+  estimateDataUrlBytes,
+  getProductThumbnailCandidates,
+} from '../utils/imageUtils';
 import marketBdLogoImg from '../assets/images/marketbd_official_logo.jpg';
 import samplePhoneImg from '../assets/images/sub_combo_smartphones.jpg';
 import catMobileImg from '../assets/images/cat_mobile_isolated_1785510896303.jpg';
@@ -1539,15 +1543,22 @@ export const AdminPage: React.FC = () => {
             <div className="divide-y divide-gray-100 dark:divide-slate-800">
               {pendingAds.map(ad => {
                 const timer = getRemainingAutoApproveTime(ad.postedAt, 30);
-                const adImg = (Array.isArray(ad.images) && ad.images.length > 0 && ad.images[0])
-                  ? ad.images[0]
-                  : ((ad as any).image || marketBdLogoImg);
+                const adThumbs = getProductThumbnailCandidates(ad, [marketBdLogoImg]);
+                const adImg = adThumbs[0];
                 const adPrice = typeof ad.price === 'number' ? ad.price.toLocaleString() : (ad.price || '0');
 
                 return (
                   <div key={ad.id} className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3 min-w-0">
-                      <WatermarkedImage src={adImg} alt="" watermarkSize="sm" className="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700" />
+                      <WatermarkedImage
+                        src={adImg}
+                        fallbackSrc={adThumbs[1]}
+                        fallbackSrcs={adThumbs.slice(1)}
+                        alt=""
+                        loading="eager"
+                        watermarkSize="sm"
+                        className="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700"
+                      />
                       <div className="space-y-1">
                         <h4 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">{ad.title || 'Untitled'}</h4>
                         <p className="text-xs text-emerald-600 dark:text-emerald-400 font-extrabold">৳{adPrice}</p>
@@ -1649,15 +1660,22 @@ export const AdminPage: React.FC = () => {
           ) : (
             <div className="divide-y divide-gray-100 dark:divide-slate-800">
               {rejectedAds.map(ad => {
-                const rejImg = (Array.isArray(ad.images) && ad.images.length > 0 && ad.images[0])
-                  ? ad.images[0]
-                  : ((ad as any).image || marketBdLogoImg);
+                const rejThumbs = getProductThumbnailCandidates(ad, [marketBdLogoImg]);
+                const rejImg = rejThumbs[0];
                 const rejPrice = typeof ad.price === 'number' ? ad.price.toLocaleString() : (ad.price || '0');
 
                 return (
                   <div key={ad.id} className="py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <WatermarkedImage src={rejImg} alt="" watermarkSize="sm" className="w-16 h-16 rounded-xl overflow-hidden shrink-0" />
+                      <WatermarkedImage
+                        src={rejImg}
+                        fallbackSrc={rejThumbs[1]}
+                        fallbackSrcs={rejThumbs.slice(1)}
+                        alt=""
+                        loading="eager"
+                        watermarkSize="sm"
+                        className="w-16 h-16 rounded-xl overflow-hidden shrink-0"
+                      />
                       <div>
                         <h4 className="font-bold text-sm text-slate-900 dark:text-white">{ad.title || 'Untitled'}</h4>
                         <p className="text-xs text-emerald-600 dark:text-emerald-400 font-extrabold">৳{rejPrice}</p>
@@ -1724,12 +1742,20 @@ export const AdminPage: React.FC = () => {
 
             {/* Target Item Brief */}
             <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
-              <WatermarkedImage
-                src={(Array.isArray(rejectingProduct.images) && rejectingProduct.images.length > 0 && rejectingProduct.images[0]) ? rejectingProduct.images[0] : ((rejectingProduct as any).image || marketBdLogoImg)}
-                alt=""
-                watermarkSize="sm"
-                className="w-12 h-12 rounded-xl overflow-hidden shrink-0"
-              />
+              {(() => {
+                const rejectThumbs = getProductThumbnailCandidates(rejectingProduct, [marketBdLogoImg]);
+                return (
+                  <WatermarkedImage
+                    src={rejectThumbs[0]}
+                    fallbackSrc={rejectThumbs[1]}
+                    fallbackSrcs={rejectThumbs.slice(1)}
+                    alt=""
+                    loading="eager"
+                    watermarkSize="sm"
+                    className="w-12 h-12 rounded-xl overflow-hidden shrink-0"
+                  />
+                );
+              })()}
               <div className="min-w-0">
                 <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">{rejectingProduct.title}</h4>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">

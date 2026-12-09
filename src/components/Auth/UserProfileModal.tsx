@@ -5,6 +5,8 @@ import { storage } from '../../utils/storage';
 import { BANGLADESH_DIVISIONS } from '../../data/bangladeshData';
 import { getRemainingAutoApproveTime } from '../../utils/autoApprovalTimer';
 import { isAdOwner, isEffectiveLoggedIn } from '../../utils/authOwnership';
+import { getProductThumbnailCandidates } from '../../utils/imageUtils';
+import { WatermarkedImage } from '../Product/WatermarkedImage';
 import { Product } from '../../types';
 import {
   X,
@@ -345,7 +347,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
               ) : (
                 <div className="space-y-3">
                   {filteredMyAds.map(ad => {
-                    const mainImg = ad.images && ad.images.length > 0 ? ad.images[0] : 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80';
+                    const adThumbs = getProductThumbnailCandidates(ad);
+                    const mainImg = adThumbs[0];
                     const timer = ad.status === 'pending' ? getRemainingAutoApproveTime(ad.postedAt, 30) : null;
 
                     return (
@@ -356,13 +359,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
                         <div className="flex gap-3 sm:gap-4 items-start">
                           {/* Thumbnail */}
                           <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-700 shrink-0 border border-slate-200 dark:border-slate-600">
-                            <img
+                            <WatermarkedImage
                               src={mainImg}
+                              fallbackSrc={adThumbs[1]}
+                              fallbackSrcs={adThumbs.slice(1)}
                               alt={ad.title}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80';
-                              }}
+                              loading="eager"
+                              watermarkSize="sm"
+                              className="w-full h-full"
+                              imgClassName="w-full h-full object-cover"
                             />
                             {ad.images && ad.images.length > 1 && (
                               <span className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] font-bold px-1 rounded">

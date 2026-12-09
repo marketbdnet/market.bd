@@ -58,6 +58,10 @@ import {
   mergeAndDeduplicateProducts
 } from '../utils/productSyncCatalog';
 import {
+  isRenderableImageSrc,
+  normalizeImageSrc
+} from '../utils/imageUtils';
+import {
   NavHistoryEntry,
   ListingViewSnapshot,
   DEFAULT_LISTING_SNAPSHOT,
@@ -758,13 +762,19 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const isLiveActive = canonicalStatus === 'active';
 
-        // Audit and ensure high-resolution valid image array
+        // Audit and ensure valid renderable image array (stripping empty/blob/video strings)
         const fallbackImg1 = getSecondLevelImageUrl(p.category, p.subCategory || '', p.secondLevelCategory || '', p.model || p.title);
         const fallbackImg2 = getSubcategoryImageUrl(p.category, p.subCategory || '');
         const validImages = Array.isArray(p.images)
-          ? p.images.filter(img => typeof img === 'string' && img.trim() !== '')
+          ? p.images
+              .filter((img): img is string => isRenderableImageSrc(img))
+              .map((img) => normalizeImageSrc(img))
           : [];
-        const guaranteedImages = validImages.length > 0 ? validImages : [fallbackImg1, fallbackImg2].filter(Boolean);
+        const singleFallback = isRenderableImageSrc((p as any).image) ? normalizeImageSrc((p as any).image) : '';
+        const guaranteedImages =
+          validImages.length > 0
+            ? validImages
+            : [singleFallback, fallbackImg1, fallbackImg2].filter(Boolean);
 
         return {
           ...p,
@@ -839,12 +849,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const activeFastSeed = list
         .filter((p) => p && p.id && !deletedProductIdsRef.current.has(p.id) && isProductPublicActive(p))
         .slice(0, 16)
-        .map((p) => ({
-          ...p,
-          images: Array.isArray(p.images)
-            ? p.images.filter((img) => typeof img === 'string' && img.length < 32768).slice(0, 1)
-            : [],
-        }));
+        .map((p) => {
+          const valid = Array.isArray(p.images)
+            ? p.images.filter((img): img is string => isRenderableImageSrc(img))
+            : [];
+          const compactCover = valid[0] && valid[0].length < 48000 ? valid[0] : (valid.find(img => img.length < 32768) || '');
+          return {
+            ...p,
+            images: compactCover ? [compactCover] : [],
+          };
+        });
       if (activeFastSeed.length > 0) {
         storage.setItem('marketbd_fast_seed_v2', JSON.stringify(activeFastSeed));
       } else {
@@ -865,12 +879,24 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const isModified =
           !base || p.status !== 'active' || p.title !== base.title || p.price !== base.price;
         if (isModified) {
-          const compactImages = Array.isArray(p.images)
-            ? p.images.filter((img) => typeof img === 'string' && img.length < 32768)
+          const validImgs = Array.isArray(p.images)
+            ? p.images.filter((img): img is string => isRenderableImageSrc(img))
             : [];
+          // Preserve cover order starting at images[0]; never drop images[0] behind images[1]
+          const compactImages: string[] = [];
+          let totalBytes = 0;
+          for (const img of validImgs) {
+            if (compactImages.length === 0 && img.length <= 260000) {
+              compactImages.push(img);
+              totalBytes += img.length;
+            } else if (totalBytes + img.length <= 260000 && img.length < 65536) {
+              compactImages.push(img);
+              totalBytes += img.length;
+            }
+          }
           customOrModified.push({
             ...p,
-            images: compactImages.length > 0 ? compactImages : p.images?.slice(0, 1) || [],
+            images: compactImages.length > 0 ? compactImages : validImgs.slice(0, 1),
           });
         }
         if (base) {

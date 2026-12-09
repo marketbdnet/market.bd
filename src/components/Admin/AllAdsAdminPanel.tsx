@@ -3,6 +3,7 @@ import { useMarket } from '../../context/MarketContext';
 import { Product } from '../../types';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold } from '../../utils/productStatus';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
+import { getProductThumbnailCandidates } from '../../utils/imageUtils';
 import {
   Package,
   Search,
@@ -345,12 +346,20 @@ export const AllAdsAdminPanel: React.FC<AllAdsAdminPanelProps> = ({ initialStatu
                   />
 
                   <div className="relative shrink-0">
-                    <WatermarkedImage
-                      src={ad.images?.[0]}
-                      alt={ad.title}
-                      watermarkSize="sm"
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0"
-                    />
+                    {(() => {
+                      const adThumbs = getProductThumbnailCandidates(ad);
+                      return (
+                        <WatermarkedImage
+                          src={adThumbs[0]}
+                          fallbackSrc={adThumbs[1]}
+                          fallbackSrcs={adThumbs.slice(1)}
+                          alt={ad.title}
+                          loading="eager"
+                          watermarkSize="sm"
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      );
+                    })()}
                     {ad.isFeatured && (
                       <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded-full shadow-xs">
                         ⭐ Top

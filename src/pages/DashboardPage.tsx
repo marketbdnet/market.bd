@@ -436,7 +436,7 @@ export const DashboardPage: React.FC = () => {
                     )}
 
                     <div className="mt-2">
-                      <ProductCard product={ad} />
+                      <ProductCard product={ad} loading="eager" />
                     </div>
                   </div>
 
@@ -522,7 +522,7 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {wishlistProducts.map(prod => (
-                <ProductCard key={prod.id} product={prod} />
+                <ProductCard key={prod.id} product={prod} loading="eager" />
               ))}
             </div>
           )}

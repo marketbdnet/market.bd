@@ -1,26 +1,162 @@
+import { Product } from '../types/index.js';
+
+export const DEFAULT_FALLBACK_IMAGE = '/assets/catalog/sub_combo_miscellaneous.jpg';
+
+const INVALID_IMAGE_TOKENS = new Set([
+  'null',
+  'undefined',
+  'nan',
+  '[object object]',
+  'about:blank',
+  'false',
+  'true',
+  'none',
+  'n/a',
+]);
+
+const VIDEO_EXTENSION_RE = /\.(mp4|webm|mov|avi|mkv|m4v|m3u8|3gp)(?:[?#].*)?$/i;
+
+/**
+ * Normalizes minor formatting issues on image URLs (trimming, leading slash on assets/uploads).
+ */
+export const normalizeImageSrc = (src: string): string => {
+  const trimmed = String(src || '').trim();
+  if (!trimmed) return '';
+  if (/^(assets|uploads)\//i.test(trimmed)) {
+    return `/${trimmed}`;
+  }
+  return trimmed;
+};
+
+/**
+ * Checks whether a candidate image string is a valid, renderable photo URL or data URI
+ * (rejecting empty values, ephemeral blob URLs, video streams/files, and malformed strings).
+ */
+export const isRenderableImageSrc = (src: unknown): src is string => {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+
+  const lower = trimmed.toLowerCase();
+  if (INVALID_IMAGE_TOKENS.has(lower)) return false;
+  if (lower.startsWith('blob:') || lower.startsWith('data:video/') || lower.startsWith('data:audio/')) {
+    return false;
+  }
+
+  if (lower.startsWith('data:')) {
+    if (!lower.startsWith('data:image/')) return false;
+    const commaIdx = trimmed.indexOf(',');
+    if (commaIdx === -1) return false;
+    const payload = trimmed.slice(commaIdx + 1).trim();
+    if (lower.startsWith('data:image/svg+xml')) {
+      return payload.length >= 12;
+    }
+    return payload.length >= 24;
+  }
+
+  if (VIDEO_EXTENSION_RE.test(lower)) {
+    return false;
+  }
+
+  return (
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
+    trimmed.startsWith('/') ||
+    /^(assets|uploads)\//i.test(trimmed)
+  );
+};
+
 /**
  * Optimizes image URLs (especially Unsplash images) for fast loading
  * by injecting low bandwidth parameters (WebP format, compressed quality, exact width).
  */
 export const getOptimizedImageUrl = (url: string, width: number = 380): string => {
-  if (!url) return '/assets/catalog/sub_combo_miscellaneous.jpg';
+  const normalized = normalizeImageSrc(url);
+  if (!isRenderableImageSrc(normalized)) return DEFAULT_FALLBACK_IMAGE;
 
   // If already a base64 data URI, return as-is
-  if (url.startsWith('data:image')) {
-    return url;
+  if (normalized.startsWith('data:image')) {
+    return normalized;
   }
 
   // Check if Unsplash URL - serve ultra-fast compressed WebP
-  if (url.includes('images.unsplash.com')) {
+  if (normalized.includes('images.unsplash.com')) {
     try {
-      const baseUrl = url.split('?')[0];
-      return `${baseUrl}?auto=format&fit=crop&w=${width}&q=65`;
+      const baseUrl = normalized.split('?')[0];
+      const quality = width >= 800 ? 78 : 65;
+      return `${baseUrl}?auto=format&fit=crop&w=${width}&q=${quality}`;
     } catch {
-      return url;
+      return normalized;
     }
   }
 
-  return url;
+  return normalized;
+};
+
+/**
+ * Preserves any explicit width already applied on an Unsplash URL unless an override is provided.
+ */
+export const ensureOptimizedImageUrl = (url: string, fallbackWidth: number = 380): string => {
+  const normalized = normalizeImageSrc(url);
+  if (!isRenderableImageSrc(normalized)) return DEFAULT_FALLBACK_IMAGE;
+  if (normalized.includes('images.unsplash.com') && /[?&]w=\d+/i.test(normalized)) {
+    return normalized;
+  }
+  return getOptimizedImageUrl(normalized, fallbackWidth);
+};
+
+/**
+ * Extracts validated, deduplicated product image sources in priority order.
+ */
+export const getRenderableProductImages = (
+  product: Partial<Product> & { image?: string; thumbnail?: string } | null | undefined
+): string[] => {
+  if (!product) return [];
+  const rawList: unknown[] = [
+    ...(Array.isArray(product.images) ? product.images : []),
+    product.image,
+    product.thumbnail,
+  ];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const candidate of rawList) {
+    if (!isRenderableImageSrc(candidate)) continue;
+    const normalized = normalizeImageSrc(candidate);
+    if (normalized && !seen.has(normalized)) {
+      seen.add(normalized);
+      out.push(normalized);
+    }
+  }
+  return out;
+};
+
+/**
+ * Builds an ordered list of thumbnail candidates: all valid product images first
+ * (so if images[0] fails at runtime, thumbnails automatically fall back to images[1..]),
+ * followed by category/subcategory fallbacks and the guaranteed default catalog image.
+ */
+export const getProductThumbnailCandidates = (
+  product: (Partial<Product> & { image?: string; thumbnail?: string }) | null | undefined,
+  dynamicFallbacks: string[] = []
+): string[] => {
+  const realImages = getRenderableProductImages(product);
+  const rawFallbacks: unknown[] = [...dynamicFallbacks, DEFAULT_FALLBACK_IMAGE];
+  const seen = new Set<string>(realImages);
+  const out = [...realImages];
+
+  for (const fb of rawFallbacks) {
+    if (!isRenderableImageSrc(fb)) continue;
+    const normalized = normalizeImageSrc(fb);
+    if (normalized && !seen.has(normalized)) {
+      seen.add(normalized);
+      out.push(normalized);
+    }
+  }
+
+  if (out.length === 0) {
+    out.push(DEFAULT_FALLBACK_IMAGE);
+  }
+  return out;
 };
 
 export interface CompressImageOptions {
