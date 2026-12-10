@@ -7,14 +7,15 @@
     <meta name="description" content="MarketBD.Net — Buy Sell & Exchange in Bangladesh. বাংলাদেশের সবচেয়ে বড় এবং নিরাপদ অনলাইন মার্কেটপ্লেস। ঢাকা, চট্টগ্রাম, সিলেট সহ ৬৪ জেলায় সহজে নতুন ও সেকেন্ড হ্যান্ড মোবাইল, ল্যাপটপ, গাড়ি, ফ্ল্যাট ও ঘড়ি ক্রয়-বিক্রয় করুন।" />
     <meta name="keywords" content="MarketBD.Net, MarketBD, Buy Sell Exchange in Bangladesh, online shopping Bangladesh, buy sell mobiles, laptop price BD, used cars Dhaka, property Bangladesh, verified sellers Bangladesh" />
     <link rel="canonical" href="https://marketbd.net/" />
-    <link rel="icon" href="/favicon.ico?v=11" sizes="any" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=11" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=11" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=11" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=11" />
-    <link rel="icon" type="image/jpeg" href="/favicon.jpg?v=11" />
-    <link rel="shortcut icon" href="/favicon.ico?v=11" />
-    <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=11" />
+    <link rel="icon" href="/favicon.ico?v=12" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=12" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=12" />
+    <link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=12" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=12" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=12" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=12" />
+    <link rel="shortcut icon" href="/favicon.ico?v=12" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=12" />
     
     <!-- Open Graph / Facebook & WhatsApp Preview (1200x630 Branded Banner) -->
     <meta property="og:site_name" content="MarketBD.Net" />
@@ -87,8 +88,8 @@
             localStorage.setItem('marketbd_logo_migrated_v3', '1');
             localStorage.removeItem('marketbd_custom_logo');
           }
-          if (localStorage.getItem('marketbd_sw_v14_flushed') !== '1') {
-            localStorage.setItem('marketbd_sw_v14_flushed', '1');
+          if (localStorage.getItem('marketbd_sw_v15_flushed') !== '1') {
+            localStorage.setItem('marketbd_sw_v15_flushed', '1');
             try {
               var rawClk = localStorage.getItem('marketbd_clock_settings_v1');
               if (rawClk) {
@@ -101,7 +102,7 @@
             if ('caches' in window) {
               caches.keys().then(function(names) {
                 names.forEach(function(n) {
-                  if (n !== 'marketbd-app-v14') caches.delete(n);
+                  if (n !== 'marketbd-app-v15') caches.delete(n);
                 });
               });
             }
@@ -147,7 +148,7 @@
       })();
     </script>
 
-    <!-- Google WebSite Schema (JSON-LD) -->
+    <!-- Google WebSite & Organization Schema (JSON-LD) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -160,6 +161,25 @@
         "target": "https://marketbd.net/search?q={search_term_string}",
         "query-input": "required name=search_term_string"
       }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "MarketBD.Net",
+      "alternateName": "MarketBD",
+      "url": "https://marketbd.net/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://marketbd.net/icon-512.png?v=12",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://facebook.com/MarketBD.Net",
+        "https://marketbd.net"
+      ]
     }
     </script>
   </head>

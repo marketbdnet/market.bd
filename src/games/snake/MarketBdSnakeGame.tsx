@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getGameBySlug } from '../config/gamesCatalog';
 import { useGameZone } from '../context/GameContext';
+import { ViewportBrandSeal } from '../components/GameBrandIcons';
 import { GameIntroScreen, GameOverPanel } from '../components/GameFlowShell';
 import { GameSharedHud } from '../components/GameSharedHud';
 import { gameAudioEngine } from '../services/gameAudioEngine';
@@ -53,7 +54,7 @@ const DIFFICULTY_META: Record<
 
 export const MarketBdSnakeGame: React.FC = () => {
   const gameMeta = getGameBySlug('snake')!;
-  const { personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
+  const { brandLogoUrl, personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
 
   const [stage, setStage] = useState<GameFlowStage>('INTRO');
   const [difficulty, setDifficulty] = useState<SnakeDifficulty>('classic');
@@ -265,7 +266,7 @@ export const MarketBdSnakeGame: React.FC = () => {
           onExitToLobby={navigateToLobby}
         />
 
-        <div className="rounded-3xl bg-slate-900 border border-emerald-500/30 p-6 text-white space-y-5 shadow-2xl">
+        <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-emerald-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
           <div>
             <h2 className="text-xl font-black">3D Snake Arena Setup</h2>
             <p className="text-xs text-slate-400 mt-1">
@@ -358,7 +359,7 @@ export const MarketBdSnakeGame: React.FC = () => {
         onExitToLobby={navigateToLobby}
       />
 
-      <div className="bg-slate-950 border border-slate-800 rounded-3xl p-3 sm:p-5 shadow-2xl space-y-3">
+      <div className="bg-gradient-to-b from-[#111927] via-[#080d16] to-[#03050a] border border-white/15 rounded-3xl p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)] space-y-3">
         <div className="flex items-center justify-between max-w-[520px] mx-auto px-1">
           <span className="text-[11px] font-bold text-emerald-400">
             3D WebGL Serpent Arena · Length {engine.snake.length}
@@ -366,7 +367,7 @@ export const MarketBdSnakeGame: React.FC = () => {
           <button
             type="button"
             onClick={() => setCameraPreset((c) => (c === 'iso' ? 'top' : 'iso'))}
-            className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[#0d1422] hover:bg-[#162033] border border-white/15 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer shadow-sm"
           >
             <Camera className="w-3.5 h-3.5 text-amber-300" />
             <span>{cameraPreset === 'iso' ? '3D Iso' : 'Overhead'}</span>
@@ -375,9 +376,14 @@ export const MarketBdSnakeGame: React.FC = () => {
 
         <div
           ref={arenaStageRef}
-          className="relative w-full max-w-[520px] aspect-square mx-auto rounded-2xl overflow-hidden border-2 border-emerald-500/30 touch-none overscroll-none select-none bg-[#051412]"
+          className="relative w-full max-w-[520px] aspect-square mx-auto rounded-2xl overflow-hidden border-2 border-emerald-400/50 shadow-[0_0_25px_rgba(0,230,118,0.2)] touch-none overscroll-none select-none bg-[#031c15]"
         >
-          <Snake3DViewport engine={engine} cameraPreset={cameraPreset} />
+          <Snake3DViewport
+            engine={engine}
+            cameraPreset={cameraPreset}
+            brandLogoUrl={brandLogoUrl}
+          />
+          <ViewportBrandSeal src={brandLogoUrl} label="Snake" />
 
           {engine.status === 'PAUSED' && (
             <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center p-6 text-center z-20">

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { getGameBySlug } from '../config/gamesCatalog';
 import { useGameZone } from '../context/GameContext';
+import { ViewportBrandSeal } from '../components/GameBrandIcons';
 import { GameIntroScreen, GameOverPanel } from '../components/GameFlowShell';
 import { GameSharedHud } from '../components/GameSharedHud';
 import { gameAudioEngine } from '../services/gameAudioEngine';
@@ -32,7 +33,7 @@ import { Puzzle3DViewport } from './Puzzle3DViewport';
 
 export const PuzzleGame: React.FC = () => {
   const gameMeta = getGameBySlug('puzzle')!;
-  const { personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
+  const { brandLogoUrl, personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
 
   const [stage, setStage] = useState<GameFlowStage>('INTRO');
   const [gridSize, setGridSize] = useState<PuzzleGridSize>(4);
@@ -202,7 +203,7 @@ export const PuzzleGame: React.FC = () => {
           onExitToLobby={navigateToLobby}
         />
 
-        <div className="rounded-3xl bg-zinc-900 border border-amber-500/30 p-6 text-white space-y-5 shadow-2xl">
+        <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-amber-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
           <div>
             <h2 className="text-xl font-black">Puzzle Board Setup</h2>
             <p className="text-xs text-zinc-400 mt-1">
@@ -328,7 +329,7 @@ export const PuzzleGame: React.FC = () => {
         onExitToLobby={navigateToLobby}
       />
 
-      <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-4 sm:p-6 shadow-2xl space-y-4">
+      <div className="rounded-3xl bg-gradient-to-b from-[#111927] via-[#080d16] to-[#03050a] border border-amber-400/30 p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)] space-y-4">
         {/* Top Action Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 max-w-[440px] mx-auto">
           <button
@@ -337,7 +338,7 @@ export const PuzzleGame: React.FC = () => {
               gameAudioEngine.playButtonClick();
               setHintTileIdx(getBestHintTileIndex(puzzle));
             }}
-            className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
             <Lightbulb className="w-3.5 h-3.5" />
             <span>Smart Hint</span>
@@ -346,7 +347,7 @@ export const PuzzleGame: React.FC = () => {
           <button
             type="button"
             onClick={() => setTheme((t) => (t === 'numbers' ? 'colors' : 'numbers'))}
-            className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-[#131c2e] hover:bg-[#1a263e] border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-sky-400" />
             <span>{theme === 'numbers' ? 'Numbers' : 'Color Matrix'}</span>
@@ -355,22 +356,24 @@ export const PuzzleGame: React.FC = () => {
           <button
             type="button"
             onClick={() => startNewPuzzle(puzzle.gridSize, playMode)}
-            className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-[#131c2e] hover:bg-[#1a263e] border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>New Board</span>
           </button>
         </div>
 
-        {/* 3D Ceramic & Anodized Slate Puzzle Board */}
-        <div className="w-full max-w-[440px] aspect-square mx-auto rounded-2xl overflow-hidden bg-zinc-950 border-2 border-zinc-800 shadow-2xl touch-none">
+        {/* 3D Crystal & 24K Gold Puzzle Board */}
+        <div className="relative w-full max-w-[440px] aspect-square mx-auto rounded-2xl overflow-hidden bg-[#050a18] border-2 border-amber-400/45 shadow-[0_0_24px_rgba(251,191,36,0.16)] touch-none">
           <Puzzle3DViewport
             puzzle={puzzle}
             theme={theme}
             movableSet={movableSet}
             hintTileIdx={hintTileIdx}
             onSlideTile={handleTileSlide}
+            brandLogoUrl={brandLogoUrl}
           />
+          <ViewportBrandSeal src={brandLogoUrl} label="Puzzle" />
         </div>
 
         <p className="text-center text-xs text-zinc-400 flex items-center justify-center gap-1.5">

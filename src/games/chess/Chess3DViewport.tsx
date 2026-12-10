@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
+  createBrandBannerTexture,
+  createBrandLogoMedallionTexture,
   createCanvasTexture,
   createThreeStudioContext,
   scheduleNextThreeFrame,
@@ -14,6 +16,7 @@ interface Chess3DViewportProps {
   flippedBoard: boolean;
   cameraPreset: 'iso' | 'top';
   onSquareClick: (row: number, col: number) => void;
+  brandLogoUrl?: string;
 }
 
 interface VisualPiece {
@@ -218,6 +221,7 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
   flippedBoard,
   cameraPreset,
   onSquareClick,
+  brandLogoUrl,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -245,14 +249,15 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     if (!mount) return;
 
     const studio = createThreeStudioContext(mount, {
-      backgroundHex: 0x0c0a09,
-      fogNear: 20,
-      fogFar: 46,
-      exposure: 1.15,
+      backgroundHex: 0x0b0f1c,
+      fogNear: 24,
+      fogFar: 52,
+      exposure: 1.14,
+      envIntensity: 0.62,
       shadowBound: 8,
-      keyLightPos: [7, 15, 8],
-      hemiSkyHex: 0xfef3c7,
-      hemiGroundHex: 0x1c1917,
+      keyLightPos: [7, 16, 9],
+      hemiSkyHex: 0xffffff,
+      hemiGroundHex: 0x1e293b,
       fov: 42,
     });
 
@@ -260,31 +265,36 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     camera.position.set(0, 9.2, 7.6);
     camera.lookAt(0, 0.2, 0.1);
 
-    // Outer Tournament Walnut Frame & Brass Molding
+    // Outer Tournament Piano-Lacquer Rosewood Frame & 24K Gold Molding
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const frameTex = createCanvasTexture(256, (ctx, s) => {
-      ctx.fillStyle = '#3b2314';
+      ctx.fillStyle = '#4a1c10';
       ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(20, 10, 4, 0.25)';
+      ctx.fillStyle = 'rgba(255, 215, 130, 0.08)';
       for (let y = 0; y < s; y += 6) {
         ctx.fillRect(0, y, s, 2);
       }
     });
     const frameMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(9.4, 0.56, 9.4),
+      new THREE.BoxGeometry(9.6, 0.56, 9.6),
       new THREE.MeshPhysicalMaterial({
         map: frameTex,
-        roughness: 0.35,
-        clearcoat: 0.65,
+        roughness: 0.14,
+        metalness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
       })
     );
     frameMesh.position.y = -0.34;
     frameMesh.receiveShadow = true;
     scene.add(frameMesh);
 
-    const brassTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xd4af37,
-      metalness: 0.85,
-      roughness: 0.24,
+    const brassTrimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffd600,
+      metalness: 0.9,
+      roughness: 0.14,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.05,
     });
     const brassFrame = new THREE.Mesh(
       new THREE.BoxGeometry(8.26, 0.58, 8.26),
@@ -293,19 +303,47 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     brassFrame.position.y = -0.31;
     scene.add(brassFrame);
 
-    // Maple & Walnut square textures
+    // MarketBD Official Crest Plaques mounted on South & North rims so always visible
+    const crestBannerTex = createBrandBannerTexture(maxAniso, 'MARKETBD CHESS', brandLogoUrl);
+    const crestMat = new THREE.MeshPhysicalMaterial({
+      map: crestBannerTex,
+      roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    });
+    const medallionTex = createBrandLogoMedallionTexture(maxAniso, brandLogoUrl);
+    const medallionMat = new THREE.MeshPhysicalMaterial({
+      map: medallionTex,
+      roughness: 0.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+    });
+    for (const sideZ of [4.82, -4.82]) {
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.44, 0.08), crestMat);
+      plaque.position.set(0, -0.32, sideZ);
+      if (sideZ < 0) plaque.rotation.y = Math.PI;
+      scene.add(plaque);
+
+      // Corner Gold Brand Medallions inlaid on left & right front rim
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 32), medallionMat);
+      coin.position.set(sideZ > 0 ? 4.44 : -4.44, -0.04, sideZ > 0 ? 4.44 : -4.44);
+      if (sideZ < 0) coin.rotation.y = Math.PI;
+      scene.add(coin);
+    }
+
+    // High-contrast Lacquered Pearl-Maple & Rich Mahogany square textures
     const mapleTex = createCanvasTexture(128, (ctx, s) => {
-      ctx.fillStyle = '#eed9b7';
+      ctx.fillStyle = '#fff5e0';
       ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(180, 140, 95, 0.12)';
+      ctx.fillStyle = 'rgba(217, 175, 115, 0.14)';
       for (let i = 0; i < 16; i++) {
         ctx.fillRect(0, i * 8, s, 2);
       }
     });
     const walnutTex = createCanvasTexture(128, (ctx, s) => {
-      ctx.fillStyle = '#8b5a36';
+      ctx.fillStyle = '#7c2d12';
       ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(52, 30, 14, 0.18)';
+      ctx.fillStyle = 'rgba(40, 12, 4, 0.18)';
       for (let i = 0; i < 16; i++) {
         ctx.fillRect(0, i * 8, s, 2);
       }
@@ -314,7 +352,7 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     // Coordinate Rim Plates (a-h along south/north, 1-8 along west/east)
     const filesLabelTex = createCanvasTexture(512, (ctx, s) => {
       ctx.clearRect(0, 0, s, s);
-      ctx.fillStyle = '#f5d08a';
+      ctx.fillStyle = '#ffd600';
       ctx.font = 'bold 54px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -333,7 +371,7 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
 
     const ranksLabelTex = createCanvasTexture(512, (ctx, s) => {
       ctx.clearRect(0, 0, s, s);
-      ctx.fillStyle = '#f5d08a';
+      ctx.fillStyle = '#ffd600';
       ctx.font = 'bold 54px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -352,22 +390,22 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     // 64 Interactive Board Tiles + Legal Move Markers
     const tileGeo = new THREE.BoxGeometry(0.985, 0.14, 0.985);
     const tileMeshes: THREE.Mesh[][] = [];
-    const tileMats: THREE.MeshStandardMaterial[][] = [];
+    const tileMats: THREE.MeshPhysicalMaterial[][] = [];
     const interactiveMeshes: THREE.Object3D[] = [];
 
     const legalDotGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.05, 20);
     const legalDotMat = new THREE.MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x059669,
-      emissiveIntensity: 0.9,
-      roughness: 0.25,
+      color: 0x00e676,
+      emissive: 0x00c853,
+      emissiveIntensity: 1.0,
+      roughness: 0.2,
     });
     const captureRingGeo = new THREE.TorusGeometry(0.41, 0.05, 10, 28);
     captureRingGeo.rotateX(Math.PI / 2);
     const captureRingMat = new THREE.MeshStandardMaterial({
-      color: 0x34d399,
-      emissive: 0x10b981,
-      emissiveIntensity: 1.1,
+      color: 0x69f0ae,
+      emissive: 0x00e676,
+      emissiveIntensity: 1.2,
     });
 
     const legalDots: THREE.Mesh[][] = [];
@@ -380,10 +418,12 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
       captureRings[r] = [];
       for (let c = 0; c < 8; c++) {
         const isLight = (r + c) % 2 === 0;
-        const mat = new THREE.MeshStandardMaterial({
+        const mat = new THREE.MeshPhysicalMaterial({
           map: isLight ? mapleTex : walnutTex,
-          roughness: 0.42,
-          metalness: 0.06,
+          roughness: 0.12,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
         });
         const tile = new THREE.Mesh(tileGeo, mat);
         const [wx, wz] = squareToWorld(r, c);
@@ -413,20 +453,24 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
       }
     }
 
-    // Shared Staunton Piece Materials
+    // Hyper-Gloss Pearl Ivory & Midnight Obsidian Lacquer Staunton Materials
     const whitePieceMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf8f0dc,
-      roughness: 0.18,
-      metalness: 0.05,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.12,
+      color: 0xfffdf5,
+      emissive: 0x261d10,
+      emissiveIntensity: 0.08,
+      roughness: 0.08,
+      metalness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
     });
     const blackPieceMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1c1f27,
-      roughness: 0.2,
-      metalness: 0.22,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
+      color: 0x111827,
+      emissive: 0x0f172a,
+      emissiveIntensity: 0.24,
+      roughness: 0.08,
+      metalness: 0.28,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
     });
 
     const piecesLayer = new THREE.Group();
@@ -666,7 +710,7 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       studio.dispose();
     };
-  }, []);
+  }, [brandLogoUrl]);
 
   useEffect(() => {
     syncVisualBoardRef.current?.();
@@ -675,7 +719,7 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none bg-stone-950 cursor-pointer"
+      className="w-full h-full touch-none overscroll-none bg-[#060913] cursor-pointer"
       aria-label="3D Staunton Chessboard"
     />
   );

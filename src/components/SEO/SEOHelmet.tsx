@@ -108,8 +108,10 @@ export const SEOHelmet: React.FC<SEOHelmetProps> = ({
         document.head.appendChild(el);
       }
     };
-    ensureLink('link[rel="icon"][href^="/favicon.ico"]', { rel: 'icon', href: '/favicon.ico?v=11', sizes: 'any' });
-    ensureLink('link[rel="icon"][sizes="32x32"]', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=11' });
+    ensureLink('link[rel="icon"][href^="/favicon.ico"]', { rel: 'icon', href: '/favicon.ico?v=12', sizes: '48x48' });
+    ensureLink('link[rel="icon"][sizes="48x48"]', { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/favicon-48x48.png?v=12' });
+    ensureLink('link[rel="icon"][sizes="192x192"]', { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon-192x192.png?v=12' });
+    ensureLink('link[rel="icon"][sizes="32x32"]', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=12' });
   }, [product, category, customTitle, customDescription, customImage, customUrl]);
 
   return null;

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
+  createBrandBannerTexture,
+  createBrandLogoMedallionTexture,
   createCanvasTexture,
   createThreeStudioContext,
   disposeThreeTree,
@@ -11,6 +13,7 @@ import { RACE_FINISH_METERS, RacingEngineState } from './racingEngine';
 interface Racing3DViewportProps {
   stateRef: React.MutableRefObject<RacingEngineState>;
   isPlaying: boolean;
+  brandLogoUrl?: string;
 }
 
 const LANE_SPACING = 2.8;
@@ -37,16 +40,18 @@ function buildCompositeCar(
 
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: bodyHex,
-    roughness: 0.22,
-    metalness: 0.45,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14,
+    roughness: 0.08,
+    metalness: 0.65,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
   });
 
-  const accentMat = new THREE.MeshStandardMaterial({
+  const accentMat = new THREE.MeshPhysicalMaterial({
     color: accentHex,
-    roughness: 0.25,
-    metalness: 0.55,
+    roughness: 0.12,
+    metalness: 0.72,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
   });
 
   const glassMat = new THREE.MeshPhysicalMaterial({
@@ -225,6 +230,7 @@ function createNameplateSprite(name: string, colorHex: string): THREE.Sprite {
 export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
   stateRef,
   isPlaying,
+  brandLogoUrl,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const playingRef = useRef(isPlaying);
@@ -235,14 +241,15 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     if (!mount) return;
 
     const studio = createThreeStudioContext(mount, {
-      backgroundHex: 0x060b19,
-      fogNear: 75,
-      fogFar: 225,
-      exposure: 1.18,
+      backgroundHex: 0x071738,
+      fogNear: 80,
+      fogFar: 230,
+      exposure: 1.16,
+      envIntensity: 0.68,
       shadowBound: 18,
       keyLightPos: [14, 24, 16],
-      hemiSkyHex: 0x60a5fa,
-      hemiGroundHex: 0x0f172a,
+      hemiSkyHex: 0x93c5fd,
+      hemiGroundHex: 0x0b1120,
       fov: 52,
     });
 
@@ -250,15 +257,16 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     camera.position.set(0, 5.2, 10.6);
     camera.lookAt(0, 1.1, -18);
 
-    // Repeating asphalt texture with lanes and rumble kerbs
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    // Repeating wet-gloss night race asphalt with vivid ruby kerbs & gold lines
     const roadTex = createCanvasTexture(
       512,
       (ctx, s) => {
-        ctx.fillStyle = '#111827';
+        ctx.fillStyle = '#0c1322';
         ctx.fillRect(0, 0, s, s);
 
-        // Subtle asphalt grain
-        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.fillStyle = 'rgba(147, 197, 253, 0.04)';
         for (let i = 0; i < 650; i++) {
           ctx.fillRect(Math.random() * s, Math.random() * s, 2, 3);
         }
@@ -268,26 +276,26 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
         const stripes = 8;
         const segH = s / stripes;
         for (let i = 0; i < stripes; i++) {
-          ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
+          ctx.fillStyle = i % 2 === 0 ? '#ff1744' : '#ffffff';
           ctx.fillRect(0, i * segH, kerbW, segH);
           ctx.fillRect(s - kerbW, i * segH, kerbW, segH);
         }
 
-        // Solid outer shoulder lines
-        ctx.fillStyle = '#facc15';
+        // Solid 24K gold outer shoulder lines
+        ctx.fillStyle = '#ffd600';
         ctx.fillRect(kerbW + 4, 0, 5, s);
         ctx.fillRect(s - kerbW - 9, 0, 5, s);
 
-        // Dashed lane dividers (3 inner dividers for 4 lanes)
+        // Bright lane dividers (3 inner dividers for 4 lanes)
         const laneSpan = (s - kerbW * 2 - 18) / 4;
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
         for (let l = 1; l <= 3; l++) {
           const lx = kerbW + 9 + laneSpan * l - 3;
           ctx.fillRect(lx, 32, 6, s * 0.42);
           ctx.fillRect(lx, s * 0.54 + 16, 6, s * 0.38);
         }
       },
-      renderer.capabilities.getMaxAnisotropy()
+      maxAniso
     );
     roadTex.wrapS = THREE.ClampToEdgeWrapping;
     roadTex.wrapT = THREE.RepeatWrapping;
@@ -295,10 +303,12 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
 
     const roadMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(12.6, 320),
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         map: roadTex,
-        roughness: 0.76,
-        metalness: 0.08,
+        roughness: 0.3,
+        metalness: 0.14,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.12,
       })
     );
     roadMesh.rotation.x = -Math.PI / 2;
@@ -306,10 +316,10 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
 
-    // Dark neon circuit desert ground outside track
+    // Rich sapphire night circuit ground outside track
     const apronMat = new THREE.MeshStandardMaterial({
-      color: 0x091124,
-      roughness: 0.94,
+      color: 0x061029,
+      roughness: 0.9,
     });
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(160, 340), apronMat);
     apron.rotation.x = -Math.PI / 2;
@@ -317,11 +327,12 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     apron.receiveShadow = true;
     scene.add(apron);
 
-    // Side concrete guardrails
-    const railMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      roughness: 0.55,
-      metalness: 0.35,
+    // Glossy Metallic Royal-Blue Guardrails with Neon Trim
+    const railMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e3a8a,
+      roughness: 0.25,
+      metalness: 0.55,
+      clearcoat: 0.8,
     });
     const railGeo = new THREE.BoxGeometry(0.45, 0.7, 320);
     const railL = new THREE.Mesh(railGeo, railMat);
@@ -330,13 +341,24 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     railR.position.set(6.55, 0.35, -130);
     scene.add(railL, railR);
 
-    // Scrolling Light Poles & City Skyline Towers
+    // Scrolling Light Poles + MarketBD Grand Prix Overhead Sponsor Gantries
+    const gantryBannerTex = createBrandBannerTexture(
+      maxAniso,
+      'MARKETBD GRAND PRIX',
+      brandLogoUrl
+    );
+    const gantryBannerMat = new THREE.MeshPhysicalMaterial({
+      map: gantryBannerTex,
+      roughness: 0.14,
+      clearcoat: 1.0,
+    });
+
     const poleGroupList: THREE.Group[] = [];
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 });
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, metalness: 0.78, roughness: 0.22 });
     const lampMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x38bdf8,
-      emissiveIntensity: 2.2,
+      emissiveIntensity: 2.3,
     });
     const POLE_COUNT = 10;
     const POLE_STEP = 26;
@@ -351,19 +373,30 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
         bulb.position.set(side * 5.9, 5.06, 0);
         pair.add(post, arm, bulb);
       }
+      // Every 3rd pole pair holds an overhead MarketBD Branded Gantry Banner
+      if (i % 3 === 1) {
+        const archPostGeo = new THREE.BoxGeometry(0.24, 5.8, 0.24);
+        const pL = new THREE.Mesh(archPostGeo, poleMat);
+        pL.position.set(-6.6, 2.9, 0);
+        const pR = new THREE.Mesh(archPostGeo, poleMat);
+        pR.position.set(6.6, 2.9, 0);
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(12.8, 1.5, 0.24), gantryBannerMat);
+        sign.position.set(0, 5.5, 0);
+        pair.add(pL, pR, sign);
+      }
       scene.add(pair);
       poleGroupList.push(pair);
     }
 
     // Lit futuristic skyline blocks along left & right horizon
     const buildingTex = createCanvasTexture(256, (ctx, s) => {
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#0b1530';
       ctx.fillRect(0, 0, s, s);
       for (let y = 14; y < s - 12; y += 20) {
         for (let x = 14; x < s - 14; x += 22) {
           if ((x * 7 + y * 13) % 5 !== 0) {
-            ctx.fillStyle = (x + y) % 3 === 0 ? '#38bdf8' : '#fbbf24';
-            ctx.globalAlpha = 0.35 + ((x * y) % 5) * 0.12;
+            ctx.fillStyle = (x + y) % 3 === 0 ? '#00b0ff' : '#ffd600';
+            ctx.globalAlpha = 0.4 + ((x * y) % 5) * 0.12;
             ctx.fillRect(x, y, 12, 11);
           }
         }
@@ -373,9 +406,9 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     const buildingMat = new THREE.MeshStandardMaterial({
       map: buildingTex,
       emissiveMap: buildingTex,
-      emissive: 0x94a3b8,
-      emissiveIntensity: 0.45,
-      roughness: 0.7,
+      emissive: 0xbae6fd,
+      emissiveIntensity: 0.52,
+      roughness: 0.65,
     });
     const skylineTowers: { mesh: THREE.Mesh; baseZ: number }[] = [];
     for (let i = 0; i < 16; i++) {
@@ -391,26 +424,40 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
       skylineTowers.push({ mesh: tower, baseZ: bz });
     }
 
-    // Checkered Finish Line Arch
+    // Checkered + MarketBD Official Logo Finish Arch
     const finishTex = createCanvasTexture(256, (ctx, s) => {
       const sq = 32;
       for (let r = 0; r < s / sq; r++) {
         for (let c = 0; c < s / sq; c++) {
-          ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#0f172a';
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#090d16';
           ctx.fillRect(c * sq, r * sq, sq, sq);
         }
       }
     });
+    const finishBannerTex = createBrandBannerTexture(
+      maxAniso,
+      'MARKETBD FINISH',
+      brandLogoUrl
+    );
     const finishArch = new THREE.Group();
     const pillarGeo = new THREE.BoxGeometry(0.65, 5.5, 0.65);
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
+    const pillarMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffd600,
+      metalness: 0.85,
+      roughness: 0.15,
+      clearcoat: 0.9,
+    });
     const fPillarL = new THREE.Mesh(pillarGeo, pillarMat);
     fPillarL.position.set(-6.3, 2.75, 0);
     const fPillarR = new THREE.Mesh(pillarGeo, pillarMat);
     fPillarR.position.set(6.3, 2.75, 0);
     const banner = new THREE.Mesh(
-      new THREE.BoxGeometry(13.2, 1.35, 0.4),
-      new THREE.MeshStandardMaterial({ map: finishTex, roughness: 0.4 })
+      new THREE.BoxGeometry(13.2, 1.55, 0.42),
+      new THREE.MeshPhysicalMaterial({
+        map: finishBannerTex,
+        roughness: 0.16,
+        clearcoat: 1.0,
+      })
     );
     banner.position.set(0, 5.1, 0);
     const groundStrip = new THREE.Mesh(
@@ -423,8 +470,20 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     finishArch.visible = false;
     scene.add(finishArch);
 
-    // Player Hero Supercar
-    const playerCar = buildCompositeCar('#2563eb', '#facc15', true, true);
+    // Player Hero Electric-Blue Gloss Supercar + MarketBD Hood Logo Seal
+    const playerCar = buildCompositeCar('#007bff', '#ffd600', true, true);
+    const hoodMedallionTex = createBrandLogoMedallionTexture(maxAniso, brandLogoUrl);
+    const hoodBadge = new THREE.Mesh(
+      new THREE.CircleGeometry(0.36, 32),
+      new THREE.MeshPhysicalMaterial({
+        map: hoodMedallionTex,
+        roughness: 0.08,
+        clearcoat: 1.0,
+      })
+    );
+    hoodBadge.rotation.x = -Math.PI / 2 + 0.12;
+    hoodBadge.position.set(0, 0.895, -1.25);
+    playerCar.group.add(hoodBadge);
     scene.add(playerCar.group);
 
     // Dynamic pools for Traffic/Obstacles/Nitro + Rivals
@@ -672,12 +731,12 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
       rivalMap.clear();
       studio.dispose();
     };
-  }, [stateRef]);
+  }, [stateRef, brandLogoUrl]);
 
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none bg-slate-950"
+      className="w-full h-full touch-none overscroll-none bg-[#040c1f]"
       aria-label="3D Highway Racing Viewport"
     />
   );

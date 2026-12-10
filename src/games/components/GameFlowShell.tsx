@@ -21,22 +21,25 @@ export const GameIntroScreen: React.FC<GameIntroScreenProps> = ({
   return (
     <div className="max-w-3xl mx-auto">
       <div
-        className={`rounded-3xl bg-gradient-to-br ${game.themeSurfaceClass} border border-slate-800 p-6 sm:p-8 text-white shadow-2xl`}
+        className={`rounded-3xl bg-gradient-to-br ${game.themeSurfaceClass} border border-white/20 p-6 sm:p-8 text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_22px_50px_rgba(0,0,0,0.75)]`}
       >
         <div className="flex items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-xs font-bold text-slate-200 border border-slate-700 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black text-xs font-bold text-white border border-white/20 transition cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-amber-300" />
               <span>Games</span>
             </button>
-            <BrandLogoAvatar src={brandLogoUrl} className="w-8 h-8" />
+            <BrandLogoAvatar src={brandLogoUrl} className="w-9 h-9" />
+            <span className="text-xs font-black text-white">
+              <span className="text-red-500">M</span>arketBD Games
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold">
+          <div className="flex items-center gap-2 text-xs text-neutral-200 font-semibold">
             {game.supportsOffline ? (
               <>
                 <WifiOff className="w-3.5 h-3.5 text-emerald-400" />
@@ -51,18 +54,21 @@ export const GameIntroScreen: React.FC<GameIntroScreenProps> = ({
           </div>
         </div>
 
-        <div className="relative rounded-2xl overflow-hidden aspect-[16/7] mb-5 border border-white/10 bg-slate-950 shadow-xl">
+        <div className="relative rounded-2xl overflow-hidden aspect-[16/7] mb-5 border border-white/20 bg-black shadow-xl">
           <img
             src={`/assets/games/${game.slug}.webp`}
             alt={game.name}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
+          <div className="absolute top-3 left-3">
+            <BrandLogoAvatar src={brandLogoUrl} className="w-10 h-10" />
+          </div>
           <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
             <div className="flex items-center gap-3">
               <GameIconBySlug slug={game.slug} logoUrl={brandLogoUrl} className="w-14 h-14 shrink-0" />
               <div>
-                <div className="text-xs font-bold text-slate-300">
+                <div className="text-xs font-bold text-amber-300">
                   {game.categoryLabel}
                   {typeof bestScore === 'number' && bestScore > 0 ? ` · Best: ${bestScore}` : ''}
                 </div>
@@ -74,24 +80,24 @@ export const GameIntroScreen: React.FC<GameIntroScreenProps> = ({
           </div>
         </div>
 
-        <p className="text-sm text-slate-200 leading-relaxed max-w-xl">
+        <p className="text-sm text-neutral-100 leading-relaxed max-w-xl">
           {game.description}
         </p>
 
-        <div className="mt-6 pt-5 border-t border-white/10">
-          <h2 className="text-xs uppercase tracking-wider font-black text-slate-300 mb-3">
+        <div className="mt-6 pt-5 border-t border-white/15">
+          <h2 className="text-xs uppercase tracking-wider font-black text-amber-300 mb-3">
             How to Play
           </h2>
           <ul className="space-y-2">
             {game.rules.map((rule, idx) => (
-              <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
+              <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-neutral-100">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>{rule}</span>
               </li>
             ))}
           </ul>
-          <p className="text-xs text-slate-400 mt-3">
-            <span className="font-bold text-slate-200">Controls:</span> {game.controlsSummary}
+          <p className="text-xs text-neutral-300 mt-3">
+            <span className="font-bold text-white">Controls:</span> {game.controlsSummary}
           </p>
         </div>
 
@@ -99,16 +105,16 @@ export const GameIntroScreen: React.FC<GameIntroScreenProps> = ({
           <button
             type="button"
             onClick={onStart}
-            className="px-7 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg transition active:scale-95 cursor-pointer"
+            className="px-7 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-black font-black text-sm flex items-center gap-2 shadow-[0_1px_0_rgba(255,255,255,0.45)_inset,0_10px_24px_rgba(16,185,129,0.4)] transition active:scale-95 cursor-pointer"
           >
-            <Play className="w-4 h-4 fill-slate-950" />
+            <Play className="w-4 h-4 fill-black" />
             <span>Start</span>
           </button>
 
           <button
             type="button"
             onClick={onBack}
-            className="px-5 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
+            className="px-5 py-3.5 rounded-2xl bg-black/80 hover:bg-black text-white font-bold text-xs sm:text-sm border border-white/20 transition cursor-pointer"
           >
             Back to Games
           </button>
@@ -139,9 +145,9 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
 }) => {
   const { brandLogoUrl } = useGameZone();
   return (
-    <div className="w-full max-w-md mx-auto rounded-3xl bg-slate-950/95 border border-slate-700 p-6 text-center text-white shadow-2xl">
+    <div className="w-full max-w-md mx-auto rounded-3xl bg-gradient-to-b from-[#131926] to-[#05070c] border border-amber-400/40 p-6 text-center text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_25px_55px_rgba(0,0,0,0.85)]">
       <div className="flex justify-center mb-3">
-        <BrandLogoAvatar src={brandLogoUrl} className="w-12 h-12" />
+        <BrandLogoAvatar src={brandLogoUrl} className="w-14 h-14" />
       </div>
       <h3 className="text-2xl font-black text-white">{title}</h3>
       <p className="text-xs sm:text-sm text-amber-300 font-semibold mt-1">{subtitle}</p>
@@ -153,8 +159,8 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
           }`}
         >
           {stats.map((st, idx) => (
-            <div key={idx} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-              <div className="text-[11px] text-slate-400 font-semibold">{st.label}</div>
+            <div key={idx} className="p-2.5 rounded-xl bg-black/75 border border-white/15">
+              <div className="text-[11px] text-neutral-300 font-semibold">{st.label}</div>
               <div className="text-base sm:text-lg font-black text-emerald-400 tabular-nums mt-0.5">
                 {st.value}
               </div>
@@ -167,7 +173,7 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
         <button
           type="button"
           onClick={onPlayAgain}
-          className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
+          className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-black font-black text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           <span>{playAgainLabel}</span>
@@ -175,7 +181,7 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
         <button
           type="button"
           onClick={onChangeMode}
-          className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs border border-slate-700 transition cursor-pointer"
+          className="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition cursor-pointer"
         >
           Modes
         </button>
@@ -184,7 +190,7 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
       <button
         type="button"
         onClick={onExit}
-        className="mt-3 text-xs font-bold text-slate-400 hover:text-white underline underline-offset-4 cursor-pointer"
+        className="mt-3 text-xs font-bold text-neutral-300 hover:text-white underline underline-offset-4 cursor-pointer"
       >
         Exit to Games
       </button>

@@ -30,7 +30,7 @@ export const GamesLobbyPage: React.FC = () => {
   return (
     <div className="space-y-6 pb-8">
       {/* Lobby Header with Official Brand Logo */}
-      <section className="rounded-3xl bg-slate-950 border border-slate-800 p-5 sm:p-6 text-white shadow-xl">
+      <section className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-amber-400/30 p-5 sm:p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.6)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <GamesHubEmblem logoUrl={brandLogoUrl} className="w-12 h-12 shrink-0" />
@@ -95,7 +95,7 @@ export const GamesLobbyPage: React.FC = () => {
               onMouseEnter={() => preloadGameOnIntent(game.slug)}
               onFocus={() => preloadGameOnIntent(game.slug)}
               onClick={() => navigateToGame(game.slug)}
-              className="group rounded-3xl border border-slate-800 bg-slate-900 overflow-hidden text-white flex flex-col justify-between hover:border-emerald-500/50 transition shadow-xl cursor-pointer"
+              className="group rounded-3xl border border-white/15 bg-gradient-to-b from-[#121826] via-[#090d16] to-[#04060b] overflow-hidden text-white flex flex-col justify-between hover:border-emerald-400/60 transition shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_16px_40px_rgba(0,0,0,0.6)] cursor-pointer"
             >
               <div>
                 {/* Full-bleed 3D Cover Thumbnail + Official Logo Seal */}
@@ -164,7 +164,7 @@ export const GamesLobbyPage: React.FC = () => {
 
       {/* Personal Saved Scores (only shown from real played sessions) */}
       {personalStats.recentRuns.length > 0 && (
-        <section className="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 text-white">
+        <section className="rounded-2xl bg-gradient-to-b from-[#121826] to-[#05080f] border border-white/15 p-4 sm:p-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-amber-400" />

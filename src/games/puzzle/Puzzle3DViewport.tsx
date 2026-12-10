@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
+  createBrandLogoMedallionTexture,
   createCanvasTexture,
   createThreeStudioContext,
   disposeThreeTree,
@@ -14,6 +15,7 @@ interface Puzzle3DViewportProps {
   movableSet: Set<number>;
   hintTileIdx: number | null;
   onSlideTile: (index: number) => void;
+  brandLogoUrl?: string;
 }
 
 const BOARD_INNER_SPAN = 4.6;
@@ -33,12 +35,18 @@ function createTileShape(size: number, radius: number): THREE.Shape {
   return s;
 }
 
-function getMatrixColorBand(val: number, maxVal: number): { top: string; bottom: string; ink: string } {
+function getMatrixColorBand(
+  val: number,
+  maxVal: number
+): { top: string; bottom: string; ink: string; sideHex: number } {
   const ratio = val / Math.max(1, maxVal);
-  if (ratio <= 0.25) return { top: '#6ee7b7', bottom: '#10b981', ink: '#064e3b' };
-  if (ratio <= 0.5) return { top: '#7dd3fc', bottom: '#0ea5e9', ink: '#0c4a6e' };
-  if (ratio <= 0.75) return { top: '#fde047', bottom: '#f59e0b', ink: '#78350f' };
-  return { top: '#fda4af', bottom: '#f43f5e', ink: '#881337' };
+  if (ratio <= 0.25)
+    return { top: '#69f0ae', bottom: '#00c853', ink: '#022c22', sideHex: 0x00c853 };
+  if (ratio <= 0.5)
+    return { top: '#40c4ff', bottom: '#007bff', ink: '#ffffff', sideHex: 0x007bff };
+  if (ratio <= 0.75)
+    return { top: '#fff176', bottom: '#ffd600', ink: '#18181b', sideHex: 0xf59e0b };
+  return { top: '#ff8a80', bottom: '#ff1744', ink: '#ffffff', sideHex: 0xff1744 };
 }
 
 function createTileFaceTexture(
@@ -56,7 +64,7 @@ function createTileFaceTexture(
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, s, s);
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
       ctx.lineWidth = 10;
       ctx.strokeRect(12, 12, s - 24, s - 24);
 
@@ -64,20 +72,20 @@ function createTileFaceTexture(
     } else {
       const grad = ctx.createLinearGradient(0, 0, s, s);
       if (inCorrectSpot) {
-        grad.addColorStop(0, '#d1fae5');
-        grad.addColorStop(1, '#6ee7b7');
+        grad.addColorStop(0, '#69f0ae');
+        grad.addColorStop(1, '#00c853');
       } else {
-        grad.addColorStop(0, '#fffbeb');
-        grad.addColorStop(1, '#fde68a');
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(1, '#ffe082');
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, s, s);
 
-      ctx.strokeStyle = inCorrectSpot ? '#10b981' : '#d97706';
+      ctx.strokeStyle = inCorrectSpot ? '#ffffff' : '#f59e0b';
       ctx.lineWidth = 10;
       ctx.strokeRect(12, 12, s - 24, s - 24);
 
-      ctx.fillStyle = inCorrectSpot ? '#064e3b' : '#1e293b';
+      ctx.fillStyle = inCorrectSpot ? '#022c22' : '#090d16';
     }
 
     ctx.font = `900 ${val >= 10 ? 112 : 128}px system-ui, sans-serif`;
@@ -102,6 +110,7 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
   movableSet,
   hintTileIdx,
   onSlideTile,
+  brandLogoUrl,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef({
@@ -120,14 +129,15 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
     if (!mount) return;
 
     const studio = createThreeStudioContext(mount, {
-      backgroundHex: 0x09090b,
-      fogNear: 15,
-      fogFar: 36,
-      exposure: 1.15,
+      backgroundHex: 0x071022,
+      fogNear: 18,
+      fogFar: 42,
+      exposure: 1.14,
+      envIntensity: 0.65,
       shadowBound: 6,
-      keyLightPos: [5, 11, 6],
-      hemiSkyHex: 0xe0f2fe,
-      hemiGroundHex: 0x18181b,
+      keyLightPos: [5, 12, 6],
+      hemiSkyHex: 0xffffff,
+      hemiGroundHex: 0x0f172a,
       fov: 40,
     });
 
@@ -135,22 +145,26 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
     camera.position.set(0, 6.8, 3.35);
     camera.lookAt(0, 0, 0.15);
 
-    // Dark anodized metal tray outer frame & recessed floor
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    // Obsidian Piano-Lacquer outer frame & 24K Gold Bezel Rails
     const metalMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1f2937,
-      roughness: 0.3,
-      metalness: 0.72,
-      clearcoat: 0.45,
+      color: 0x090d16,
+      roughness: 0.1,
+      metalness: 0.35,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
     });
-    const baseTray = new THREE.Mesh(new THREE.BoxGeometry(5.35, 0.36, 5.35), metalMat);
-    baseTray.position.y = -0.22;
+    const baseTray = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.38, 5.65), metalMat);
+    baseTray.position.set(0, -0.22, -0.05);
     baseTray.receiveShadow = true;
     scene.add(baseTray);
 
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x090d16,
-      roughness: 0.85,
-      metalness: 0.15,
+    const floorMat = new THREE.MeshPhysicalMaterial({
+      color: 0x050a14,
+      roughness: 0.16,
+      metalness: 0.25,
+      clearcoat: 0.85,
     });
     const recessedFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(BOARD_INNER_SPAN + 0.14, BOARD_INNER_SPAN + 0.14),
@@ -161,14 +175,32 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
     recessedFloor.receiveShadow = true;
     scene.add(recessedFloor);
 
-    // Outer raised brushed aluminum bevel rails
-    const railMat = new THREE.MeshStandardMaterial({
-      color: 0x475569,
-      metalness: 0.85,
-      roughness: 0.25,
+    // Subtle MarketBD Official Logo Inlay on the recessed floor beneath empty slot
+    const medallionTex = createBrandLogoMedallionTexture(maxAniso, brandLogoUrl);
+    const floorLogo = new THREE.Mesh(
+      new THREE.CircleGeometry(1.1, 48),
+      new THREE.MeshPhysicalMaterial({
+        map: medallionTex,
+        roughness: 0.12,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.52,
+      })
+    );
+    floorLogo.rotation.x = -Math.PI / 2;
+    floorLogo.position.set(0, -0.015, 0);
+    scene.add(floorLogo);
+
+    // Outer raised gleaming 24K gold bevel rails
+    const railMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffd600,
+      metalness: 0.9,
+      roughness: 0.12,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.04,
     });
-    const rimSize = 5.2;
-    const railThick = 0.26;
+    const rimSize = 5.24;
+    const railThick = 0.28;
     const rails: [number, number, number, number][] = [
       [0, -(BOARD_INNER_SPAN / 2 + railThick / 2), rimSize, railThick],
       [0, BOARD_INNER_SPAN / 2 + railThick / 2, rimSize, railThick],
@@ -182,6 +214,22 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
       scene.add(r);
     }
 
+    // Center MarketBD Official Gold Crest Medallion on Top & Bottom Rail
+    const crestDiscMat = new THREE.MeshPhysicalMaterial({
+      map: medallionTex,
+      roughness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+    });
+    for (const tz of [-(BOARD_INNER_SPAN / 2 + 0.22), BOARD_INNER_SPAN / 2 + 0.22]) {
+      const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.1, 32), railMat);
+      holder.position.set(0, 0.23, tz);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32), crestDiscMat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(0, 0.285, tz);
+      scene.add(holder, disc);
+    }
+
     const tilesLayer = new THREE.Group();
     scene.add(tilesLayer);
 
@@ -189,7 +237,7 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
       val: number;
       group: THREE.Group;
       faceMat: THREE.MeshPhysicalMaterial;
-      sideMat: THREE.MeshStandardMaterial;
+      sideMat: THREE.MeshPhysicalMaterial;
       targetX: number;
       targetZ: number;
       targetY: number;
@@ -232,17 +280,25 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
         if (val === 0) continue;
 
         const inCorrect = val === i + 1;
-        const sideMat = new THREE.MeshStandardMaterial({
-          color: curTheme === 'colors' ? 0x1e293b : inCorrect ? 0x059669 : 0xb45309,
-          roughness: 0.35,
+        const sideHex =
+          curTheme === 'colors'
+            ? getMatrixColorBand(val, maxVal).sideHex
+            : inCorrect
+            ? 0x00c853
+            : 0xf59e0b;
+        const sideMat = new THREE.MeshPhysicalMaterial({
+          color: sideHex,
+          roughness: 0.12,
           metalness: 0.25,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
         });
         const faceTex = createTileFaceTexture(val, maxVal, curTheme, inCorrect);
         const faceMat = new THREE.MeshPhysicalMaterial({
           map: faceTex,
-          roughness: 0.2,
-          clearcoat: 0.85,
-          clearcoatRoughness: 0.1,
+          roughness: 0.08,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.03,
         });
 
         const g = new THREE.Group();
@@ -384,7 +440,7 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       studio.dispose();
     };
-  }, []);
+  }, [brandLogoUrl]);
 
   useEffect(() => {
     syncPuzzleRef.current?.();
@@ -393,7 +449,7 @@ export const Puzzle3DViewport: React.FC<Puzzle3DViewportProps> = ({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none bg-zinc-950 cursor-pointer"
+      className="w-full h-full touch-none overscroll-none bg-[#050a18] cursor-pointer"
       aria-label="3D Sliding Puzzle Board"
     />
   );

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, Dices, Globe, Users } from 'lucide-react';
 import { getGameBySlug } from '../config/gamesCatalog';
 import { useGameZone } from '../context/GameContext';
+import { ViewportBrandSeal } from '../components/GameBrandIcons';
 import { GameIntroScreen, GameOverPanel } from '../components/GameFlowShell';
 import { GameSharedHud } from '../components/GameSharedHud';
 import { OnlineRoomSetup } from '../components/OnlineRoomSetup';
@@ -28,31 +29,31 @@ const COLOR_STYLES: Record<
   { fill: string; border: string; light: string; text: string; name: string }
 > = {
   red: {
-    fill: 'bg-red-600',
-    border: 'border-red-300',
-    light: 'bg-red-500/20',
-    text: 'text-red-400',
+    fill: 'bg-[#ff1744] shadow-[0_0_8px_rgba(255,23,68,0.65)]',
+    border: 'border-rose-300',
+    light: 'bg-[#ff1744]/20',
+    text: 'text-rose-400',
     name: 'Red',
   },
   green: {
-    fill: 'bg-emerald-600',
+    fill: 'bg-[#00c853] shadow-[0_0_8px_rgba(0,200,83,0.65)]',
     border: 'border-emerald-300',
-    light: 'bg-emerald-500/20',
+    light: 'bg-[#00c853]/20',
     text: 'text-emerald-400',
     name: 'Green',
   },
   yellow: {
-    fill: 'bg-amber-400',
-    border: 'border-amber-200',
-    light: 'bg-amber-400/20',
-    text: 'text-amber-300',
+    fill: 'bg-[#ffd600] shadow-[0_0_8px_rgba(255,214,0,0.65)]',
+    border: 'border-yellow-200',
+    light: 'bg-[#ffd600]/20',
+    text: 'text-yellow-300',
     name: 'Yellow',
   },
   blue: {
-    fill: 'bg-blue-600',
-    border: 'border-blue-300',
-    light: 'bg-blue-500/20',
-    text: 'text-blue-400',
+    fill: 'bg-[#007bff] shadow-[0_0_8px_rgba(0,123,255,0.65)]',
+    border: 'border-sky-300',
+    light: 'bg-[#007bff]/20',
+    text: 'text-sky-400',
     name: 'Blue',
   },
 };
@@ -87,7 +88,8 @@ function DiceFace({ value, rolling }: { value: number | null; rolling: boolean }
 
 export const LudoGame: React.FC = () => {
   const gameMeta = getGameBySlug('ludo')!;
-  const { player, personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
+  const { player, brandLogoUrl, personalStats, recordCompletedRun, navigateToLobby } =
+    useGameZone();
 
   const [stage, setStage] = useState<GameFlowStage>('INTRO');
   const [selectedMode, setSelectedMode] = useState<GameModeId>('computer');
@@ -379,7 +381,7 @@ export const LudoGame: React.FC = () => {
             onBackToModes={() => setShowOnlineSetup(false)}
           />
         ) : (
-          <div className="rounded-3xl bg-stone-900 border border-amber-500/30 p-6 text-white space-y-5 shadow-2xl">
+          <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-amber-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
             <div>
               <h2 className="text-xl font-black">Ludo Match Setup</h2>
               <p className="text-xs text-stone-400 mt-1">
@@ -479,21 +481,23 @@ export const LudoGame: React.FC = () => {
         }}
       />
 
-      <div className="rounded-3xl bg-amber-950/90 border border-amber-700/40 p-3 sm:p-5 shadow-2xl">
+      <div className="rounded-3xl bg-gradient-to-b from-[#0d1936] via-[#081024] to-[#040711] border border-amber-400/35 p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)]">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 items-center">
-          {/* 3D Royal Parchisi Board */}
-          <div className="relative w-full max-w-[480px] aspect-square mx-auto bg-stone-950 rounded-2xl border-4 border-stone-800 overflow-hidden shadow-xl touch-none">
+          {/* 3D Royal Gloss Ludo Board */}
+          <div className="relative w-full max-w-[480px] aspect-square mx-auto bg-[#060f24] rounded-2xl border-2 border-amber-400/50 overflow-hidden shadow-[0_0_26px_rgba(255,214,0,0.18)] touch-none">
             <Ludo3DViewport
               ludo={ludo}
               movableTokens={movableTokenSet}
               diceRolling={isRollingAnim}
               onSelectToken={handleTokenSelect}
               onRollDice={handleRollDice}
+              brandLogoUrl={brandLogoUrl}
             />
+            <ViewportBrandSeal src={brandLogoUrl} label="Ludo" />
           </div>
 
           {/* Right / Bottom Dice & Turn Sidebar */}
-          <div className="rounded-2xl bg-stone-950/90 border border-stone-800 p-4 text-white space-y-4">
+          <div className="rounded-2xl bg-gradient-to-b from-[#111827] to-[#060911] border border-white/15 p-4 text-white space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
                 Active Turn

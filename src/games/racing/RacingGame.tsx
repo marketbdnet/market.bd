@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { getGameBySlug } from '../config/gamesCatalog';
 import { useGameZone } from '../context/GameContext';
+import { ViewportBrandSeal } from '../components/GameBrandIcons';
 import { GameIntroScreen, GameOverPanel } from '../components/GameFlowShell';
 import { GameSharedHud } from '../components/GameSharedHud';
 import { OnlineRoomSetup } from '../components/OnlineRoomSetup';
@@ -36,7 +37,8 @@ import { Racing3DViewport } from './Racing3DViewport';
 
 export const RacingGame: React.FC = () => {
   const gameMeta = getGameBySlug('racing')!;
-  const { player, personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
+  const { player, brandLogoUrl, personalStats, recordCompletedRun, navigateToLobby } =
+    useGameZone();
 
   const [stage, setStage] = useState<GameFlowStage>('INTRO');
   const [selectedMode, setSelectedMode] = useState<RacingMode>('computer');
@@ -323,7 +325,7 @@ export const RacingGame: React.FC = () => {
             onBackToModes={() => setShowOnlineSetup(false)}
           />
         ) : (
-          <div className="rounded-3xl bg-slate-900 border border-blue-500/30 p-6 text-white space-y-5 shadow-2xl">
+          <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-sky-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
             <div>
               <h2 className="text-xl font-black">Circuit Setup</h2>
               <p className="text-xs text-slate-400 mt-1">
@@ -423,11 +425,11 @@ export const RacingGame: React.FC = () => {
         }}
       />
 
-      <div className="rounded-3xl bg-slate-950 border border-slate-800 p-3 sm:p-4 shadow-2xl space-y-3">
+      <div className="rounded-3xl bg-gradient-to-b from-[#0b1630] via-[#070d1d] to-[#03060f] border border-sky-400/30 p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)] space-y-3">
         {/* Compact Race Telemetry Strip */}
         <div className="grid grid-cols-3 gap-2 text-xs">
-          <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-slate-400 font-semibold">
+          <div className="px-3 py-2 rounded-xl bg-[#0d182f] border border-white/15 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-sky-300 font-semibold">
               <Gauge className="w-3.5 h-3.5 text-sky-400" />
               <span>Speed</span>
             </span>
@@ -436,16 +438,16 @@ export const RacingGame: React.FC = () => {
             </span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-slate-400 font-semibold">
+          <div className="px-3 py-2 rounded-xl bg-[#0d182f] border border-white/15 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-emerald-300 font-semibold">
               <Flag className="w-3.5 h-3.5 text-emerald-400" />
               <span>Dist</span>
             </span>
             <span className="font-black text-emerald-400 tabular-nums">{progressPct}%</span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-slate-400 font-semibold">
+          <div className="px-3 py-2 rounded-xl bg-[#0d182f] border border-white/15 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-amber-300 font-semibold">
               <Shield className="w-3.5 h-3.5 text-amber-400" />
               <span>Armor</span>
             </span>
@@ -454,8 +456,13 @@ export const RacingGame: React.FC = () => {
         </div>
 
         {/* 3D Race Track Viewport (touch-locked) */}
-        <div className="relative w-full max-w-[560px] h-[380px] sm:h-[430px] mx-auto rounded-2xl overflow-hidden border-2 border-slate-800 bg-slate-950 touch-none overscroll-none">
-          <Racing3DViewport stateRef={engineRef} isPlaying={stage === 'PLAYING'} />
+        <div className="relative w-full max-w-[560px] h-[380px] sm:h-[430px] mx-auto rounded-2xl overflow-hidden border-2 border-sky-400/45 bg-[#040c1f] shadow-[0_0_25px_rgba(0,123,255,0.2)] touch-none overscroll-none">
+          <Racing3DViewport
+            stateRef={engineRef}
+            isPlaying={stage === 'PLAYING'}
+            brandLogoUrl={brandLogoUrl}
+          />
+          <ViewportBrandSeal src={brandLogoUrl} label="Racing" />
         </div>
 
         {/* Steering & Nitro Pedals for Android & Touch */}

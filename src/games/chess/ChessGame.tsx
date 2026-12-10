@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { getGameBySlug } from '../config/gamesCatalog';
 import { useGameZone } from '../context/GameContext';
+import { ViewportBrandSeal } from '../components/GameBrandIcons';
 import { GameIntroScreen, GameOverPanel } from '../components/GameFlowShell';
 import { GameSharedHud } from '../components/GameSharedHud';
 import { OnlineRoomSetup } from '../components/OnlineRoomSetup';
@@ -47,7 +48,8 @@ function formatClock(sec: number): string {
 
 export const ChessGame: React.FC = () => {
   const gameMeta = getGameBySlug('chess')!;
-  const { player, personalStats, recordCompletedRun, navigateToLobby } = useGameZone();
+  const { player, brandLogoUrl, personalStats, recordCompletedRun, navigateToLobby } =
+    useGameZone();
 
   const [stage, setStage] = useState<GameFlowStage>('INTRO');
   const [selectedMode, setSelectedMode] = useState<GameModeId>('computer');
@@ -493,7 +495,7 @@ export const ChessGame: React.FC = () => {
             onBackToModes={() => setShowOnlineSetup(false)}
           />
         ) : (
-          <div className="rounded-3xl bg-stone-900 border border-amber-700/35 p-6 text-white space-y-5 shadow-2xl">
+          <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-amber-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
             <div>
               <h2 className="text-xl font-black">Chess Match Setup</h2>
               <p className="text-xs text-stone-400 mt-1">
@@ -683,7 +685,7 @@ export const ChessGame: React.FC = () => {
         }}
       />
 
-      <div className="rounded-3xl bg-stone-900 border border-stone-800 p-3 sm:p-5 shadow-2xl">
+      <div className="rounded-3xl bg-gradient-to-b from-[#121826] via-[#090d16] to-[#04060b] border border-white/15 p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)]">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-4 items-start">
           {/* Tournament Walnut & Cream Board */}
           <div className="w-full max-w-[460px] mx-auto space-y-2">
@@ -691,8 +693,8 @@ export const ChessGame: React.FC = () => {
             <div
               className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
                 chess.turn === topColor && !isGameEnded
-                  ? 'bg-stone-800 border-amber-400/60 text-white'
-                  : 'bg-stone-950 border-stone-800 text-stone-300'
+                  ? 'bg-[#161e2e] border-amber-400/60 text-white'
+                  : 'bg-[#080c14] border-white/10 text-slate-300'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -728,7 +730,7 @@ export const ChessGame: React.FC = () => {
             )}
 
             {/* 3D Staunton Chessboard */}
-            <div className="relative aspect-square w-full rounded-xl overflow-hidden border-4 border-stone-800 bg-stone-950 shadow-2xl touch-none">
+            <div className="relative aspect-square w-full rounded-xl overflow-hidden border-2 border-amber-400/45 bg-[#060913] shadow-[0_0_24px_rgba(251,191,36,0.16)] touch-none">
               <Chess3DViewport
                 chess={chess}
                 selectedSq={selectedSq}
@@ -736,7 +738,9 @@ export const ChessGame: React.FC = () => {
                 flippedBoard={flippedBoard}
                 cameraPreset={cameraPreset}
                 onSquareClick={handleSquareClick}
+                brandLogoUrl={brandLogoUrl}
               />
+              <ViewportBrandSeal src={brandLogoUrl} label="Chess" />
 
               {/* Pawn Promotion Picker Overlay */}
               {pendingPromotion && (
@@ -797,7 +801,7 @@ export const ChessGame: React.FC = () => {
           </div>
 
           {/* Right Sidebar: Captured Tray, Move Log, Controls */}
-          <div className="rounded-2xl bg-stone-950 border border-stone-800 p-4 text-white space-y-4">
+          <div className="rounded-2xl bg-gradient-to-b from-[#111827] to-[#060911] border border-white/15 p-4 text-white space-y-4">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"

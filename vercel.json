@@ -91,7 +91,7 @@
       ]
     },
     {
-      "source": "/(favicon\\.ico|favicon\\.png|favicon-.*\\.png|favicon\\.jpg|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json)",
+      "source": "/(favicon\\.ico|favicon\\.png|favicon-.*\\.png|favicon\\.jpg|apple-touch-icon\\.png|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -177,7 +177,7 @@
       "destination": "/api/sync/state?__route=banners"
     },
     {
-      "source": "/((?!assets/|api/|MarketBD\\.apk|MarketBD\\.mobileconfig|favicon\\.ico|favicon\\.png|favicon\\.jpg|favicon-.*\\.png|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
+      "source": "/((?!assets/|api/|MarketBD\\.apk|MarketBD\\.mobileconfig|favicon\\.ico|favicon\\.png|favicon\\.jpg|favicon-.*\\.png|apple-touch-icon\\.png|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

@@ -150,7 +150,12 @@ export function getHomeSEO(): SEOData {
     '@type': 'Organization',
     'name': SITE_NAME,
     'url': SITE_URL,
-    'logo': `${SITE_URL}/logo.jpg`,
+    'logo': {
+      '@type': 'ImageObject',
+      'url': `${SITE_URL}/icon-512.png?v=12`,
+      'width': 512,
+      'height': 512
+    },
     'contactPoint': {
       '@type': 'ContactPoint',
       'telephone': '+8801723230230',

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import officialMarketLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 
 export function detectSoftwareWebGL(): boolean {
   if (typeof document === 'undefined') return true;
@@ -22,10 +23,13 @@ export interface ThreeStudioOptions {
   fogNear?: number;
   fogFar?: number;
   exposure?: number;
+  envIntensity?: number;
   shadowBound?: number;
   keyLightPos?: [number, number, number];
+  keyIntensity?: number;
   hemiSkyHex?: number;
   hemiGroundHex?: number;
+  hemiIntensity?: number;
   fov?: number;
 }
 
@@ -52,8 +56,9 @@ export function createThreeStudioContext(
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = opts.exposure ?? 1.15;
+  // NeutralToneMapping keeps jewel colors pure & glossy without ACES grey/orange wash-out
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = opts.exposure ?? 1.12;
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = !isSoftwareGl;
@@ -72,45 +77,52 @@ export function createThreeStudioContext(
     scene.fog = new THREE.Fog(opts.backgroundHex, opts.fogNear, opts.fogFar);
   }
 
-  // Procedural studio HDR reflection environment on all devices
+  // Procedural studio reflection map balanced so clearcoats shine brightly without greying colors
   const pmrem = new THREE.PMREMGenerator(renderer);
   const roomEnv = new RoomEnvironment();
   const envTarget = pmrem.fromScene(roomEnv, 0.04);
   scene.environment = envTarget.texture;
+  scene.environmentIntensity = opts.envIntensity ?? 0.58;
   roomEnv.dispose();
   pmrem.dispose();
 
-  const camera = new THREE.PerspectiveCamera(opts.fov ?? 45, width / height, 0.1, 260);
+  const camera = new THREE.PerspectiveCamera(opts.fov ?? 45, width / height, 0.1, 280);
 
-  // Warm key + cool hemisphere + rim light rig
+  // Studio 3-point + top gloss sheen lighting rig
   const hemi = new THREE.HemisphereLight(
-    opts.hemiSkyHex ?? 0xbae6fd,
+    opts.hemiSkyHex ?? 0xffffff,
     opts.hemiGroundHex ?? 0x1e293b,
-    0.85
+    opts.hemiIntensity ?? 0.92
   );
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
-  const [kx, ky, kz] = opts.keyLightPos ?? [10, 18, 12];
+  const keyLight = new THREE.DirectionalLight(0xffffff, opts.keyIntensity ?? 2.45);
+  const [kx, ky, kz] = opts.keyLightPos ?? [10, 20, 12];
   keyLight.position.set(kx, ky, kz);
   if (!isSoftwareGl) {
     const b = opts.shadowBound ?? 14;
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 60;
+    keyLight.shadow.camera.far = 65;
     keyLight.shadow.camera.left = -b;
     keyLight.shadow.camera.right = b;
     keyLight.shadow.camera.top = b;
     keyLight.shadow.camera.bottom = -b;
-    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.bias = -0.0004;
     keyLight.shadow.normalBias = 0.02;
   }
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.9);
-  rimLight.position.set(-12, 10, -14);
+  // Specular Rim Light for crisp glossy edges
+  const rimLight = new THREE.DirectionalLight(0xe0f2fe, 1.25);
+  rimLight.position.set(-12, 14, -14);
   scene.add(rimLight);
+
+  // Overhead Gloss Highlight Fill so horizontal lacquered surfaces catch brilliant sheen
+  const sheenLight = new THREE.DirectionalLight(0xffffff, 0.85);
+  sheenLight.position.set(0, 24, -6);
+  scene.add(sheenLight);
 
   const resize = () => {
     const nextW = Math.max(280, mountEl.clientWidth || 400);
@@ -147,6 +159,169 @@ export function createThreeStudioContext(
   };
 }
 
+export function createBrandLogoMedallionTexture(
+  maxAnisotropy = 4,
+  customLogoUrl?: string
+): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const drawFallback = () => {
+    ctx.clearRect(0, 0, size, size);
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size * 0.48;
+
+    const ringGrad = ctx.createLinearGradient(0, 0, size, size);
+    ringGrad.addColorStop(0, '#ffd700');
+    ringGrad.addColorStop(0.5, '#fff4b8');
+    ringGrad.addColorStop(1, '#d97706');
+    ctx.fillStyle = ringGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.89, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ff1744';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.72, -Math.PI * 0.85, Math.PI * 0.15);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 92px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MBD', cx, cy + 4);
+  };
+
+  drawFallback();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+
+  if (typeof Image !== 'undefined') {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.48;
+
+      ctx.clearRect(0, 0, size, size);
+      // Outer 24K Gold Ring
+      const goldGrad = ctx.createLinearGradient(0, 0, size, size);
+      goldGrad.addColorStop(0, '#ffe066');
+      goldGrad.addColorStop(0.5, '#ffffff');
+      goldGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = goldGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner clipped official logo
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.89, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, cx - r * 0.9, cy - r * 0.9, r * 1.8, r * 1.8);
+
+      // Subtle glossy glass reflection arc across upper half
+      const gloss = ctx.createLinearGradient(0, 0, 0, size * 0.55);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.28)');
+      gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gloss;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy * 0.56, r * 0.72, r * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      tex.needsUpdate = true;
+    };
+    img.src = customLogoUrl || officialMarketLogoImg;
+  }
+
+  return tex;
+}
+
+export function createBrandBannerTexture(
+  maxAnisotropy = 4,
+  label = 'MARKETBD.NET',
+  customLogoUrl?: string
+): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const paintBase = () => {
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#090d16');
+    grad.addColorStop(0.5, '#18181b');
+    grad.addColorStop(1, '#090d16');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+
+    ctx.fillStyle = '#ff1744';
+    ctx.fillRect(22, 22, 18, h - 44);
+    ctx.fillRect(w - 40, 22, 18, h - 44);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 74px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, w / 2 + 76, h / 2 + 4);
+  };
+
+  paintBase();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+
+  if (typeof Image !== 'undefined') {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      paintBase();
+      const logoR = 90;
+      const lx = 175;
+      const ly = h / 2;
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(lx, ly, logoR + 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, logoR, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(img, lx - logoR, ly - logoR, logoR * 2, logoR * 2);
+      ctx.restore();
+      tex.needsUpdate = true;
+    };
+    img.src = customLogoUrl || officialMarketLogoImg;
+  }
+
+  return tex;
+}
+
 export function disposeThreeTree(root: THREE.Object3D): void {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -159,6 +334,7 @@ export function disposeThreeTree(root: THREE.Object3D): void {
         const std = m as THREE.MeshStandardMaterial;
         std.map?.dispose();
         std.normalMap?.dispose();
+        std.bumpMap?.dispose();
         std.roughnessMap?.dispose();
         std.emissiveMap?.dispose();
         m.dispose();

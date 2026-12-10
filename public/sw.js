@@ -1,5 +1,5 @@
 // MarketBD Progressive Web App, Instant Asset Cache & Push Notification Service Worker
-const CACHE_NAME = 'marketbd-app-v14';
+const CACHE_NAME = 'marketbd-app-v15';
 const SHELL_PRECACHE = [
   '/',
   '/logo.jpg',
@@ -8,6 +8,10 @@ const SHELL_PRECACHE = [
   '/favicon-16x16.png',
   '/favicon-32x32.png',
   '/favicon-48x48.png',
+  '/favicon-96x96.png',
+  '/favicon-144x144.png',
+  '/favicon-192x192.png',
+  '/apple-touch-icon.png',
   '/favicon.png',
   '/favicon.jpg',
   '/icon-192.png',
