@@ -4,18 +4,8 @@ const SHELL_PRECACHE = [
   '/',
   '/logo.jpg',
   '/marketbd_logo.png',
-  '/favicon.ico',
-  '/favicon-16x16.png',
-  '/favicon-32x32.png',
   '/favicon-48x48.png',
-  '/favicon-96x96.png',
-  '/favicon-144x144.png',
-  '/favicon-192x192.png',
-  '/apple-touch-icon.png',
-  '/favicon.png',
-  '/favicon.jpg',
   '/icon-192.png',
-  '/icon-512.png',
   '/manifest.json'
 ];
 
@@ -42,8 +32,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isImmutableProductMedia(url) {
+  return url.pathname === '/api/products' && url.searchParams.has('mediaId');
+}
+
 function isBypassedRequest(url) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return true;
+  // Allow immutable offloaded product binary images (/api/products?mediaId=...&mediaIdx=...&v=...) to be cached
+  if (isImmutableProductMedia(url)) return false;
   if (url.pathname.startsWith('/api/')) return true;
   // Never intercept or cache installable app packages (.apk, .mobileconfig)
   if (
@@ -92,10 +88,10 @@ self.addEventListener('fetch', (event) => {
 
   if (isBypassedRequest(url)) return;
 
-  // 1. Navigation requests: Network-First with 3.8s AbortController timeout -> instant cached shell fallback
+  // 1. Navigation requests: Network-First with fast 1.5s AbortController timeout -> instant cached shell fallback
   if (req.mode === 'navigate') {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 3800) : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 1500) : null;
 
     event.respondWith(
       fetch(req, { cache: 'no-store', ...(controller ? { signal: controller.signal } : {}) })
@@ -115,10 +111,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Same-origin hashed Vite bundles (/assets/*) and local static icons:
-  // Cache-First for 0ms repeat launches on Android WebView
+  // 2. Same-origin hashed Vite bundles (/assets/*) and immutable product media binaries:
+  // Cache-First for 0ms repeat launches on Web & Android WebView
   if (url.origin === self.location.origin) {
-    const isImmutableAsset = url.pathname.startsWith('/assets/');
+    const isImmutableAsset = url.pathname.startsWith('/assets/') || isImmutableProductMedia(url);
     if (isImmutableAsset) {
       event.respondWith(
         caches.match(req).then((cached) => {

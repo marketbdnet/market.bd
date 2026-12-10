@@ -202,6 +202,78 @@ export function sanitizeProductForPublic(product: any, caller: { userId: string;
   };
 }
 
+const vercelMediaCache = new Map<string, { mime: string; buffer: Buffer; etag: string }>();
+
+function shortMediaHashVercel(input: string): string {
+  let h = 2166136261;
+  const step = Math.max(1, Math.floor(input.length / 64));
+  for (let i = 0; i < input.length; i += step) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${(h >>> 0).toString(36)}${input.length.toString(36)}`;
+}
+
+function decodeDataImageVercel(dataUri: string): { mime: string; buffer: Buffer; etag: string } | null {
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i.exec(dataUri.trim());
+  if (!match) return null;
+  try {
+    const mime = match[1].toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length) return null;
+    return { mime, buffer, etag: shortMediaHashVercel(dataUri) };
+  } catch {
+    return null;
+  }
+}
+
+function offloadVercelProductImages(product: any) {
+  if (!product || !product.id) return product;
+  const pid = String(product.id);
+  const encodeUrl = (idx: number, raw: string) => {
+    const key = `${pid}::${idx}`;
+    const etag = shortMediaHashVercel(raw);
+    const existing = vercelMediaCache.get(key);
+    if (!existing || existing.etag !== etag) {
+      const decoded = decodeDataImageVercel(raw);
+      if (!decoded) return raw;
+      vercelMediaCache.set(key, decoded);
+    }
+    return `/api/products?mediaId=${encodeURIComponent(pid)}&mediaIdx=${idx}&v=${etag}`;
+  };
+
+  let changed = false;
+  const nextImages = Array.isArray(product.images)
+    ? product.images.map((img: unknown, idx: number) => {
+        if (typeof img === 'string' && img.startsWith('data:image/')) {
+          changed = true;
+          return encodeUrl(idx, img);
+        }
+        return img;
+      })
+    : product.images;
+
+  let nextImage = product.image;
+  if (typeof nextImage === 'string' && nextImage.startsWith('data:image/')) {
+    changed = true;
+    nextImage = encodeUrl(99, nextImage);
+  }
+
+  let nextThumb = product.thumbnail;
+  if (typeof nextThumb === 'string' && nextThumb.startsWith('data:image/')) {
+    changed = true;
+    nextThumb = encodeUrl(98, nextThumb);
+  }
+
+  if (!changed) return product;
+  return {
+    ...product,
+    images: nextImages,
+    ...(nextImage !== undefined ? { image: nextImage } : {}),
+    ...(nextThumb !== undefined ? { thumbnail: nextThumb } : {}),
+  };
+}
+
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   applySafeCors(req, res, 'GET, POST, OPTIONS');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -218,7 +290,27 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     const canonicalValid = await fetchFirestoreProducts();
 
     if (req.method === 'GET') {
-      const { category, sellerId, status, query, id } = req.query || {};
+      const { category, sellerId, status, query, id, mediaId, mediaIdx, compact } = req.query || {};
+
+      if (mediaId && typeof mediaId === 'string') {
+        const idx = Number(mediaIdx ?? 0);
+        const key = `${mediaId}::${idx}`;
+        let cached = vercelMediaCache.get(key);
+        if (!cached) {
+          const found = canonicalValid.find(p => p && (p.id === mediaId || p.slug === mediaId));
+          if (found) {
+            offloadVercelProductImages(found);
+            cached = vercelMediaCache.get(key);
+          }
+        }
+        if (!cached) {
+          return res.status(404).json({ success: false, message: 'Media not found' });
+        }
+        res.setHeader('Content-Type', cached.mime);
+        res.setHeader('ETag', cached.etag);
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        return res.status(200).send(cached.buffer);
+      }
 
       let productList = [...canonicalValid];
 
@@ -229,7 +321,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           if (!isAdmin && !isProductOwner(found, caller) && (st === 'pending' || st === 'rejected' || st === 'under_review' || st === 'in_review')) {
             return res.status(404).json({ success: false, message: 'Product not found' });
           }
-          return res.status(200).json({ success: true, data: sanitizeProductForPublic(found, caller, isAdmin) });
+          return res.status(200).json({ success: true, data: offloadVercelProductImages(sanitizeProductForPublic(found, caller, isAdmin)) });
         } else {
           return res.status(404).json({ success: false, message: 'Product not found' });
         }
@@ -280,7 +372,18 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         );
       }
 
-      const sanitizedList = productList.map(p => sanitizeProductForPublic(p, caller, isAdmin));
+      const sanitizedList = productList.map(p => offloadVercelProductImages(sanitizeProductForPublic(p, caller, isAdmin)));
+      const isCompact = compact === '1' || compact === 'true';
+
+      if (isCompact) {
+        return res.status(200).json({
+          success: true,
+          count: sanitizedList.length,
+          data: sanitizedList,
+          deletedIds: getCachedDeletedIds(),
+          updatedAt: new Date().toISOString()
+        });
+      }
 
       return res.status(200).json({
         success: true,

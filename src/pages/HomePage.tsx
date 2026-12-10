@@ -33,7 +33,7 @@ import {
   PlusCircle,
   Star
 } from 'lucide-react';
-import { BANGLADESH_DIVISIONS } from '../data/bangladeshData';
+import type { DivisionData } from '../data/bangladeshData';
 
 export const HomePage: React.FC = () => {
   const {
@@ -51,14 +51,37 @@ export const HomePage: React.FC = () => {
     updateListingSnapshot,
   } = useMarket();
 
+  const isAllBangladesh =
+    !selectedLocation?.division ||
+    selectedLocation.division === 'All Bangladesh' ||
+    selectedLocation.division === 'all';
+
+  const [divisionsList, setDivisionsList] = useState<DivisionData[] | null>(null);
+
+  useEffect(() => {
+    if (isAllBangladesh && !selectedLocation?.district && !selectedLocation?.thana) return;
+    if (divisionsList) return;
+    let cancelled = false;
+    import('../data/bangladeshData')
+      .then((mod) => {
+        if (!cancelled && Array.isArray(mod.BANGLADESH_DIVISIONS)) {
+          setDivisionsList(mod.BANGLADESH_DIVISIONS);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAllBangladesh, selectedLocation?.district, selectedLocation?.thana, divisionsList]);
+
   const resolvedLocationLabel = (() => {
     const divId = selectedLocation?.division;
     const distId = selectedLocation?.district;
     const thanaId = selectedLocation?.thana;
-    if (!divId && !distId && !thanaId) {
+    if (isAllBangladesh && !distId && !thanaId) {
       return language === 'bn' ? 'সারা বাংলাদেশ' : 'All of Bangladesh';
     }
-    const divObj = BANGLADESH_DIVISIONS.find(d => d.id === divId || d.nameEn === divId || d.nameBn === divId);
+    const divObj = divisionsList?.find(d => d.id === divId || d.nameEn === divId || d.nameBn === divId);
     const distObj = divObj?.districts.find(d => d.id === distId || d.nameEn === distId || d.nameBn === distId);
     const thanaObj = distObj?.thanas.find(t => t.id === thanaId || t.nameEn === thanaId || t.nameBn === thanaId);
     if (thanaObj) return language === 'bn' ? thanaObj.nameBn : thanaObj.nameEn;
@@ -107,14 +130,9 @@ export const HomePage: React.FC = () => {
   const displayedFeatured = featuredAds.slice(0, 6);
 
   // Active products for Recent Posts (respects selectedLocation if narrowed from All Bangladesh)
-  const isAllBangladesh =
-    !selectedLocation?.division ||
-    selectedLocation.division === 'All Bangladesh' ||
-    selectedLocation.division === 'all';
-
   const matchesSelectedLocation = (p: typeof products[number]) => {
     if (isAllBangladesh) return true;
-    const divObj = BANGLADESH_DIVISIONS.find(
+    const divObj = divisionsList?.find(
       d =>
         d.id === selectedLocation.division ||
         d.nameEn === selectedLocation.division ||
@@ -300,7 +318,7 @@ export const HomePage: React.FC = () => {
                           fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || fallbackImg, 300)}
                           fallbackSrcs={prodFallbacks.map(u => getOptimizedImageUrl(u, 300))}
                           alt={prod.title || 'Product'}
-                          loading="eager"
+                          loading={idx < 4 ? 'eager' : 'lazy'}
                           watermarkSize="sm"
                           imgClassName="w-full h-full object-cover group-hover:scale-105 transition duration-300 bg-slate-200 dark:bg-slate-800"
                           className="w-full h-full"
@@ -504,7 +522,7 @@ export const HomePage: React.FC = () => {
                     key={product.id}
                     product={product}
                     layoutMode={adViewMode}
-                    loading={idx < 12 ? 'eager' : 'lazy'}
+                    loading={idx < 4 ? 'eager' : 'lazy'}
                     className={adViewMode === 'grid' ? getAutoAdjustedRecentCardClass(idx, displayedRecent.length) : ''}
                   />
                 ))}

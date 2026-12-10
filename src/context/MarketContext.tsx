@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Product, AdComment, Language, Location, FilterState, ChatThread, AppNotification, ChatMessage, AppReleaseInfo, PaymentPartnerItem, PaymentAccountsConfig, SystemNoticeConfig, ClockSettings, FestivalGreetingConfig, Category, AdminActiveSession, AdminActivityLog, AdminActionType } from '../types';
 import { KNOWN_JUNK_PRODUCT_IDS } from '../utils/knownJunkProductIds';
-import { CATEGORIES } from '../data/bangladeshData';
+import { CATEGORIES } from '../data/categoriesData';
 import officialMarketLogoImg from '../assets/images/marketbd_official_logo.jpg';
 import { storage } from '../utils/storage';
 import { validateBangladeshiPhone, isPhoneVisibleToBuyers } from '../utils/phoneUtils';
@@ -866,8 +866,15 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       storage.removeItem('marketbd_fast_seed_v1');
 
-      // Wait until the canonical catalog chunk has loaded before writing delta cache
+      // If canonical catalog wasn't downloaded, persist local custom edits & deletions cleanly
       if (canonicalIdMapRef.current.size === 0) {
+        storage.setItem(
+          'marketbd_custom_products_v5',
+          JSON.stringify({
+            custom: localCustomProductsRef.current.slice(0, 80),
+            deleted: Array.from(deletedProductIdsRef.current),
+          })
+        );
         return;
       }
 
@@ -1018,14 +1025,14 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const recomputeMergedProducts = React.useCallback(async () => {
     try {
-      await ensureCanonicalProducts();
+      const hasServerCatalog = apiProductsRef.current.length > 0;
       const combinedDeleted = new Set<string>([
         ...Array.from(deletedProductIdsRef.current),
         ...Array.from(removedSnapshotIdsRef.current),
       ]);
       const rawMerged = mergeAndDeduplicateProducts({
-        canonicalProducts: mockProductsCacheRef.current,
-        supplementalProducts: liveSyncedProductsCacheRef.current,
+        canonicalProducts: hasServerCatalog ? [] : mockProductsCacheRef.current,
+        supplementalProducts: hasServerCatalog ? [] : liveSyncedProductsCacheRef.current,
         apiProducts: apiProductsRef.current,
         syncProducts: syncProductsRef.current,
         firestoreProducts: firestoreProductsRef.current,
@@ -1040,42 +1047,31 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return normalized;
       });
     } catch {}
-  }, [ensureCanonicalProducts]);
+  }, []);
 
-  // Load the canonical 439-item union catalog right after initial paint so first screen appears instantly
+  // Hydrate compact local delta cache immediately without downloading 4.1MB static catalog bundles
   useEffect(() => {
-    let cancelled = false;
-    const t = setTimeout(() => {
-      ensureCanonicalProducts().then(() => {
-        if (cancelled) return;
-        const compactSaved = storage.getItem('marketbd_custom_products_v5');
-        if (compactSaved) {
-          try {
-            const parsed = JSON.parse(compactSaved);
-            if (Array.isArray(parsed?.deleted)) {
-              recordDeletedIds(parsed.deleted);
-            }
-            if (Array.isArray(parsed?.custom)) {
-              localCustomProductsRef.current = parsed.custom.filter(
-                (p: Product) =>
-                  p &&
-                  p.id &&
-                  p.title &&
-                  p.title.trim() !== '' &&
-                  !KNOWN_JUNK_PRODUCT_IDS.includes(p.id) &&
-                  !deletedProductIdsRef.current.has(p.id)
-              );
-            }
-          } catch {}
+    const compactSaved = storage.getItem('marketbd_custom_products_v5');
+    if (compactSaved) {
+      try {
+        const parsed = JSON.parse(compactSaved);
+        if (Array.isArray(parsed?.deleted)) {
+          recordDeletedIds(parsed.deleted);
         }
-        recomputeMergedProducts();
-      }).catch(() => {});
-    }, 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [ensureCanonicalProducts, recomputeMergedProducts]);
+        if (Array.isArray(parsed?.custom)) {
+          localCustomProductsRef.current = parsed.custom.filter(
+            (p: Product) =>
+              p &&
+              p.id &&
+              p.title &&
+              p.title.trim() !== '' &&
+              !KNOWN_JUNK_PRODUCT_IDS.includes(p.id) &&
+              !deletedProductIdsRef.current.has(p.id)
+          );
+        }
+      } catch {}
+    }
+  }, []);
 
   // Registered Customer Database State (Synced with Firestore & Server)
   const [registeredUsers, setRegisteredUsersState] = useState<UserProfile[]>(() => {
@@ -1361,10 +1357,15 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
     }
 
-    // 2. Real-time Firebase Firestore snapshot listeners
+    // Immediately reconcile compact server REST products catalog on mount so Web & Android open fast
+    refreshProducts().catch(() => {});
 
-    try {
-      const unsubMaintenance = onSnapshot(doc(db, 'settings', 'site_maintenance'), (snapshot) => {
+    // 2. Defer attaching heavy Firestore onSnapshot streams until after initial paint & API hydration
+    let cancelledRealtime = false;
+    const firestoreAttachTimer = window.setTimeout(() => {
+      if (cancelledRealtime) return;
+      try {
+        const unsubMaintenance = onSnapshot(doc(db, 'settings', 'site_maintenance'), (snapshot) => {
         if (snapshot.exists()) {
           const val = snapshot.data()?.value || snapshot.data();
           if (val) {
@@ -1625,9 +1626,6 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
       unsubs.push(unsubProductsCol);
 
-      // Immediately reconcile server REST products catalog on mount so Web & Android counts match 100%
-      refreshProducts().catch(() => {});
-
       const unsubCategories = onSnapshot(doc(db, 'settings', 'categories_config'), (snapshot) => {
         if (snapshot.exists()) {
           const val = snapshot.data()?.value;
@@ -1714,11 +1712,14 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }, () => {});
       unsubs.push(unsubAdminSession);
-    } catch (e) {
-      console.log('Error initializing realtime listeners:', e);
-    }
+      } catch (e) {
+        console.log('Error initializing realtime listeners:', e);
+      }
+    }, 900);
 
     return () => {
+      cancelledRealtime = true;
+      window.clearTimeout(firestoreAttachTimer);
       unsubs.forEach(u => {
         try { u(); } catch (e) {}
       });
@@ -2065,26 +2066,37 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Manual / Pull-to-Refresh listings updater
+  // Manual / Pull-to-Refresh listings updater (uses slim ?compact=1 payload & falls back offline)
   const refreshProducts = async (): Promise<void> => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
-      const res = await fetch('/api/products', {
+      const res = await fetch('/api/products?compact=1', {
         cache: 'no-store',
-        headers: getApiAuthHeaders(currentUserRef.current, false)
+        headers: getApiAuthHeaders(currentUserRef.current, false),
+        ...(controller ? { signal: controller.signal } : {})
       });
+      if (timer) clearTimeout(timer);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.deletedIds) && data.deletedIds.length > 0) {
           recordDeletedIds(data.deletedIds);
         }
         const productArray = Array.isArray(data.data) ? data.data : (Array.isArray(data.products) ? data.products : (Array.isArray(data) ? data : null));
-        if (productArray) {
+        if (productArray && productArray.length > 0) {
           apiProductsRef.current = productArray;
           await recomputeMergedProducts();
+          return;
         }
       }
     } catch (e) {
+      if (timer) clearTimeout(timer);
       console.warn('Error manual refreshing products:', e);
+    }
+
+    if (apiProductsRef.current.length === 0) {
+      await ensureCanonicalProducts();
+      await recomputeMergedProducts();
     }
   };
 

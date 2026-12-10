@@ -242,12 +242,37 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     ? sharedSyncState.chatThreads.filter((t: any) => !isDummyChatThread(t))
     : [];
 
-  function persistSyncState() {
+  let persistTimer: ReturnType<typeof setTimeout> | null = null;
+  let isWritingSyncFile = false;
+  let needsRewriteAfterCurrent = false;
+
+  const flushSyncStateToDisk = async () => {
+    if (isWritingSyncFile) {
+      needsRewriteAfterCurrent = true;
+      return;
+    }
+    isWritingSyncFile = true;
     try {
-      fs.writeFileSync(SYNC_STATE_FILE, JSON.stringify(sharedSyncState, null, 2), 'utf-8');
+      const { marketplace_products: _omitDupOnDisk, ...compactState } = sharedSyncState;
+      const serialized = JSON.stringify(compactState);
+      await fs.promises.writeFile(SYNC_STATE_FILE, serialized, 'utf-8');
     } catch (e) {
       console.error('Notice persisting sync state:', e);
+    } finally {
+      isWritingSyncFile = false;
+      if (needsRewriteAfterCurrent) {
+        needsRewriteAfterCurrent = false;
+        void flushSyncStateToDisk();
+      }
     }
+  };
+
+  function persistSyncState() {
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      void flushSyncStateToDisk();
+    }, 250);
   }
 
   let needsCleanPersist = false;
@@ -942,6 +967,120 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     };
   }
 
+  // In-memory decoded binary cache for product data:image/* blobs so JSON payloads stay tiny
+  const productMediaBufferCache = new Map<string, { mime: string; buffer: Buffer; etag: string }>();
+
+  function shortMediaHash(input: string): string {
+    let h = 2166136261;
+    const step = Math.max(1, Math.floor(input.length / 64));
+    for (let i = 0; i < input.length; i += step) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `${(h >>> 0).toString(36)}${input.length.toString(36)}`;
+  }
+
+  function decodeDataImageUri(dataUri: string): { mime: string; buffer: Buffer; etag: string } | null {
+    const match = /^data:(image\/[a-zA-Z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i.exec(dataUri.trim());
+    if (!match) return null;
+    try {
+      const mime = match[1].toLowerCase();
+      const buffer = Buffer.from(match[2], 'base64');
+      if (!buffer.length) return null;
+      return { mime, buffer, etag: shortMediaHash(dataUri) };
+    } catch {
+      return null;
+    }
+  }
+
+  function offloadProductBase64Images(product: any) {
+    if (!product || !product.id) return product;
+    const pid = String(product.id);
+    const encodeUrl = (idx: number, raw: string) => {
+      const cacheKey = `${pid}::${idx}`;
+      const etag = shortMediaHash(raw);
+      const existing = productMediaBufferCache.get(cacheKey);
+      if (!existing || existing.etag !== etag) {
+        const decoded = decodeDataImageUri(raw);
+        if (!decoded) return raw;
+        productMediaBufferCache.set(cacheKey, decoded);
+      }
+      return `/api/products?mediaId=${encodeURIComponent(pid)}&mediaIdx=${idx}&v=${etag}`;
+    };
+
+    let changed = false;
+    const nextImages = Array.isArray(product.images)
+      ? product.images.map((img: unknown, idx: number) => {
+          if (typeof img === 'string' && img.startsWith('data:image/')) {
+            changed = true;
+            return encodeUrl(idx, img);
+          }
+          return img;
+        })
+      : product.images;
+
+    let nextImage = product.image;
+    if (typeof nextImage === 'string' && nextImage.startsWith('data:image/')) {
+      changed = true;
+      nextImage = encodeUrl(99, nextImage);
+    }
+
+    let nextThumb = product.thumbnail;
+    if (typeof nextThumb === 'string' && nextThumb.startsWith('data:image/')) {
+      changed = true;
+      nextThumb = encodeUrl(98, nextThumb);
+    }
+
+    if (!changed) return product;
+    return {
+      ...product,
+      images: nextImages,
+      ...(nextImage !== undefined ? { image: nextImage } : {}),
+      ...(nextThumb !== undefined ? { thumbnail: nextThumb } : {}),
+    };
+  }
+
+  // Memoized public products list invalidated automatically whenever sync state changes
+  let cachedMergedProductsStamp = '';
+  let cachedMergedProductsList: any[] = [];
+  let cachedPublicSanitizedStamp = '';
+  let cachedPublicSanitizedList: any[] = [];
+  let cachedCompactResponseJson = '';
+  let cachedDefaultResponseJson = '';
+
+  function getSyncCacheStamp(): string {
+    const rawCount = Array.isArray(sharedSyncState.marketplace_products)
+      ? sharedSyncState.marketplace_products.length
+      : Array.isArray(sharedSyncState.products)
+      ? sharedSyncState.products.length
+      : 0;
+    const delCount = Array.isArray(sharedSyncState.deletedProductIds)
+      ? sharedSyncState.deletedProductIds.length
+      : 0;
+    const commentCount = Array.isArray(sharedSyncState.adComments)
+      ? sharedSyncState.adComments.length
+      : 0;
+    return `${sharedSyncState.updatedAt || ''}:${rawCount}:${delCount}:${commentCount}`;
+  }
+
+  function getMergedProductsFast() {
+    const stamp = getSyncCacheStamp();
+    if (cachedMergedProductsStamp === stamp && cachedMergedProductsList.length > 0) {
+      return cachedMergedProductsList;
+    }
+    const deletedIdSet = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
+    const rawList: any[] = sharedSyncState.marketplace_products || sharedSyncState.products || [];
+    cachedMergedProductsList = mergeAndDeduplicateProducts({
+      canonicalProducts: INITIAL_PRODUCTS,
+      supplementalProducts: LIVE_SYNCED_ADS,
+      syncProducts: rawList,
+      deletedIds: deletedIdSet,
+      junkIds: KNOWN_JUNK_PRODUCT_IDS,
+    });
+    cachedMergedProductsStamp = stamp;
+    return cachedMergedProductsList;
+  }
+
   // Route to download clean canonical catalog directly
   app.get('/api/canonical-catalog-raw', (_req, res) => {
     const catalogPath = path.join(process.cwd(), 'src', 'data', 'canonicalCatalog400.ts');
@@ -952,24 +1091,63 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   // REST API Endpoints for Products / Classified Ads (Compatible with Android Retrofit/Volley/Ktor & Web Fetch)
   app.get('/api/products', (req, res) => {
     try {
+      // Binary product image delivery when mediaId is requested (cacheable across Web & Android Glide/WebView)
+      const mediaId = typeof req.query.mediaId === 'string' ? req.query.mediaId.trim() : '';
+      if (mediaId) {
+        const mediaIdx = Number(req.query.mediaIdx ?? 0);
+        const cacheKey = `${mediaId}::${mediaIdx}`;
+        let cached = productMediaBufferCache.get(cacheKey);
+        if (!cached) {
+          const allProducts = getMergedProductsFast();
+          const target = allProducts.find(p => p && (p.id === mediaId || p.slug === mediaId));
+          if (target) {
+            offloadProductBase64Images(target);
+            cached = productMediaBufferCache.get(cacheKey);
+          }
+        }
+        if (!cached) {
+          return res.status(404).json({ success: false, message: 'Media not found' });
+        }
+        if (req.headers['if-none-match'] === cached.etag) {
+          return res.status(304).end();
+        }
+        res.setHeader('Content-Type', cached.mime);
+        res.setHeader('ETag', cached.etag);
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader('Content-Length', String(cached.buffer.length));
+        return res.send(cached.buffer);
+      }
+
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
 
-      const deletedIdSet = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
-      const rawList: any[] = sharedSyncState.marketplace_products || sharedSyncState.products || [];
-      let productList = mergeAndDeduplicateProducts({
-        canonicalProducts: INITIAL_PRODUCTS,
-        supplementalProducts: LIVE_SYNCED_ADS,
-        syncProducts: rawList,
-        deletedIds: deletedIdSet,
-        junkIds: KNOWN_JUNK_PRODUCT_IDS,
-      });
-
-      const { category, sellerId, status, query } = req.query;
+      const { category, sellerId, status, query, compact } = req.query;
+      const isCompact = compact === '1' || compact === 'true';
       const isAdmin = isAuthorizedAdminRequest(req);
       const caller = extractCallerIdentity(req);
       const callerUserId = caller.userId || undefined;
+      const isUnfilteredAnonymousPublic =
+        !isAdmin && !callerUserId && !caller.email && !caller.phone &&
+        !category && !sellerId && !status && !query;
+
+      const stamp = getSyncCacheStamp();
+      if (cachedPublicSanitizedStamp !== stamp) {
+        cachedCompactResponseJson = '';
+        cachedDefaultResponseJson = '';
+      }
+      if (isUnfilteredAnonymousPublic && cachedPublicSanitizedStamp === stamp) {
+        if (isCompact && cachedCompactResponseJson) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          return res.send(cachedCompactResponseJson);
+        }
+        if (!isCompact && cachedDefaultResponseJson) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          return res.send(cachedDefaultResponseJson);
+        }
+      }
+
+      let productList = getMergedProductsFast();
 
       if (category && typeof category === 'string') {
         productList = productList.filter(p => p.category === category);
@@ -1021,17 +1199,46 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         );
       }
 
-      // Apply phone privacy filtering
-      const sanitizedList = productList.map(p => sanitizeProductForPublic(p, callerUserId, isAdmin || isBackendAdOwner(p, caller)));
+      // Apply phone privacy filtering and offload heavy base64 blobs into cacheable binary URLs
+      const sanitizedList = productList.map(p =>
+        offloadProductBase64Images(sanitizeProductForPublic(p, callerUserId, isAdmin || isBackendAdOwner(p, caller)))
+      );
 
-      res.json({
+      const deletedIds = Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : [];
+
+      if (isCompact) {
+        const payloadJson = JSON.stringify({
+          success: true,
+          count: sanitizedList.length,
+          data: sanitizedList,
+          deletedIds,
+          updatedAt: sharedSyncState.updatedAt,
+        });
+        if (isUnfilteredAnonymousPublic) {
+          cachedPublicSanitizedStamp = stamp;
+          cachedPublicSanitizedList = sanitizedList;
+          cachedCompactResponseJson = payloadJson;
+          cachedDefaultResponseJson = '';
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        return res.send(payloadJson);
+      }
+
+      const defaultPayloadJson = JSON.stringify({
         success: true,
         count: sanitizedList.length,
         data: sanitizedList,
         products: sanitizedList,
-        deletedIds: Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : [],
+        deletedIds,
         updatedAt: sharedSyncState.updatedAt
       });
+      if (isUnfilteredAnonymousPublic) {
+        cachedPublicSanitizedStamp = stamp;
+        cachedPublicSanitizedList = sanitizedList;
+        cachedDefaultResponseJson = defaultPayloadJson;
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.send(defaultPayloadJson);
     } catch (e: any) {
       res.status(500).json({ success: false, error: e?.message || 'Failed to fetch products' });
     }
@@ -1042,14 +1249,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
     const deletedIdSet = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
-    const rawList: any[] = sharedSyncState.marketplace_products || sharedSyncState.products || [];
-    const productList = mergeAndDeduplicateProducts({
-      canonicalProducts: INITIAL_PRODUCTS,
-      supplementalProducts: LIVE_SYNCED_ADS,
-      syncProducts: rawList,
-      deletedIds: deletedIdSet,
-      junkIds: KNOWN_JUNK_PRODUCT_IDS,
-    });
+    const productList = getMergedProductsFast();
     const found = productList.find(p => p.id === req.params.id || p.slug === req.params.id);
     if (found && !deletedIdSet.has(found.id) && (found as any).isDeleted !== true && String(found.status || '').toLowerCase() !== 'deleted') {
       const isAdmin = isAuthorizedAdminRequest(req);
@@ -1059,7 +1259,12 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         return res.status(404).json({ success: false, message: 'Product not found' });
       }
       const callerUserId = caller.userId || undefined;
-      res.json({ success: true, data: sanitizeProductForPublic(found, callerUserId, isAdmin || isBackendAdOwner(found, caller)) });
+      res.json({
+        success: true,
+        data: offloadProductBase64Images(
+          sanitizeProductForPublic(found, callerUserId, isAdmin || isBackendAdOwner(found, caller))
+        )
+      });
     } else {
       res.status(404).json({ success: false, message: 'Product not found' });
     }
@@ -2313,7 +2518,11 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     allProducts.forEach((p: any) => {
       if (!p || !p.id) return;
       const cleanSlug = p.slug || p.id;
-      const imgUrl = (Array.isArray(p.images) && p.images[0]) || p.image;
+      const rawImgUrl = (Array.isArray(p.images) && p.images[0]) || p.image;
+      const imgUrl =
+        typeof rawImgUrl === 'string' && rawImgUrl.startsWith('data:image/')
+          ? `${SITE_URL}/api/products?mediaId=${encodeURIComponent(p.id)}&mediaIdx=0`
+          : rawImgUrl;
       xml += `  <url>\n`;
       xml += `    <loc>${SITE_URL}/ad/${cleanSlug}</loc>\n`;
       xml += `    <lastmod>${today}</lastmod>\n`;

@@ -31,7 +31,12 @@ export default defineConfig(() => {
       chunkSizeWarningLimit: 1500,
       modulePreload: {
         resolveDependencies: (_filename, deps) =>
-          deps.filter((dep) => !dep.includes('catalog-products')),
+          deps.filter(
+            (dep) =>
+              !dep.includes('catalog-products') &&
+              !dep.includes('catalog-locations') &&
+              !dep.includes('liveSyncedAds')
+          ),
       },
       rollupOptions: {
         output: {

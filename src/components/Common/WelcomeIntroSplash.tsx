@@ -11,9 +11,10 @@ declare global {
 
 const WORDMARK = 'MarketBD';
 const CHARS = WORDMARK.split(''); // Index 0 = 'M' (#E50914 Red), Indices 1..7 = 'a','r','k','e','t','B','D' (#FFFFFF White)
-const LOGO_DURATION_MS = 6600;
-const TOTAL_DURATION_MS = 8400;
-const HOLD_BEFORE_EXIT_MS = 1150;
+const LOGO_DURATION_MS = 1050;
+const TOTAL_DURATION_MS = 1350;
+const HOLD_BEFORE_EXIT_MS = 150;
+const INTRO_SESSION_KEY = 'marketbd_intro_played_v2';
 const BRAND_RED = '#E50914';
 
 // Calibrated SVG stroke perimeters for fontSize=82 heavy geometric sans
@@ -78,7 +79,22 @@ export const WelcomeIntroSplash: React.FC = () => {
   const isRunningInNativeAndroid =
     typeof navigator !== 'undefined' && navigator.userAgent.includes('MarketBDAndroidApp');
 
-  const [isVisible, setIsVisible] = useState(!isRunningInNativeAndroid);
+  const shouldSkipSplashInitial = (() => {
+    if (isRunningInNativeAndroid) return true;
+    if (typeof window === 'undefined') return true;
+    if (window.__marketbdNativeIntroActive) return true;
+    // Skip splash on deep links (/ad/..., /games, /admin, etc.) so links open immediately
+    const path = window.location.pathname || '/';
+    if (path !== '/' && path !== '') return true;
+    try {
+      if (sessionStorage.getItem(INTRO_SESSION_KEY) === '1') return true;
+    } catch {
+      // Ignore storage access errors
+    }
+    return false;
+  })();
+
+  const [isVisible, setIsVisible] = useState(!shouldSkipSplashInitial);
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [charLayout, setCharLayout] = useState<{ xs: number[]; totalWidth: number }>({
@@ -109,11 +125,16 @@ export const WelcomeIntroSplash: React.FC = () => {
     letterSpacing: '-1.5px'
   };
 
-  // Skip inside native Android app so Android's identical native splash handles intro once
+  // Skip inside native Android app, repeat visits in same session, or deep links
   useEffect(() => {
-    if (isRunningInNativeAndroid || window.__marketbdNativeIntroActive) {
+    if (shouldSkipSplashInitial) {
       setIsVisible(false);
       return;
+    }
+    try {
+      sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage quota errors
     }
 
     const mediaQuery =
@@ -123,7 +144,7 @@ export const WelcomeIntroSplash: React.FC = () => {
     if (mediaQuery?.matches) {
       setReducedMotion(true);
     }
-  }, [isRunningInNativeAndroid]);
+  }, [shouldSkipSplashInitial]);
 
   // Measure crisp browser glyph X offsets (re-runs when Montserrat font finishes loading)
   useLayoutEffect(() => {
@@ -163,8 +184,8 @@ export const WelcomeIntroSplash: React.FC = () => {
     if (!isVisible) return;
 
     if (reducedMotion) {
-      const t1 = window.setTimeout(() => setIsFadingOut(true), 1200);
-      const t2 = window.setTimeout(() => setIsVisible(false), 1650);
+      const t1 = window.setTimeout(() => setIsFadingOut(true), 500);
+      const t2 = window.setTimeout(() => setIsVisible(false), 780);
       return () => {
         window.clearTimeout(t1);
         window.clearTimeout(t2);
@@ -281,9 +302,9 @@ export const WelcomeIntroSplash: React.FC = () => {
         targets.seamGlowMain.style.opacity = seamProg > 0.01 ? (0.85 * clamp01(seamProg * 1.4)).toFixed(3) : '0';
       }
 
-      // Act 5: Official Slogan Reveal matching "Welcome to" tracking-condense elegance (6.4s -> 8.1s)
+      // Act 5: Official Slogan Reveal matching "Welcome to" tracking-condense elegance
       if (sloganRef.current) {
-        const sloganFrac = easeOutCubic(clamp01((elapsed - 6400) / 1600));
+        const sloganFrac = easeOutCubic(clamp01((elapsed - 850) / 380));
         const trackingEm = lerp(0.32, 0.14, sloganFrac);
         const risePx = lerp(8, 0, sloganFrac);
         sloganRef.current.style.opacity = sloganFrac.toFixed(3);

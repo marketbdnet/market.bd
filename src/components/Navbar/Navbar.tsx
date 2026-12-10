@@ -1,9 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useMarket } from '../../context/MarketContext';
 import { OFFICIAL_SLOGAN } from '../../constants/branding';
-import { UserProfileModal } from '../Auth/UserProfileModal';
 import { LiveClockWidget } from '../Common/LiveClockWidget';
+const UserProfileModal = React.lazy(() =>
+  import('../Auth/UserProfileModal').then((m) => ({ default: m.UserProfileModal }))
+);
 import { FestivalGreetingDisplay } from './FestivalGreetingDisplay';
 import { isEffectiveLoggedIn, isEffectiveAdmin } from '../../utils/authOwnership';
 import officialMarketLogoImg from '../../assets/images/marketbd_official_logo.jpg';
@@ -1601,10 +1603,14 @@ export const Navbar: React.FC = () => {
     })()}
 
     {/* Global User Profile Edit & Deactivate Modal */}
-    <UserProfileModal
-      isOpen={isProfileModalOpen}
-      onClose={() => setIsProfileModalOpen(false)}
-    />
+    {isProfileModalOpen && (
+      <Suspense fallback={null}>
+        <UserProfileModal
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+        />
+      </Suspense>
+    )}
   </>
   );
 };

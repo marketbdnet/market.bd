@@ -119,7 +119,7 @@ export const FlashSale: React.FC = () => {
                   fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || categoryFallback, 300)}
                   fallbackSrcs={prodFallbacks.map(u => getOptimizedImageUrl(u, 300))}
                   alt={prod.title || 'Product'}
-                  loading="eager"
+                  loading={idx < 3 ? 'eager' : 'lazy'}
                   watermarkSize="sm"
                   imgClassName="w-full h-full object-cover group-hover:scale-105 transition duration-300 bg-slate-200 dark:bg-slate-800"
                   className="w-full h-full"

@@ -52,7 +52,7 @@ export const CategoryGrid: React.FC = () => {
 
       {/* MarketBD Vertical Category List (Single Clean Composite Photo Left + Name & Ad Count Right) */}
       <div className="divide-y divide-slate-100 dark:divide-slate-800/80 relative">
-        {categories.map(cat => {
+        {categories.map((cat, catIdx) => {
           const isHovered = hoveredCategory === cat.id;
           const isExpanded = expandedCategory === cat.id;
           const catSingleImage = getCategoryImageUrl(cat.id, cat.image);
@@ -76,7 +76,7 @@ export const CategoryGrid: React.FC = () => {
                     <img
                       src={getOptimizedImageUrl(catSingleImage, 160)}
                       alt={language === 'bn' ? cat.nameBn : cat.nameEn}
-                      loading="eager"
+                      loading={catIdx < 6 ? 'eager' : 'lazy'}
                       decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
@@ -322,7 +322,7 @@ export const MobileCategoryGrid: React.FC = () => {
                         <img
                           src={getOptimizedImageUrl(catImg, 240)}
                           alt={language === 'bn' ? cat.nameBn : cat.nameEn}
-                          loading="eager"
+                          loading={rowIdx < 2 ? 'eager' : 'lazy'}
                           decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
