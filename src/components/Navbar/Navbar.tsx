@@ -415,7 +415,7 @@ export const Navbar: React.FC = () => {
                       '',
                       '/games'
                     );
-                    window.dispatchEvent(new PopStateEvent('popstate'));
+                    window.dispatchEvent(new CustomEvent('marketbd-games-lobby'));
                   } catch {}
                 }
                 setActiveTab('games');
@@ -423,10 +423,10 @@ export const Navbar: React.FC = () => {
               className={`liquid-btn flex items-center justify-center gap-1 h-6 sm:h-6.5 px-2 cursor-pointer text-[10px] sm:text-[11px] font-black shrink-0 whitespace-nowrap ${
                 activeTab === 'games' ? 'liquid-btn-active' : ''
               }`}
-              title={language === 'bn' ? 'মার্কেটবিডি গেমস' : 'MarketBD Games'}
+              title="Games"
             >
               <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>{language === 'bn' ? 'গেমস' : 'Games'}</span>
+              <span>Games</span>
             </button>
 
             {isAdmin && (
@@ -728,7 +728,7 @@ export const Navbar: React.FC = () => {
                     '',
                     '/games'
                   );
-                  window.dispatchEvent(new PopStateEvent('popstate'));
+                  window.dispatchEvent(new CustomEvent('marketbd-games-lobby'));
                 } catch {}
               }
               setActiveTab('games');
@@ -738,10 +738,10 @@ export const Navbar: React.FC = () => {
                 ? 'liquid-btn-active'
                 : ''
             }`}
-            title={language === 'bn' ? 'মার্কেটবিডি গেমস' : 'MarketBD Games'}
+            title="Games"
           >
             <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 drop-shadow-xs" />
-            <span>{language === 'bn' ? 'গেমস' : 'Games'}</span>
+            <span>Games</span>
           </button>
 
           {/* 7. Site Switches (Master & Maintenance Switch) - ONLY for Admin */}
@@ -1063,7 +1063,7 @@ export const Navbar: React.FC = () => {
                           '',
                           '/games'
                         );
-                        window.dispatchEvent(new PopStateEvent('popstate'));
+                        window.dispatchEvent(new CustomEvent('marketbd-games-lobby'));
                       } catch {}
                     }
                     setActiveTab('games');
@@ -1072,7 +1072,7 @@ export const Navbar: React.FC = () => {
                 >
                   <span className="flex items-center gap-2.5 text-xs font-black text-emerald-300">
                     <Gamepad2 className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition" />
-                    <span>{language === 'bn' ? 'গেমস (MarketBD Games)' : 'Games (MarketBD Games)'}</span>
+                    <span>Games</span>
                   </span>
                   <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
                 </button>

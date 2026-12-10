@@ -8,6 +8,7 @@ export interface GridPoint {
 }
 
 export type SnakeDirection = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+export type SnakePlayMode = 'single' | 'computer';
 
 export interface SnakeBonusOrb {
   point: GridPoint;
@@ -28,9 +29,15 @@ export type SnakeLastEvent =
 export interface SnakeEngineState {
   gridSize: number;
   difficulty: SnakeDifficulty;
+  mode: SnakePlayMode;
   snake: GridPoint[];
   direction: SnakeDirection;
   directionQueue: SnakeDirection[];
+  aiSnake: GridPoint[];
+  aiDirection: SnakeDirection;
+  aiScore: number;
+  aiAlive: boolean;
+  winner: 'player' | 'computer' | 'draw' | null;
   food: GridPoint;
   bonusOrb: SnakeBonusOrb | null;
   obstacles: GridPoint[];
@@ -39,7 +46,7 @@ export interface SnakeEngineState {
   level: number;
   tickCount: number;
   status: SnakeRoundStatus;
-  deathReason: 'wall' | 'self' | 'obstacle' | null;
+  deathReason: 'wall' | 'self' | 'obstacle' | 'rival' | 'rival_eliminated' | null;
   lastEvent: SnakeLastEvent;
 }
 
@@ -83,19 +90,15 @@ export function generateObstacles(
 
   const max = gridSize - 1;
   return [
-    // Top-left L corner
     { x: 4, y: 4 },
     { x: 5, y: 4 },
     { x: 4, y: 5 },
-    // Top-right L corner
     { x: max - 4, y: 4 },
     { x: max - 5, y: 4 },
     { x: max - 4, y: 5 },
-    // Bottom-left L corner
     { x: 4, y: max - 4 },
     { x: 5, y: max - 4 },
     { x: 4, y: max - 5 },
-    // Bottom-right L corner
     { x: max - 4, y: max - 4 },
     { x: max - 5, y: max - 4 },
     { x: max - 4, y: max - 5 },
@@ -133,25 +136,44 @@ export function spawnFreeCell(
 export function createInitialSnakeState(
   difficulty: SnakeDifficulty = 'classic',
   startPlaying: boolean = false,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  mode: SnakePlayMode = 'single'
 ): SnakeEngineState {
   const gridSize = SNAKE_GRID_SIZE;
-  const centerY = Math.floor(gridSize / 2);
+  const centerY = mode === 'computer' ? Math.floor(gridSize / 2) - 4 : Math.floor(gridSize / 2);
   const headX = Math.floor(gridSize / 2) - 1;
   const snake: GridPoint[] = [
     { x: headX, y: centerY },
     { x: headX - 1, y: centerY },
     { x: headX - 2, y: centerY },
   ];
+
+  const aiY = Math.floor(gridSize / 2) + 4;
+  const aiHeadX = Math.floor(gridSize / 2) + 1;
+  const aiSnake: GridPoint[] =
+    mode === 'computer'
+      ? [
+          { x: aiHeadX, y: aiY },
+          { x: aiHeadX + 1, y: aiY },
+          { x: aiHeadX + 2, y: aiY },
+        ]
+      : [];
+
   const obstacles = generateObstacles(difficulty, gridSize);
-  const food = spawnFreeCell(gridSize, [...snake, ...obstacles], rng);
+  const food = spawnFreeCell(gridSize, [...snake, ...aiSnake, ...obstacles], rng);
 
   return {
     gridSize,
     difficulty,
+    mode,
     snake,
     direction: 'RIGHT',
     directionQueue: [],
+    aiSnake,
+    aiDirection: 'LEFT',
+    aiScore: 0,
+    aiAlive: mode === 'computer',
+    winner: null,
     food,
     bonusOrb: null,
     obstacles,
@@ -192,6 +214,83 @@ export function queueSnakeDirection(
   };
 }
 
+function directionDelta(dir: SnakeDirection): GridPoint {
+  switch (dir) {
+    case 'UP':
+      return { x: 0, y: -1 };
+    case 'DOWN':
+      return { x: 0, y: 1 };
+    case 'LEFT':
+      return { x: -1, y: 0 };
+    case 'RIGHT':
+    default:
+      return { x: 1, y: 0 };
+  }
+}
+
+export function chooseAiSnakeDirection(state: SnakeEngineState): SnakeDirection {
+  if (!state.aiAlive || state.aiSnake.length === 0) return state.aiDirection;
+
+  const head = state.aiSnake[0];
+  const allDirs: SnakeDirection[] = ['UP', 'DOWN', 'LEFT', 'RIGHT'];
+  const blocked = new Set<string>();
+
+  for (const obs of state.obstacles) blocked.add(`${obs.x},${obs.y}`);
+  for (const seg of state.snake) blocked.add(`${seg.x},${seg.y}`);
+  for (let i = 0; i < state.aiSnake.length - 1; i++) {
+    blocked.add(`${state.aiSnake[i].x},${state.aiSnake[i].y}`);
+  }
+
+  const target = state.bonusOrb ? state.bonusOrb.point : state.food;
+  const candidates = allDirs.filter((d) => !isOppositeDirection(state.aiDirection, d));
+
+  const scored = candidates.map((dir) => {
+    const delta = directionDelta(dir);
+    const nx = head.x + delta.x;
+    const ny = head.y + delta.y;
+
+    if (nx < 0 || ny < 0 || nx >= state.gridSize || ny >= state.gridSize) {
+      return { dir, score: -100000 };
+    }
+    if (blocked.has(`${nx},${ny}`)) {
+      return { dir, score: -90000 };
+    }
+
+    // BFS open-space count (up to 16 cells) to avoid dead-end traps
+    let openSpace = 0;
+    const visited = new Set<string>([`${nx},${ny}`]);
+    const queue: GridPoint[] = [{ x: nx, y: ny }];
+    while (queue.length > 0 && openSpace < 16) {
+      const cur = queue.shift()!;
+      openSpace++;
+      for (const sd of allDirs) {
+        const sDelta = directionDelta(sd);
+        const sx = cur.x + sDelta.x;
+        const sy = cur.y + sDelta.y;
+        const key = `${sx},${sy}`;
+        if (
+          sx >= 0 &&
+          sy >= 0 &&
+          sx < state.gridSize &&
+          sy < state.gridSize &&
+          !blocked.has(key) &&
+          !visited.has(key)
+        ) {
+          visited.add(key);
+          queue.push({ x: sx, y: sy });
+        }
+      }
+    }
+
+    const distToTarget = Math.abs(nx - target.x) + Math.abs(ny - target.y);
+    const trapPenalty = openSpace < 5 ? -200 : 0;
+    return { dir, score: openSpace * 3 - distToTarget * 5 + trapPenalty };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0]?.dir || state.aiDirection;
+}
+
 export function stepSnakeTick(
   state: SnakeEngineState,
   rng: () => number = Math.random
@@ -208,18 +307,22 @@ export function stepSnakeTick(
   }
 
   const head = state.snake[0];
-  const delta: GridPoint =
-    activeDirection === 'UP'
-      ? { x: 0, y: -1 }
-      : activeDirection === 'DOWN'
-      ? { x: 0, y: 1 }
-      : activeDirection === 'LEFT'
-      ? { x: -1, y: 0 }
-      : { x: 1, y: 0 };
-
+  const delta = directionDelta(activeDirection);
   const nextHead: GridPoint = { x: head.x + delta.x, y: head.y + delta.y };
 
-  // 1. Wall collision
+  // Determine AI next step first if AI mode is active
+  let nextAiDir = state.aiDirection;
+  let nextAiHead: GridPoint | null = null;
+  if (state.mode === 'computer' && state.aiAlive && state.aiSnake.length > 0) {
+    nextAiDir = chooseAiSnakeDirection(state);
+    const aiDelta = directionDelta(nextAiDir);
+    nextAiHead = {
+      x: state.aiSnake[0].x + aiDelta.x,
+      y: state.aiSnake[0].y + aiDelta.y,
+    };
+  }
+
+  // 1. Human wall collision
   if (
     nextHead.x < 0 ||
     nextHead.y < 0 ||
@@ -232,11 +335,12 @@ export function stepSnakeTick(
       directionQueue: remainingQueue,
       status: 'GAME_OVER',
       deathReason: 'wall',
+      winner: state.mode === 'computer' ? 'computer' : null,
       lastEvent: 'game_over',
     };
   }
 
-  // 2. Obstacle collision
+  // 2. Human obstacle collision
   if (state.obstacles.some((obs) => pointsEqual(obs, nextHead))) {
     return {
       ...state,
@@ -244,6 +348,7 @@ export function stepSnakeTick(
       directionQueue: remainingQueue,
       status: 'GAME_OVER',
       deathReason: 'obstacle',
+      winner: state.mode === 'computer' ? 'computer' : null,
       lastEvent: 'game_over',
     };
   }
@@ -252,7 +357,7 @@ export function stepSnakeTick(
   const willEatBonus = Boolean(state.bonusOrb && pointsEqual(nextHead, state.bonusOrb.point));
   const willGrow = willEatFood;
 
-  // 3. Self collision (allow moving into tail tip if not growing this tick)
+  // 3. Human self collision
   const bodyToCheck = willGrow ? state.snake : state.snake.slice(0, -1);
   if (bodyToCheck.some((segment) => pointsEqual(segment, nextHead))) {
     return {
@@ -261,8 +366,31 @@ export function stepSnakeTick(
       directionQueue: remainingQueue,
       status: 'GAME_OVER',
       deathReason: 'self',
+      winner: state.mode === 'computer' ? 'computer' : null,
       lastEvent: 'game_over',
     };
+  }
+
+  // 4. Human colliding into AI snake body or head-on
+  if (state.mode === 'computer' && state.aiAlive) {
+    const headOn = nextAiHead && pointsEqual(nextHead, nextAiHead);
+    if (headOn || state.aiSnake.some((seg) => pointsEqual(seg, nextHead))) {
+      return {
+        ...state,
+        direction: activeDirection,
+        directionQueue: remainingQueue,
+        status: 'GAME_OVER',
+        deathReason: 'rival',
+        winner: headOn
+          ? state.score > state.aiScore
+            ? 'player'
+            : state.aiScore > state.score
+            ? 'computer'
+            : 'draw'
+          : 'computer',
+        lastEvent: 'game_over',
+      };
+    }
   }
 
   const nextSnake = willGrow
@@ -292,6 +420,54 @@ export function stepSnakeTick(
     nextEvent = 'eat_bonus';
   }
 
+  let aiAteFood = false;
+  let aiAteBonus = false;
+  let nextAiSnake = state.aiSnake;
+  let nextAiScore = state.aiScore;
+  let nextAiAlive = state.aiAlive;
+
+  if (state.mode === 'computer' && state.aiAlive && nextAiHead) {
+    const aiHitWall =
+      nextAiHead.x < 0 ||
+      nextAiHead.y < 0 ||
+      nextAiHead.x >= state.gridSize ||
+      nextAiHead.y >= state.gridSize;
+    const aiHitObstacle = state.obstacles.some((o) => pointsEqual(o, nextAiHead!));
+    const aiHitPlayer = nextSnake.some((seg) => pointsEqual(seg, nextAiHead!));
+    const aiHitSelf = state.aiSnake.slice(0, -1).some((seg) => pointsEqual(seg, nextAiHead!));
+
+    if (aiHitWall || aiHitObstacle || aiHitPlayer || aiHitSelf) {
+      nextAiAlive = false;
+      nextScore += 100;
+      return {
+        ...state,
+        snake: nextSnake,
+        direction: activeDirection,
+        directionQueue: remainingQueue,
+        aiAlive: false,
+        score: nextScore,
+        status: 'GAME_OVER',
+        deathReason: 'rival_eliminated',
+        winner: 'player',
+        lastEvent: 'game_over',
+      };
+    }
+
+    aiAteFood = !willEatFood && pointsEqual(nextAiHead, nextFood);
+    aiAteBonus = Boolean(!willEatBonus && nextBonusOrb && pointsEqual(nextAiHead, nextBonusOrb.point));
+    nextAiSnake = aiAteFood
+      ? [nextAiHead, ...state.aiSnake]
+      : [nextAiHead, ...state.aiSnake.slice(0, -1)];
+
+    if (aiAteBonus && nextBonusOrb) {
+      nextAiScore += nextBonusOrb.points;
+      nextBonusOrb = null;
+    }
+    if (aiAteFood) {
+      nextAiScore += Math.round(10 * multiplier);
+    }
+  }
+
   if (willEatFood) {
     nextFruits += 1;
     nextScore += Math.round(10 * multiplier);
@@ -302,18 +478,21 @@ export function stepSnakeTick(
     } else if (nextEvent === 'none') {
       nextEvent = 'eat_food';
     }
+  }
 
+  if (willEatFood || aiAteFood) {
     const occupiedForFood = [
       ...nextSnake,
+      ...nextAiSnake,
       ...state.obstacles,
       ...(nextBonusOrb ? [nextBonusOrb.point] : []),
     ];
     nextFood = spawnFreeCell(state.gridSize, occupiedForFood, rng);
 
-    if (nextFruits % 5 === 0 && !nextBonusOrb) {
+    if (willEatFood && nextFruits % 5 === 0 && !nextBonusOrb) {
       const bonusPoint = spawnFreeCell(
         state.gridSize,
-        [...nextSnake, ...state.obstacles, nextFood],
+        [...nextSnake, ...nextAiSnake, ...state.obstacles, nextFood],
         rng
       );
       nextBonusOrb = {
@@ -330,6 +509,10 @@ export function stepSnakeTick(
     snake: nextSnake,
     direction: activeDirection,
     directionQueue: remainingQueue,
+    aiSnake: nextAiSnake,
+    aiDirection: nextAiDir,
+    aiScore: nextAiScore,
+    aiAlive: nextAiAlive,
     food: nextFood,
     bonusOrb: nextBonusOrb,
     score: nextScore,

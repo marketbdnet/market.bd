@@ -88,55 +88,33 @@ const MainContent: React.FC = () => {
   const isMasterLockdownActive = siteMaintenance?.isMasterLockdown === true;
   const isMaintenanceActive = siteMaintenance?.isMaintenance === true;
 
-  // 1. SWITCH 2: MASTER SWITCH (মাস্টার সুইচ)
-  // When Master Lockdown is active, NO ONE (including Admins) can view the regular site
-  if (isMasterLockdownActive) {
-    return (
-      <div className="min-h-screen bg-slate-950 font-sans">
-        <MasterLockdownScreen />
-        {isAuthModalOpen && (
-          <Suspense fallback={null}>
-            <AuthModal />
-          </Suspense>
-        )}
-      </div>
-    );
-  }
-
-  // 2. SWITCH 1: STANDARD MAINTENANCE SWITCH (সাধারণ সুইচ)
-  // When Standard Maintenance is active:
-  // - Regular visitors will see the Maintenance Screen
-  // - Admin CAN VIEW, EDIT, AND UPDATE THE ENTIRE WEBSITE freely!
-  if (isMaintenanceActive && !isAdmin) {
-    return (
-      <div className="min-h-screen bg-slate-950 font-sans">
-        <MaintenanceScreen />
-        {isAuthModalOpen && (
-          <Suspense fallback={null}>
-            <AuthModal />
-          </Suspense>
-        )}
-      </div>
-    );
-  }
+  const setActiveTabRef = React.useRef(setActiveTab);
+  setActiveTabRef.current = setActiveTab;
+  const activeTabRef = React.useRef(activeTab);
+  activeTabRef.current = activeTab;
 
   // Sync URL pathname with activeTab on initial mount and non-in-app browser navigation
   React.useEffect(() => {
+    const applyTargetTab = (target: string) => {
+      if (activeTabRef.current !== target) {
+        setActiveTabRef.current(target);
+      }
+    };
     const syncFromPath = () => {
       const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
       const hash = (window.location.hash || '').toLowerCase();
       if (path === '/admin' || hash === '#/admin') {
-        setActiveTab('admin');
+        applyTargetTab('admin');
       } else if (path === '/about' || path === '/contact') {
-        setActiveTab('about');
+        applyTargetTab('about');
       } else if (path === '/privacy' || path === '/privacy-policy') {
-        setActiveTab('privacy');
+        applyTargetTab('privacy');
       } else if (path === '/terms' || path === '/terms-of-service') {
-        setActiveTab('terms');
+        applyTargetTab('terms');
       } else if (path === '/help') {
-        setActiveTab('help');
+        applyTargetTab('help');
       } else if (path === '/games' || path.startsWith('/games/')) {
-        setActiveTab('games');
+        applyTargetTab('games');
       }
     };
     const handlePathPopState = (e: PopStateEvent) => {
@@ -146,7 +124,7 @@ const MainContent: React.FC = () => {
     syncFromPath();
     window.addEventListener('popstate', handlePathPopState);
     return () => window.removeEventListener('popstate', handlePathPopState);
-  }, [setActiveTab]);
+  }, []);
 
   const prevActiveTabRef = React.useRef(activeTab);
   React.useEffect(() => {
@@ -187,6 +165,38 @@ const MainContent: React.FC = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [activeTab, selectedProduct?.id, consumePendingRestoreScroll]);
 
+  // 1. SWITCH 2: MASTER SWITCH (মাস্টার সুইচ)
+  // When Master Lockdown is active, NO ONE (including Admins) can view the regular site
+  if (isMasterLockdownActive) {
+    return (
+      <div className="min-h-screen bg-slate-950 font-sans">
+        <MasterLockdownScreen />
+        {isAuthModalOpen && (
+          <Suspense fallback={null}>
+            <AuthModal />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
+
+  // 2. SWITCH 1: STANDARD MAINTENANCE SWITCH (সাধারণ সুইচ)
+  // When Standard Maintenance is active:
+  // - Regular visitors will see the Maintenance Screen
+  // - Admin CAN VIEW, EDIT, AND UPDATE THE ENTIRE WEBSITE freely!
+  if (isMaintenanceActive && !isAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-950 font-sans">
+        <MaintenanceScreen />
+        {isAuthModalOpen && (
+          <Suspense fallback={null}>
+            <AuthModal />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
+
   const getPageTitle = () => {
     if (selectedProduct) {
       return language === 'bn' ? 'পণ্যের বিবরণ' : 'Product Details';
@@ -214,7 +224,7 @@ const MainContent: React.FC = () => {
       case 'terms':
         return language === 'bn' ? 'ব্যবহারের শর্তাবলী' : 'Terms of Service';
       case 'games':
-        return language === 'bn' ? 'মার্কেটবিডি গেমস' : 'MarketBD Games';
+        return 'Games';
       default:
         return language === 'bn' ? 'হোম' : 'Home';
     }

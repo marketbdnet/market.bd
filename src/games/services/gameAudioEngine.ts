@@ -111,6 +111,32 @@ class GameAudioEngine {
     this.playTone(340, 210, 0.18, 'sawtooth', 0.06, 0);
     this.playTone(210, 120, 0.28, 'triangle', 0.07, 0.14);
   }
+
+  public playDiceRoll(): void {
+    this.playTone(260, 420, 0.05, 'triangle', 0.05, 0);
+    this.playTone(360, 520, 0.05, 'triangle', 0.05, 0.06);
+    this.playTone(460, 620, 0.06, 'sine', 0.06, 0.12);
+  }
+
+  public playStepHop(): void {
+    this.playTone(420, 560, 0.045, 'sine', 0.04);
+  }
+
+  public playTileSlide(): void {
+    this.playTone(340, 460, 0.045, 'triangle', 0.045);
+  }
+
+  public playCapture(): void {
+    this.playTone(580, 280, 0.12, 'triangle', 0.07, 0);
+    this.playTone(720, 960, 0.11, 'sine', 0.07, 0.08);
+  }
+
+  public playVictory(): void {
+    this.playTone(523.25, 523.25, 0.09, 'triangle', 0.08, 0);
+    this.playTone(659.25, 659.25, 0.09, 'triangle', 0.08, 0.09);
+    this.playTone(783.99, 783.99, 0.09, 'triangle', 0.08, 0.18);
+    this.playTone(1046.5, 1174.66, 0.24, 'sine', 0.09, 0.27);
+  }
 }
 
 export const gameAudioEngine = new GameAudioEngine();

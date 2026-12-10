@@ -16,6 +16,7 @@
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.1.14",
     "@types/nodemailer": "^8.0.2",
+    "@types/three": "^0.187.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^5.0.4",
     "compression": "^1.8.1",
@@ -29,6 +30,7 @@
     "react-dom": "^19.0.1",
     "react-pull-to-refresh": "^2.0.1",
     "sharp": "^0.35.3",
+    "three": "^0.187.0",
     "vite": "^6.2.3",
     "ws": "^8.23.1",
     "xlsx": "^0.18.5"

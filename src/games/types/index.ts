@@ -1,35 +1,40 @@
-export type GameSlug = 'snake' | 'puzzle' | 'ludo' | 'chess' | 'racing';
+export type GameSlug = 'ludo' | 'chess' | 'racing' | 'snake' | 'puzzle';
 
-export type GameAvailabilityStatus = 'playable' | 'coming_soon';
+export type GameAvailabilityStatus = 'playable';
 
-export type GamePlayMode = 'single_player' | 'multiplayer_planned';
+export type GameModeId =
+  | 'online'
+  | 'computer'
+  | 'local'
+  | 'single'
+  | 'timed';
+
+export type GameFlowStage = 'INTRO' | 'MODE_SELECT' | 'PLAYING' | 'GAME_OVER';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY' | 'GAME_OVER';
 
 export type SnakeDifficulty = 'classic' | 'turbo' | 'arena';
 
+export interface GameModeOption {
+  id: GameModeId;
+  label: string;
+  subtitle: string;
+  requiresNetwork: boolean;
+}
+
 export interface GameCatalogEntry {
   slug: GameSlug;
-  titleEn: string;
-  titleBn: string;
-  taglineEn: string;
-  taglineBn: string;
-  descriptionEn: string;
-  descriptionBn: string;
-  categoryLabelEn: string;
-  categoryLabelBn: string;
-  mode: GamePlayMode;
+  name: 'Ludo' | 'Chess' | 'Racing' | 'Snake' | 'Puzzle';
+  tagline: string;
+  description: string;
+  categoryLabel: string;
   status: GameAvailabilityStatus;
-  supportsGuest: boolean;
-  supportsMultiplayer: boolean;
-  controlsSummaryEn: string;
-  controlsSummaryBn: string;
+  supportsOffline: boolean;
+  controlsSummary: string;
   accentHex: string;
-  gradientClass: string;
-  estimatedSessionEn: string;
-  estimatedSessionBn: string;
-  plannedFeaturesEn: string[];
-  plannedFeaturesBn: string[];
+  themeSurfaceClass: string;
+  rules: string[];
+  modes: GameModeOption[];
 }
 
 export interface GamePlayerIdentity {
@@ -60,7 +65,6 @@ export interface GamePersonalStats {
 }
 
 export type GameAdProviderType = 'none' | 'google_adsense_h5' | 'google_admob_webview';
-
 export type GameAdPlacement = 'between_rounds' | 'level_complete' | 'rewarded_continue';
 
 export interface GameAdProviderConfig {
@@ -74,7 +78,7 @@ export interface GameAdConfig {
   masterEnabled: boolean;
   webProvider: GameAdProviderConfig;
   androidProvider: GameAdProviderConfig;
-  allowMidGameplayAds: false; // Strictly prohibited by platform policy
+  allowMidGameplayAds: false;
   interstitialOnlyAtNaturalTransitions: boolean;
 }
 

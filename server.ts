@@ -40,6 +40,7 @@ import {
   trackServerBannerEvent,
   getServerBannerAnalytics,
 } from './api/_lib/bannerSync';
+import { attachGamesWebSocketServer } from './server_games_ws';
 
 try {
   setLogLevel('error');
@@ -2469,6 +2470,16 @@ Sitemap: https://marketbd.net/sitemap.xml`;
   const callClients = new Map<string, CallSignalingClient>();
   const activeCallSessions = new Map<string, ActiveCallSession>();
   const wssCall = new WebSocketServer({ noServer: true });
+  const gamesWsHub = attachGamesWebSocketServer();
+
+  app.get('/api/games/health', (_req, res) => {
+    res.json({
+      success: true,
+      transport: 'persistent_ws',
+      wsPath: '/ws/games',
+      activeRooms: gamesWsHub.getActiveRoomCount(),
+    });
+  });
 
   const sendWsJson = (ws: WebSocket | undefined, payload: Record<string, any>) => {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -2751,6 +2762,8 @@ Sitemap: https://marketbd.net/sitemap.xml`;
       wssCall.handleUpgrade(request, socket, head, (ws) => {
         wssCall.emit('connection', ws, request);
       });
+    } else if (reqUrl.startsWith('/ws/games')) {
+      gamesWsHub.handleUpgrade(request, socket, head);
     }
   });
 

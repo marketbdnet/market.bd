@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useMarket } from '../../context/MarketContext';
+import officialMarketLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 import { isEffectiveLoggedIn } from '../../utils/authOwnership';
 import { DEFAULT_GAME_AD_CONFIG, GAMES_CATALOG, isValidGameSlug } from '../config/gamesCatalog';
 import { gameAudioEngine } from '../services/gameAudioEngine';
@@ -21,7 +22,7 @@ interface GameContextValue {
   exitGamesZone: () => void;
   player: GamePlayerIdentity;
   openSignIn: () => void;
-  brandLogoUrl?: string;
+  brandLogoUrl: string;
   isMuted: boolean;
   toggleMute: () => void;
   personalStats: GamePersonalStats;
@@ -86,7 +87,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [isLoggedIn, currentUser, language]);
 
-  // Keep /games and /games/:slug URL synchronized cleanly on popstate
+  const setActiveTabRef = useRef(setActiveTab);
+  setActiveTabRef.current = setActiveTab;
+  const openAuthModalRef = useRef(openAuthModal);
+  openAuthModalRef.current = openAuthModal;
+
+  // Keep /games and /games/:slug URL synchronized cleanly on popstate and lobby reset events
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -95,8 +101,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setActiveSlug(parseGameSlugFromPath(pathname));
       }
     };
+    const handleLobbyReset = () => {
+      setActiveSlug(null);
+    };
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('marketbd-games-lobby', handleLobbyReset);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('marketbd-games-lobby', handleLobbyReset);
+    };
   }, []);
 
   // Normalize URL to /games or /games/:slug while inside Gaming Zone
@@ -158,12 +171,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Ignore history restrictions
       }
     }
-    setActiveTab('home');
-  }, [setActiveTab]);
+    setActiveTabRef.current('home');
+  }, []);
 
   const openSignIn = useCallback(() => {
-    openAuthModal('general');
-  }, [openAuthModal]);
+    openAuthModalRef.current('general');
+  }, []);
 
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
@@ -203,7 +216,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       exitGamesZone,
       player,
       openSignIn,
-      brandLogoUrl: customLogoUrl || undefined,
+      brandLogoUrl: customLogoUrl || officialMarketLogoImg,
       isMuted,
       toggleMute,
       personalStats,
