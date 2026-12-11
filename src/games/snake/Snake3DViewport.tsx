@@ -54,68 +54,84 @@ function createSerpentScaleTexture(isAi: boolean, maxAnisotropy: number): THREE.
   return createCanvasTexture(
     512,
     (ctx, s) => {
-      // Top dorsal center is u = 0.5; sides are 0.25 & 0.75; belly scutes near u = 0 / 1
+      // u = 0 / 1 is belly bottom (theta = 0 / 2*PI); u = 0.5 is top dorsal ridge (theta = PI)
       const grad = ctx.createLinearGradient(0, 0, s, 0);
       if (isAi) {
-        grad.addColorStop(0.0, '#e0f2fe');
-        grad.addColorStop(0.16, '#0284c7');
-        grad.addColorStop(0.5, '#00b0ff');
-        grad.addColorStop(0.84, '#0284c7');
-        grad.addColorStop(1.0, '#e0f2fe');
-      } else {
         grad.addColorStop(0.0, '#fef08a');
-        grad.addColorStop(0.16, '#00a844');
-        grad.addColorStop(0.5, '#00e676');
-        grad.addColorStop(0.84, '#00a844');
+        grad.addColorStop(0.15, '#e0f2fe');
+        grad.addColorStop(0.22, '#0284c7');
+        grad.addColorStop(0.5, '#38bdf8');
+        grad.addColorStop(0.78, '#0284c7');
+        grad.addColorStop(0.85, '#e0f2fe');
         grad.addColorStop(1.0, '#fef08a');
+      } else {
+        grad.addColorStop(0.0, '#eff952');
+        grad.addColorStop(0.14, '#d9f542');
+        grad.addColorStop(0.22, '#1f8a00');
+        grad.addColorStop(0.36, '#48c600');
+        grad.addColorStop(0.5, '#8af000');
+        grad.addColorStop(0.64, '#48c600');
+        grad.addColorStop(0.78, '#1f8a00');
+        grad.addColorStop(0.86, '#d9f542');
+        grad.addColorStop(1.0, '#eff952');
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, s, s);
 
-      // Ribbed glossy belly scutes on outer edges (u near 0 and 1)
-      ctx.fillStyle = isAi ? 'rgba(255,255,255,0.45)' : 'rgba(255,235,130,0.45)';
-      for (let y = 0; y < s; y += 20) {
-        ctx.fillRect(0, y, s * 0.14, 10);
-        ctx.fillRect(s * 0.86, y, s * 0.14, 10);
+      // Clean horizontal ribbed cartoon belly scutes on outer UV bands (u < 0.16 and u > 0.84)
+      const bandW = s * 0.165;
+      for (let y = 0; y < s; y += 22) {
+        const ribGradL = ctx.createLinearGradient(0, y, 0, y + 20);
+        ribGradL.addColorStop(0, isAi ? '#ffffff' : '#f7fc92');
+        ribGradL.addColorStop(0.55, isAi ? '#bae6fd' : '#dcf43b');
+        ribGradL.addColorStop(1, isAi ? '#38bdf8' : '#79bf0c');
+        ctx.fillStyle = ribGradL;
+        ctx.fillRect(0, y, bandW, 18);
+        ctx.fillRect(s - bandW, y, bandW, 18);
+
+        ctx.fillStyle = isAi ? 'rgba(3, 105, 161, 0.35)' : 'rgba(21, 94, 0, 0.38)';
+        ctx.fillRect(0, y + 18, bandW, 4);
+        ctx.fillRect(s - bandW, y + 18, bandW, 4);
       }
 
-      // Glossy overlapping diamondback scale rows across flanks & back
-      const rows = 16;
-      const cols = 12;
-      const rh = s / rows;
-      const cw = s / cols;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cx = (c + (r % 2 === 0 ? 0.5 : 0)) * cw;
-          const cy = (r + 0.5) * rh;
-          if (cx < s * 0.13 || cx > s * 0.87) continue;
+      // Organic Pixar-style soft-edged dark-green spots scattered along back & upper flanks
+      const spots: Array<[number, number, number, number]> = [
+        [0.50, 0.08, 0.052, 0.044],
+        [0.33, 0.14, 0.040, 0.035],
+        [0.68, 0.18, 0.045, 0.038],
+        [0.47, 0.25, 0.058, 0.048],
+        [0.27, 0.31, 0.034, 0.030],
+        [0.72, 0.34, 0.038, 0.033],
+        [0.54, 0.42, 0.050, 0.042],
+        [0.35, 0.48, 0.044, 0.038],
+        [0.65, 0.54, 0.048, 0.042],
+        [0.44, 0.61, 0.038, 0.033],
+        [0.29, 0.68, 0.036, 0.031],
+        [0.71, 0.70, 0.040, 0.035],
+        [0.51, 0.77, 0.056, 0.046],
+        [0.36, 0.85, 0.040, 0.034],
+        [0.64, 0.88, 0.044, 0.038],
+        [0.48, 0.94, 0.036, 0.032],
+      ];
 
-          const distFromSpine = Math.abs(cx - s * 0.5) / (s * 0.35);
-          ctx.beginPath();
-          ctx.moveTo(cx, cy - rh * 0.48);
-          ctx.lineTo(cx + cw * 0.45, cy);
-          ctx.lineTo(cx, cy + rh * 0.48);
-          ctx.lineTo(cx - cw * 0.45, cy);
-          ctx.closePath();
-
-          if (distFromSpine < 0.32) {
-            ctx.fillStyle = isAi
-              ? r % 2 === 0
-                ? 'rgba(224, 247, 250, 0.72)'
-                : 'rgba(0, 85, 255, 0.55)'
-              : r % 2 === 0
-              ? 'rgba(255, 214, 0, 0.75)'
-              : 'rgba(0, 120, 50, 0.5)';
-          } else {
-            ctx.fillStyle = isAi
-              ? 'rgba(0, 60, 170, 0.25)'
-              : 'rgba(0, 95, 40, 0.25)';
-          }
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
+      for (const [ux, vy, rx, ry] of spots) {
+        const cx = ux * s;
+        const cy = vy * s;
+        const rad = Math.max(rx, ry) * s;
+        const g = ctx.createRadialGradient(cx, cy, rad * 0.25, cx, cy, rad);
+        if (isAi) {
+          g.addColorStop(0, '#0f3c7a');
+          g.addColorStop(0.75, '#154e99');
+          g.addColorStop(1, 'rgba(21, 78, 153, 0)');
+        } else {
+          g.addColorStop(0, '#123e03');
+          g.addColorStop(0.74, '#1d5606');
+          g.addColorStop(1, 'rgba(29, 86, 6, 0)');
         }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * s, ry * s, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
     },
     maxAnisotropy
@@ -124,25 +140,17 @@ function createSerpentScaleTexture(isAi: boolean, maxAnisotropy: number): THREE.
 
 function createSerpentBumpTexture(): THREE.CanvasTexture {
   const tex = createCanvasTexture(256, (ctx, s) => {
-    ctx.fillStyle = '#808080';
+    // Glossy smooth skin on back with gentle horizontal belly scute ribs on edges
+    ctx.fillStyle = '#a0a0a0';
     ctx.fillRect(0, 0, s, s);
-    const rows = 14;
-    const cols = 10;
-    const rh = s / rows;
-    const cw = s / cols;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const cx = (c + (r % 2 === 0 ? 0.5 : 0)) * cw;
-        const cy = (r + 0.5) * rh;
-        const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, cw * 0.48);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.85, '#8a8a8a');
-        g.addColorStop(1, '#303030');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, cw * 0.46, rh * 0.48, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    const bandW = s * 0.16;
+    for (let y = 0; y < s; y += 11) {
+      ctx.fillStyle = '#ececec';
+      ctx.fillRect(0, y, bandW, 8);
+      ctx.fillRect(s - bandW, y, bandW, 8);
+      ctx.fillStyle = '#606060';
+      ctx.fillRect(0, y + 8, bandW, 3);
+      ctx.fillRect(s - bandW, y + 8, bandW, 3);
     }
   });
   tex.colorSpace = THREE.NoColorSpace;
@@ -151,189 +159,208 @@ function createSerpentBumpTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createSculptedUpperSkullGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(0.5, 28, 22);
+function createCartoonHeadBaseGeometry(): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(0.48, 30, 24);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    // Flatten lower mandible plane so skull meets jaw cleanly
-    if (y < 0) y *= 0.36;
-    else y *= 0.62;
+    // Cute plump cartoon cheeks on back-sides, gently tapering forward toward snout
+    const zn = z / 0.48;
+    const cheekFlare = zn < 0.25 ? 1.08 - Math.abs(zn) * 0.12 : 1.0 - (zn - 0.25) * 0.28;
+    x *= cheekFlare;
+    y *= y > 0 ? 0.96 : 0.72;
+    z *= 1.18;
 
-    // Taper smoothly toward +Z (snout), flare outward at -Z (cheek venom glands)
-    const zn = z / 0.5; // -1..1
-    const widthScale = zn > 0 ? 1.02 - zn * 0.54 : 1.02 + Math.sin((-zn) * Math.PI * 0.75) * 0.24;
-    x *= widthScale;
-    z *= 1.38;
-
-    // Subtle snout downturn tip & brow crest ridge
-    if (zn > 0.35) {
-      y -= (zn - 0.35) * 0.08;
+    // Slight happy chin tuck underneath
+    if (zn > 0.2 && y < -0.1) {
+      y *= 0.85;
     }
-    if (Math.abs(x) > 0.22 && zn > -0.1 && zn < 0.45 && y > 0.08) {
-      y += 0.055; // sculpted superciliary ridge above eyes
-    }
-
     pos.setXYZ(i, x, y, z);
   }
   geo.computeVertexNormals();
   return geo;
 }
 
-function createSerpentHead(isAi: boolean, scaleTex: THREE.CanvasTexture): {
+function createSerpentHead(isAi: boolean, _scaleTex: THREE.CanvasTexture): {
   group: THREE.Group;
   tongue: THREE.Group;
 } {
   const group = new THREE.Group();
-  const primaryHex = isAi ? 0x00b0ff : 0x00e676;
-  const trimHex = isAi ? 0xe0f7fa : 0xffd600;
 
-  const skullMat = new THREE.MeshPhysicalMaterial({
-    color: primaryHex,
-    map: scaleTex,
-    emissive: isAi ? 0x003c99 : 0x005522,
-    emissiveIntensity: 0.16,
-    roughness: 0.12,
-    metalness: 0.12,
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: isAi ? 0x22b8ff : 0x58cf00,
+    emissive: isAi ? 0x0369a1 : 0x166500,
+    emissiveIntensity: 0.14,
+    roughness: 0.08,
+    metalness: 0.04,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+  });
+
+  const snoutMat = new THREE.MeshPhysicalMaterial({
+    color: isAi ? 0x7dd3fc : 0xbef235,
+    emissive: isAi ? 0x0284c7 : 0x4d7c0f,
+    emissiveIntensity: 0.1,
+    roughness: 0.09,
+    metalness: 0.02,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+  });
+
+  const spotMat = new THREE.MeshPhysicalMaterial({
+    color: isAi ? 0x1e3a8a : 0x1b5105,
+    roughness: 0.1,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
-    iridescence: 0.55,
-    iridescenceIOR: 1.38,
   });
 
-  const jawMat = new THREE.MeshPhysicalMaterial({
-    color: isAi ? 0x38bdf8 : 0xfde047,
-    emissive: isAi ? 0x0284c7 : 0x9a6b00,
-    emissiveIntensity: 0.12,
-    roughness: 0.14,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-  });
-
-  const crestMat = new THREE.MeshStandardMaterial({
-    color: trimHex,
-    metalness: 0.85,
-    roughness: 0.16,
-  });
-
-  const eyeIrisMat = new THREE.MeshStandardMaterial({
-    color: isAi ? 0x7dd3fc : 0xfbbf24,
-    emissive: isAi ? 0x00b0ff : 0xf59e0b,
-    emissiveIntensity: 1.25,
-    roughness: 0.08,
-  });
-
-  const corneaMat = new THREE.MeshPhysicalMaterial({
+  const scleraMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    roughness: 0.02,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.08,
+    roughness: 0.05,
     clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.25,
+    clearcoatRoughness: 0.01,
   });
 
-  // 1. Sculpted Anatomical Upper Skull
-  const skull = new THREE.Mesh(createSculptedUpperSkullGeometry(), skullMat);
-  skull.position.set(0, 0.42, 0.04);
+  const irisMat = new THREE.MeshPhysicalMaterial({
+    color: isAi ? 0x0284c7 : 0xb45309,
+    emissive: isAi ? 0x0369a1 : 0x7c2d12,
+    emissiveIntensity: 0.25,
+    roughness: 0.06,
+    clearcoat: 1.0,
+  });
+
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const nostrilMat = new THREE.MeshBasicMaterial({ color: isAi ? 0x0c4a6e : 0x1a4706 });
+
+  // 1. Plump Glossy Cartoon Skull & Cheeks
+  const skull = new THREE.Mesh(createCartoonHeadBaseGeometry(), skinMat);
+  skull.position.set(0, 0.56, 0.02);
   skull.castShadow = true;
   group.add(skull);
 
-  // 2. Sculpted Rounded Lower Mandible
-  const jawGeo = new THREE.SphereGeometry(0.42, 22, 14);
-  jawGeo.scale(0.86, 0.24, 1.32);
-  const jaw = new THREE.Mesh(jawGeo, jawMat);
-  jaw.position.set(0, 0.27, 0.04);
-  jaw.castShadow = true;
-  group.add(jaw);
-
-  // 3. Curved Metallic Brow Crest Arcs (left & right)
+  // Cute round spots on head temples / cheeks matching body spots
+  const spotGeo = new THREE.SphereGeometry(0.068, 12, 10);
+  spotGeo.scale(1, 0.72, 0.55);
   for (const side of [-1, 1]) {
-    const browCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.22, 0.53, 0.36),
-      new THREE.Vector3(side * 0.34, 0.58, 0.08),
-      new THREE.Vector3(side * 0.46, 0.49, -0.32),
-    ]);
-    const browMesh = new THREE.Mesh(new THREE.TubeGeometry(browCurve, 12, 0.036, 8, false), crestMat);
-    group.add(browMesh);
+    const cheekSpot = new THREE.Mesh(spotGeo, spotMat);
+    cheekSpot.position.set(side * 0.44, 0.54, -0.05);
+    cheekSpot.rotation.y = side * 1.1;
+    group.add(cheekSpot);
+
+    const napeSpot = new THREE.Mesh(spotGeo, spotMat);
+    napeSpot.scale.setScalar(0.75);
+    napeSpot.position.set(side * 0.28, 0.69, -0.32);
+    group.add(napeSpot);
   }
 
-  // 4. Center Crown Scale Accent
-  const crownCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.54, 0.3),
-    new THREE.Vector3(0, 0.62, -0.02),
-    new THREE.Vector3(0, 0.54, -0.44),
-  ]);
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(crownCurve, 10, 0.032, 8, false), crestMat));
+  // 2. Wide Rounded Yellow-Lime Cartoon Snout / Muzzle
+  const snoutGeo = new THREE.SphereGeometry(0.36, 26, 20);
+  snoutGeo.scale(1.16, 0.68, 0.94);
+  const snout = new THREE.Mesh(snoutGeo, snoutMat);
+  snout.position.set(0, 0.44, 0.36);
+  snout.castShadow = true;
+  group.add(snout);
 
-  // 5. Predator Slit-Pupil Eyes + Glossy Cornea
-  const irisGeo = new THREE.SphereGeometry(0.105, 16, 14);
-  const corneaGeo = new THREE.SphereGeometry(0.115, 14, 12);
-  const slitMat = new THREE.MeshBasicMaterial({ color: 0x05070b });
-  const slitGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.14, 8);
+  // Lower smiling chin lip
+  const chinGeo = new THREE.SphereGeometry(0.28, 22, 16);
+  chinGeo.scale(1.1, 0.34, 0.85);
+  const chin = new THREE.Mesh(chinGeo, snoutMat);
+  chin.position.set(0, 0.28, 0.31);
+  group.add(chin);
 
-  for (const side of [-1, 1]) {
-    const eyePivot = new THREE.Group();
-    eyePivot.position.set(side * 0.29, 0.49, 0.26);
-    eyePivot.rotation.y = side * 0.38;
-
-    const iris = new THREE.Mesh(irisGeo, eyeIrisMat);
-    const cornea = new THREE.Mesh(corneaGeo, corneaMat);
-    const slit = new THREE.Mesh(slitGeo, slitMat);
-    slit.scale.set(1, 1, 0.45);
-    slit.position.set(0, 0, 0.092);
-
-    eyePivot.add(iris, cornea, slit);
-    group.add(eyePivot);
-  }
-
-  // 6. Recessed Nostril Pits + Twin Pearl Fangs
-  const nostrilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
-  const fangMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    roughness: 0.08,
-    clearcoat: 1.0,
+  // Dark maroon happy smiling mouth pocket between snout & chin
+  const mouthGeo = new THREE.TorusGeometry(0.19, 0.055, 10, 22, Math.PI * 0.92);
+  const mouthMat = new THREE.MeshStandardMaterial({
+    color: 0x450a0a,
+    roughness: 0.45,
   });
-  const fangGeo = new THREE.ConeGeometry(0.025, 0.12, 8);
-  fangGeo.rotateX(Math.PI);
+  const mouth = new THREE.Mesh(mouthGeo, mouthMat);
+  mouth.rotation.x = Math.PI * 0.48;
+  mouth.rotation.z = -Math.PI * 0.96;
+  mouth.position.set(0, 0.33, 0.47);
+  group.add(mouth);
 
+  // Tiny cute white smile corner dimples (like the tiny tooth/lip highlight in reference)
+  const cornerToothGeo = new THREE.SphereGeometry(0.032, 10, 10);
+  const cornerToothMat = new THREE.MeshPhysicalMaterial({ color: 0xfefce8, roughness: 0.1, clearcoat: 1.0 });
   for (const side of [-1, 1]) {
-    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), nostrilMat);
-    nostril.position.set(side * 0.1, 0.42, 0.63);
-    group.add(nostril);
-
-    const fang = new THREE.Mesh(fangGeo, fangMat);
-    fang.position.set(side * 0.11, 0.26, 0.52);
-    group.add(fang);
+    const cornerTooth = new THREE.Mesh(cornerToothGeo, cornerToothMat);
+    cornerTooth.scale.set(0.7, 1.15, 0.7);
+    cornerTooth.position.set(side * 0.2, 0.335, 0.46);
+    group.add(cornerTooth);
   }
 
-  // 7. Curved Forked Crimson Tongue (using smooth TubeGeometry)
+  // Twin recessed cartoon nostrils on snout
+  const nostrilGeo = new THREE.SphereGeometry(0.03, 10, 10);
+  nostrilGeo.scale(1, 0.8, 0.55);
+  for (const side of [-1, 1]) {
+    const nostril = new THREE.Mesh(nostrilGeo, nostrilMat);
+    nostril.position.set(side * 0.105, 0.51, 0.67);
+    group.add(nostril);
+  }
+
+  // 3. Tall Expressive Cartoon Eye Domes + Big White Eyes with Brown Irises & Catchlights
+  const eyeSocketGeo = new THREE.SphereGeometry(0.20, 20, 18);
+  eyeSocketGeo.scale(0.92, 1.24, 0.88);
+  const eyeballGeo = new THREE.SphereGeometry(0.165, 22, 18);
+  const irisGeo = new THREE.SphereGeometry(0.098, 16, 14);
+  const pupilGeo = new THREE.SphereGeometry(0.058, 14, 12);
+  const catchGeo = new THREE.SphereGeometry(0.026, 10, 10);
+
+  for (const side of [-1, 1]) {
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(side * 0.165, 0.84, 0.19);
+    eyeGroup.rotation.y = side * 0.12;
+    eyeGroup.rotation.x = -0.06;
+
+    // Green eyebrow dome cradling eyeball
+    const socket = new THREE.Mesh(eyeSocketGeo, skinMat);
+    socket.position.set(0, 0.03, -0.045);
+    socket.castShadow = true;
+
+    // Big white cartoon eyeball
+    const eyeball = new THREE.Mesh(eyeballGeo, scleraMat);
+    eyeball.scale.set(0.92, 1.16, 0.82);
+    eyeball.position.set(0, 0, 0.03);
+
+    // Warm brown iris
+    const iris = new THREE.Mesh(irisGeo, irisMat);
+    iris.scale.set(1, 1.08, 0.42);
+    iris.position.set(-side * 0.015, -0.015, 0.138);
+
+    // Black pupil
+    const pupil = new THREE.Mesh(pupilGeo, pupilMat);
+    pupil.scale.set(1, 1.08, 0.36);
+    pupil.position.set(-side * 0.015, -0.015, 0.168);
+
+    // Specular white sparkle dot
+    const catchlight = new THREE.Mesh(catchGeo, catchlightMat);
+    catchlight.position.set(-side * 0.045, 0.032, 0.184);
+
+    eyeGroup.add(socket, eyeball, iris, pupil, catchlight);
+    group.add(eyeGroup);
+  }
+
+  // 4. Cute Rounded Pink Cartoon Tongue (peeking playfully in smile)
   const tongue = new THREE.Group();
   const tongueMat = new THREE.MeshPhysicalMaterial({
-    color: 0xff1744,
-    emissive: 0xd50032,
-    emissiveIntensity: 0.65,
+    color: 0xfb7185,
+    emissive: 0xe11d48,
+    emissiveIntensity: 0.25,
     roughness: 0.12,
     clearcoat: 1.0,
   });
-
-  const stemCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, -0.02, 0.18),
-    new THREE.Vector3(0, 0.01, 0.34),
-  ]);
-  tongue.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 8, 0.022, 6, false), tongueMat));
-
-  for (const side of [-1, 1]) {
-    const forkCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.01, 0.33),
-      new THREE.Vector3(side * 0.055, 0.01, 0.44),
-      new THREE.Vector3(side * 0.1, 0.03, 0.52),
-    ]);
-    tongue.add(new THREE.Mesh(new THREE.TubeGeometry(forkCurve, 6, 0.014, 6, false), tongueMat));
-  }
-  tongue.position.set(0, 0.27, 0.46);
+  const tongueTipGeo = new THREE.SphereGeometry(0.075, 14, 12);
+  tongueTipGeo.scale(1.18, 0.45, 1.55);
+  const tongueMesh = new THREE.Mesh(tongueTipGeo, tongueMat);
+  tongue.add(tongueMesh);
+  tongue.position.set(0, 0.305, 0.52);
   group.add(tongue);
 
   return { group, tongue };
@@ -359,7 +386,7 @@ class ContinuousSerpentBody {
     const indices: number[] = [];
 
     for (let i = 0; i < SPINE_RINGS; i++) {
-      const v = (i / (SPINE_RINGS - 1)) * 5.2;
+      const v = (i / (SPINE_RINGS - 1)) * 4.2;
       for (let j = 0; j <= RADIAL_SEGS; j++) {
         const u = j / RADIAL_SEGS;
         const idx = i * ringStride + j;
@@ -422,11 +449,11 @@ class ContinuousSerpentBody {
       gridSize
     );
 
-    // Start spine neatly tucked inside the back of the viper skull collar
+    // Graceful raised cartoon neck connecting smoothly into bottom of cartoon head
     this.rawPts[ptCount++].set(
-      hx - Math.sin(headYaw) * 0.22,
-      0.34,
-      hz - Math.cos(headYaw) * 0.22
+      hx - Math.sin(headYaw) * 0.08,
+      0.46,
+      hz - Math.cos(headYaw) * 0.08
     );
 
     const limit = Math.min(curSnake.length, this.rawPts.length - 2);
@@ -442,10 +469,11 @@ class ContinuousSerpentBody {
         },
         gridSize
       );
-      this.rawPts[ptCount++].set(wx, 0.34, wz);
+      const bodyY = i === 1 ? 0.39 : 0.34;
+      this.rawPts[ptCount++].set(wx, bodyY, wz);
     }
 
-    // Add pointed tail tip extension
+    // Playful curled upright cartoon tail tip (matches reference image)
     if (ptCount >= 2) {
       const last = this.rawPts[ptCount - 1];
       const before = this.rawPts[ptCount - 2];
@@ -453,9 +481,9 @@ class ContinuousSerpentBody {
       if (this.tmpDir.lengthSq() > 0.0001) {
         this.tmpDir.normalize();
         this.rawPts[ptCount++].set(
-          last.x + this.tmpDir.x * 0.24,
-          0.16,
-          last.z + this.tmpDir.z * 0.24
+          last.x + this.tmpDir.x * 0.36,
+          0.52,
+          last.z + this.tmpDir.z * 0.36
         );
       }
     }
@@ -496,7 +524,7 @@ class ContinuousSerpentBody {
       this.sampledPts[i].set(cx, cy, cz);
     }
 
-    // Compute smooth tangents & organic slither offset
+    // Compute smooth tangents
     for (let i = 0; i < SPINE_RINGS; i++) {
       const a = this.sampledPts[Math.max(0, i - 1)];
       const b = this.sampledPts[Math.min(SPINE_RINGS - 1, i + 1)];
@@ -521,33 +549,33 @@ class ContinuousSerpentBody {
       else this.tmpRight.normalize();
       this.tmpUp.crossVectors(this.tmpRight, tan).normalize();
 
-      // Taper profile: neck -> muscular mid torso -> whip tail tip
-      let radius = 0.42;
+      // Plump cartoon proportions: slender neck -> round glossy body -> cute tapered tail
+      let radius = 0.40;
       if (t < 0.08) {
-        radius = 0.25 + (t / 0.08) * 0.17;
+        radius = 0.25 + (t / 0.08) * 0.15;
       } else if (t > 0.62) {
         const tailT = (t - 0.62) / 0.38;
-        radius = 0.42 * (1 - Math.pow(tailT, 1.28)) + 0.045;
+        radius = 0.40 * (1 - Math.pow(tailT, 1.25)) + 0.035;
       } else {
-        radius = 0.42 + Math.sin(t * Math.PI * 4 - nowMs * 0.008) * 0.02;
+        radius = 0.40 + Math.sin(t * Math.PI * 4 - nowMs * 0.008) * 0.018;
       }
 
-      // Natural sinuous slither wave damped to zero at head and tail tip
+      // Smooth playful slither wave
       const slitherEnv = Math.sin(t * Math.PI) * 0.095;
       const slither = Math.sin(t * Math.PI * 5.0 - nowMs * 0.011) * slitherEnv;
       const cx = center.x + this.tmpRight.x * slither;
-      const cy = Math.max(radius * 0.85, center.y + Math.sin(t * Math.PI * 3 - nowMs * 0.009) * 0.025 * Math.sin(t * Math.PI));
+      const cy = Math.max(radius * 0.82, center.y + Math.sin(t * Math.PI * 3 - nowMs * 0.009) * 0.025 * Math.sin(t * Math.PI));
       const cz = center.z + this.tmpRight.z * slither;
 
       for (let j = 0; j <= RADIAL_SEGS; j++) {
-        // Theta = 0 at belly bottom (-up), PI at dorsal spine (+up) so u=0.5 aligns with top ridge
+        // Theta = 0 at belly bottom (-up), PI at dorsal spine (+up) so u=0.5 aligns with top back
         const theta = (j / RADIAL_SEGS) * Math.PI * 2;
         const cosT = Math.cos(theta);
         const sinT = Math.sin(theta);
 
-        // Slightly flattened muscular cross-section (wider horizontally, flatter belly)
-        const rHoriz = radius * 1.06;
-        const rVert = cosT > 0 ? radius * 0.72 : radius * 0.96;
+        // Plump round cartoon cross-section
+        const rHoriz = radius * 1.03;
+        const rVert = cosT > 0.25 ? radius * 0.84 : radius * 0.98;
 
         const vx = cx + this.tmpRight.x * sinT * rHoriz - this.tmpUp.x * cosT * rVert;
         const vy = cy + this.tmpRight.y * sinT * rHoriz - this.tmpUp.y * cosT * rVert;
@@ -693,17 +721,17 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
     if (!mountEl) return;
 
     const studio = createThreeStudioContext(mountEl, {
-      backgroundHex: 0x05281f,
-      fogNear: 34,
-      fogFar: 78,
-      exposure: 1.15,
-      envIntensity: 0.62,
+      backgroundHex: 0x0d9488,
+      fogNear: 38,
+      fogFar: 86,
+      exposure: 1.24,
+      envIntensity: 0.9,
       shadowBound: 14,
       keyLightPos: [10, 22, 12],
-      keyIntensity: 2.6,
-      hemiSkyHex: 0xa7f3d0,
-      hemiGroundHex: 0x064e3b,
-      hemiIntensity: 1.0,
+      keyIntensity: 2.85,
+      hemiSkyHex: 0xffffff,
+      hemiGroundHex: 0x10b981,
+      hemiIntensity: 1.28,
       fov: 42,
     });
     const { scene, camera, renderer, isSoftwareGl } = studio;
@@ -711,14 +739,14 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
 
     const gridSize = engineRef.current.gridSize;
 
-    // 1. Rich Glossy Jade Temple Plinth
+    // 1. Vibrant Sun-Lit Jade Crystal Plinth
     const outerFloor = new THREE.Mesh(
       new THREE.CylinderGeometry(28, 32, 1.5, 48),
       new THREE.MeshPhysicalMaterial({
-        color: 0x064e3b,
-        roughness: 0.16,
-        metalness: 0.18,
-        clearcoat: 0.9,
+        color: 0x059669,
+        roughness: 0.14,
+        metalness: 0.12,
+        clearcoat: 1.0,
       })
     );
     outerFloor.position.y = -0.95;
@@ -728,9 +756,9 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
     const arenaBase = new THREE.Mesh(
       new THREE.BoxGeometry(gridSize + 1.35, 0.52, gridSize + 1.35),
       new THREE.MeshPhysicalMaterial({
-        color: 0x0b0f17,
-        roughness: 0.12,
-        metalness: 0.45,
+        color: 0x064e3b,
+        roughness: 0.1,
+        metalness: 0.35,
         clearcoat: 1.0,
       })
     );
@@ -738,21 +766,21 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
     arenaBase.receiveShadow = true;
     scene.add(arenaBase);
 
-    // 2. High-Gloss Crystal Emerald & Teal Checkerboard Tiles
+    // 2. Bright Candy-Mint & Vivid Emerald Glossy Checkerboard Tiles
     const tileCount = gridSize * gridSize;
     const tileGeo = new THREE.BoxGeometry(0.94, 0.12, 0.94);
     const tileMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.08,
-      metalness: 0.08,
+      roughness: 0.06,
+      metalness: 0.04,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
+      clearcoatRoughness: 0.03,
     });
     const tileInst = new THREE.InstancedMesh(tileGeo, tileMat, tileCount);
     tileInst.receiveShadow = true;
     const dummy = new THREE.Object3D();
-    const colorA = new THREE.Color(0x059669);
-    const colorB = new THREE.Color(0x047857);
+    const colorA = new THREE.Color(0x34d399);
+    const colorB = new THREE.Color(0x10b981);
     let idx = 0;
     for (let y = 0; y < gridSize; y++) {
       for (let x = 0; x < gridSize; x++) {
@@ -850,28 +878,28 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
     const playerBodyMat = new THREE.MeshPhysicalMaterial({
       map: playerScaleTex,
       bumpMap: scaleBumpTex,
-      bumpScale: 0.025,
-      emissive: 0x004d25,
-      emissiveIntensity: 0.18,
-      roughness: 0.12,
-      metalness: 0.12,
+      bumpScale: 0.008,
+      emissive: 0x166500,
+      emissiveIntensity: 0.14,
+      roughness: 0.08,
+      metalness: 0.05,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
-      iridescence: 0.6,
-      iridescenceIOR: 1.38,
+      iridescence: 0.15,
+      iridescenceIOR: 1.32,
     });
     const aiBodyMat = new THREE.MeshPhysicalMaterial({
       map: aiScaleTex,
       bumpMap: scaleBumpTex,
-      bumpScale: 0.025,
-      emissive: 0x003388,
-      emissiveIntensity: 0.18,
-      roughness: 0.12,
-      metalness: 0.18,
+      bumpScale: 0.008,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.14,
+      roughness: 0.08,
+      metalness: 0.06,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
-      iridescence: 0.6,
-      iridescenceIOR: 1.38,
+      iridescence: 0.15,
+      iridescenceIOR: 1.32,
     });
 
     const playerHeadRig = createSerpentHead(false, playerScaleTex);
@@ -1000,8 +1028,8 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
         const nextYaw = yawState + diff * Math.min(1, dt * 18);
         headRig.group.rotation.y = nextYaw;
 
-        // Flick forked tongue
-        headRig.tongue.position.z = 0.42 + Math.max(0, Math.sin(now / 135)) * 0.18;
+        // Playful peeking rounded cartoon tongue
+        headRig.tongue.position.z = 0.49 + Math.max(0, Math.sin(now / 150)) * 0.07;
 
         bodyMesh.update(curSnake, prevSnake, cur.gridSize, rawAlpha, now, nextYaw);
         return nextYaw;
@@ -1091,7 +1119,7 @@ export const Snake3DViewport: React.FC<Snake3DViewportProps> = ({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none select-none"
+      className="w-full h-full touch-none overscroll-none select-none bg-[#0d9488]"
       aria-label="3D Snake Arena"
     />
   );

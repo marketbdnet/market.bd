@@ -87,11 +87,17 @@ export const FlashSale: React.FC = () => {
             ? Math.round(((prod.originalPrice - prod.price) / prod.originalPrice) * 100)
             : 15;
 
+          const localSubImg = getSubcategoryImageUrl(prod.category, prod.subCategory || '');
+          const localCatImg = getCategoryImageUrl(prod.category);
           const categoryFallback =
-            getSecondLevelImageUrl(prod.category, prod.subCategory || '', prod.secondLevelCategory || '', prod.model || prod.title) ||
-            getSubcategoryImageUrl(prod.category, prod.subCategory || '') ||
-            getCategoryImageUrl(prod.category);
-          const thumbCandidates = getProductThumbnailCandidates(prod, [categoryFallback]);
+            localSubImg ||
+            localCatImg ||
+            '/assets/catalog/sub_combo_miscellaneous.jpg';
+          const thumbCandidates = getProductThumbnailCandidates(prod, [
+            localSubImg,
+            localCatImg,
+            '/assets/catalog/sub_combo_miscellaneous.jpg',
+          ]);
           const prodImg = thumbCandidates[0];
           const prodFallbacks = thumbCandidates.slice(1);
 

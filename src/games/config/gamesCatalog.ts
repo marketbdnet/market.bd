@@ -12,7 +12,7 @@ export const GAMES_CATALOG: readonly GameCatalogEntry[] = [
     supportsOffline: true,
     controlsSummary: 'Tap / Click Roll Dice, then tap a highlighted movable token.',
     accentHex: '#DC2626',
-    themeSurfaceClass: 'from-amber-950 via-stone-900 to-amber-950',
+    themeSurfaceClass: 'from-blue-600 via-indigo-700 to-blue-950',
     rules: [
       'Roll a 6 to release a token from your yard onto your start star.',
       'Rolling a 6, capturing an opponent pawn, or reaching home earns a bonus roll.',
@@ -50,7 +50,7 @@ export const GAMES_CATALOG: readonly GameCatalogEntry[] = [
     supportsOffline: true,
     controlsSummary: 'Tap a piece to reveal legal dots and capture rings, then tap destination.',
     accentHex: '#D97706',
-    themeSurfaceClass: 'from-stone-950 via-neutral-900 to-stone-950',
+    themeSurfaceClass: 'from-amber-700 via-amber-900 to-slate-900',
     rules: [
       'Full legal rules: checks, pins, castling, en passant, and pawn promotion.',
       'In Computer mode, choose Easy, Medium, or Hard AI and White or Black.',
@@ -88,7 +88,7 @@ export const GAMES_CATALOG: readonly GameCatalogEntry[] = [
     supportsOffline: true,
     controlsSummary: 'Arrow Keys / A-D or touch Left / Right & Nitro pedals.',
     accentHex: '#2563EB',
-    themeSurfaceClass: 'from-slate-950 via-indigo-950 to-slate-950',
+    themeSurfaceClass: 'from-sky-500 via-blue-700 to-indigo-950',
     rules: [
       'Steer smoothly between lanes to overtake traffic and dodge barricades.',
       'Collect gold Nitro pads for temporary turbo speed and overtake multipliers.',
@@ -126,7 +126,7 @@ export const GAMES_CATALOG: readonly GameCatalogEntry[] = [
     supportsOffline: true,
     controlsSummary: 'Arrow Keys / WASD on desktop, swipe or D-Pad on mobile.',
     accentHex: '#10B981',
-    themeSurfaceClass: 'from-slate-950 via-emerald-950 to-slate-950',
+    themeSurfaceClass: 'from-emerald-500 via-teal-700 to-emerald-950',
     rules: [
       'Eat ruby apples to grow longer and raise your level every 5 fruits.',
       'Grab timed golden bonus orbs before they expire for big bonus points.',
@@ -150,19 +150,19 @@ export const GAMES_CATALOG: readonly GameCatalogEntry[] = [
   {
     slug: 'puzzle',
     name: 'Puzzle',
-    tagline: 'Sliding Logic Grid & Pattern Matrix',
+    tagline: 'Candy Match-3 & Logic Sliding Grid',
     description:
-      'Arrange scrambled tiles into perfect numerical or color-harmony order using minimum moves and smart pathfinding hints.',
-    categoryLabel: 'Logic Puzzle',
+      'Swap glossy candies to trigger colorful striped combos, color bombs, and 3-star cascades — or switch to Classic 3×3–5×5 Logic Sliding Grid.',
+    categoryLabel: 'Match-3 & Logic',
     status: 'playable',
     supportsOffline: true,
-    controlsSummary: 'Tap any tile next to the empty slot, or use Arrow Keys / WASD.',
-    accentHex: '#F59E0B',
-    themeSurfaceClass: 'from-zinc-950 via-slate-900 to-zinc-950',
+    controlsSummary: 'Swap adjacent glossy candies to match 3+, or slide logic grid tiles.',
+    accentHex: '#EC4899',
+    themeSurfaceClass: 'from-sky-500 via-pink-500 to-rose-600',
     rules: [
-      'Every board is mathematically verified solvable before play begins.',
-      'Choose 3×3 Easy, 4×4 Classic, or 5×5 Master grid sizes.',
-      'Solve faster and with fewer moves to earn higher efficiency scores.',
+      'Match 4 or 5 glossy candies to craft Striped, Wrapped, or Color Bomb power-ups.',
+      'Reach the 3-Star golden meter target with 28-Move Classic or Timed Rush modes.',
+      'Switch anytime to Classic Sliding Grid (3×3 to 5×5) with smart hint pathfinding.',
     ],
     modes: [
       {

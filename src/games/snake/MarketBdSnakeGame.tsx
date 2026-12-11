@@ -266,16 +266,16 @@ export const MarketBdSnakeGame: React.FC = () => {
           onExitToLobby={navigateToLobby}
         />
 
-        <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-emerald-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
+        <div className="rounded-3xl bg-gradient-to-b from-[#059669] via-[#047857] to-[#064e3b] border-2 border-emerald-300/60 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_20px_50px_rgba(6,78,59,0.5)]">
           <div>
             <h2 className="text-xl font-black">3D Snake Arena Setup</h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-emerald-100 mt-1">
               Select arena pace and choose Single Player or AI Serpent Duel.
             </p>
           </div>
 
           <div>
-            <div className="text-xs font-bold text-slate-300 mb-2">Arena Speed & Rules</div>
+            <div className="text-xs font-bold text-yellow-200 mb-2">Arena Speed & Rules</div>
             <div className="grid grid-cols-3 gap-2">
               {(['classic', 'turbo', 'arena'] as SnakeDifficulty[]).map((key) => {
                 const meta = DIFFICULTY_META[key];
@@ -288,22 +288,32 @@ export const MarketBdSnakeGame: React.FC = () => {
                       gameAudioEngine.playButtonClick();
                       setDifficulty(key);
                     }}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3 rounded-xl border-2 text-left transition cursor-pointer ${
                       selected
-                        ? 'bg-emerald-600/25 border-emerald-400 text-white'
-                        : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                        ? 'bg-gradient-to-b from-yellow-300 to-amber-500 border-yellow-100 text-slate-950 shadow-lg'
+                        : 'bg-emerald-950/70 border-emerald-300/35 text-emerald-50 hover:border-yellow-300/70'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs font-black">
                       <span className="flex items-center gap-1">
-                        {key === 'turbo' && <Zap className="w-3.5 h-3.5 text-amber-300" />}
-                        {key === 'arena' && <Shield className="w-3.5 h-3.5 text-rose-400" />}
-                        {key === 'classic' && <Flame className="w-3.5 h-3.5 text-emerald-400" />}
+                        {key === 'turbo' && (
+                          <Zap className={`w-3.5 h-3.5 ${selected ? 'text-orange-700' : 'text-amber-300'}`} />
+                        )}
+                        {key === 'arena' && (
+                          <Shield className={`w-3.5 h-3.5 ${selected ? 'text-rose-700' : 'text-rose-300'}`} />
+                        )}
+                        {key === 'classic' && (
+                          <Flame className={`w-3.5 h-3.5 ${selected ? 'text-emerald-800' : 'text-emerald-300'}`} />
+                        )}
                         <span>{meta.label}</span>
                       </span>
-                      <span className="text-amber-300">{meta.multLabel}</span>
+                      <span className={selected ? 'text-slate-900' : 'text-yellow-300'}>
+                        {meta.multLabel}
+                      </span>
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1">{meta.desc}</div>
+                    <div className={`text-[11px] mt-1 ${selected ? 'text-slate-900 font-semibold' : 'text-emerald-100/85'}`}>
+                      {meta.desc}
+                    </div>
                   </button>
                 );
               })}
@@ -314,11 +324,11 @@ export const MarketBdSnakeGame: React.FC = () => {
             <button
               type="button"
               onClick={() => startNewGame(difficulty, 'single')}
-              className="p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-left transition cursor-pointer active:scale-98"
+              className="p-4 rounded-2xl bg-gradient-to-b from-lime-400 to-emerald-600 hover:brightness-105 border-2 border-lime-200 text-slate-950 text-left transition cursor-pointer active:scale-98 shadow-lg"
             >
               <User className="w-5 h-5 mb-2" />
               <div className="font-black text-sm">Single Player</div>
-              <div className="text-[11px] text-emerald-100 mt-1">
+              <div className="text-[11px] text-slate-900 font-semibold mt-1">
                 Solo 3D serpent run with ruby apples & star orbs
               </div>
             </button>
@@ -326,11 +336,11 @@ export const MarketBdSnakeGame: React.FC = () => {
             <button
               type="button"
               onClick={() => startNewGame(difficulty, 'computer')}
-              className="p-4 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-left transition cursor-pointer active:scale-98"
+              className="p-4 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 hover:brightness-105 border-2 border-sky-200 text-white text-left transition cursor-pointer active:scale-98 shadow-lg"
             >
               <Bot className="w-5 h-5 mb-2" />
               <div className="font-black text-sm">Play with Computer</div>
-              <div className="text-[11px] text-sky-100 mt-1">
+              <div className="text-[11px] text-sky-50 mt-1">
                 3D Duel against rival sapphire AI cobra
               </div>
             </button>
@@ -359,24 +369,24 @@ export const MarketBdSnakeGame: React.FC = () => {
         onExitToLobby={navigateToLobby}
       />
 
-      <div className="bg-gradient-to-b from-[#111927] via-[#080d16] to-[#03050a] border border-white/15 rounded-3xl p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)] space-y-3">
+      <div className="bg-gradient-to-b from-[#0d9488] via-[#047857] to-[#065f46] border-2 border-emerald-300/65 rounded-3xl p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_20px_50px_rgba(6,78,59,0.5)] space-y-3">
         <div className="flex items-center justify-between max-w-[520px] mx-auto px-1">
-          <span className="text-[11px] font-bold text-emerald-400">
+          <span className="text-[11px] font-black text-yellow-200">
             3D WebGL Serpent Arena · Length {engine.snake.length}
           </span>
           <button
             type="button"
             onClick={() => setCameraPreset((c) => (c === 'iso' ? 'top' : 'iso'))}
-            className="px-2.5 py-1 rounded-lg bg-[#0d1422] hover:bg-[#162033] border border-white/15 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer shadow-sm"
+            className="px-2.5 py-1 rounded-lg bg-emerald-950/75 hover:bg-emerald-900 border border-emerald-200/40 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer shadow-sm"
           >
-            <Camera className="w-3.5 h-3.5 text-amber-300" />
+            <Camera className="w-3.5 h-3.5 text-yellow-300" />
             <span>{cameraPreset === 'iso' ? '3D Iso' : 'Overhead'}</span>
           </button>
         </div>
 
         <div
           ref={arenaStageRef}
-          className="relative w-full max-w-[520px] aspect-square mx-auto rounded-2xl overflow-hidden border-2 border-emerald-400/50 shadow-[0_0_25px_rgba(0,230,118,0.2)] touch-none overscroll-none select-none bg-[#031c15]"
+          className="relative w-full max-w-[520px] aspect-square mx-auto rounded-2xl overflow-hidden border-2 border-yellow-300/80 shadow-[0_0_26px_rgba(52,211,153,0.35)] touch-none overscroll-none select-none bg-[#0d9488]"
         >
           <Snake3DViewport
             engine={engine}
@@ -386,13 +396,13 @@ export const MarketBdSnakeGame: React.FC = () => {
           <ViewportBrandSeal src={brandLogoUrl} label="Snake" />
 
           {engine.status === 'PAUSED' && (
-            <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center p-6 text-center z-20">
-              <Pause className="w-10 h-10 text-amber-400 mb-2" />
+            <div className="absolute inset-0 bg-emerald-950/85 flex flex-col items-center justify-center p-6 text-center z-20">
+              <Pause className="w-10 h-10 text-yellow-300 mb-2" />
               <h3 className="text-xl font-black text-white">Paused</h3>
               <button
                 type="button"
                 onClick={togglePause}
-                className="mt-4 py-2.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center gap-2 cursor-pointer"
+                className="mt-4 py-2.5 px-6 rounded-xl bg-gradient-to-b from-yellow-300 to-amber-500 hover:brightness-105 text-slate-950 font-black text-sm flex items-center gap-2 cursor-pointer shadow-lg"
               >
                 <Play className="w-4 h-4 fill-slate-950" />
                 <span>Resume</span>
@@ -411,7 +421,7 @@ export const MarketBdSnakeGame: React.FC = () => {
                 e.preventDefault();
                 enqueueDirection('UP');
               }}
-              className="h-14 rounded-2xl bg-slate-800/95 hover:bg-slate-700 active:bg-emerald-600 text-white border border-slate-700 flex items-center justify-center shadow-md touch-none cursor-pointer"
+              className="h-14 rounded-2xl bg-emerald-950/80 hover:bg-emerald-800 active:bg-yellow-400 active:text-slate-950 text-white border-2 border-emerald-300/45 flex items-center justify-center shadow-md touch-none cursor-pointer"
               aria-label="Move Up"
             >
               <ArrowUp className="w-6 h-6" />
@@ -424,7 +434,7 @@ export const MarketBdSnakeGame: React.FC = () => {
                 e.preventDefault();
                 enqueueDirection('LEFT');
               }}
-              className="h-14 rounded-2xl bg-slate-800/95 hover:bg-slate-700 active:bg-emerald-600 text-white border border-slate-700 flex items-center justify-center shadow-md touch-none cursor-pointer"
+              className="h-14 rounded-2xl bg-emerald-950/80 hover:bg-emerald-800 active:bg-yellow-400 active:text-slate-950 text-white border-2 border-emerald-300/45 flex items-center justify-center shadow-md touch-none cursor-pointer"
               aria-label="Move Left"
             >
               <ArrowLeft className="w-6 h-6" />
@@ -436,13 +446,13 @@ export const MarketBdSnakeGame: React.FC = () => {
                 e.preventDefault();
                 togglePause();
               }}
-              className="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-400 border border-amber-500/40 flex items-center justify-center shadow-md touch-none cursor-pointer"
+              className="h-14 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-500 hover:brightness-105 text-slate-950 border-2 border-yellow-100 flex items-center justify-center shadow-md touch-none cursor-pointer"
               aria-label="Pause or Resume"
             >
               {engine.status === 'PLAYING' ? (
                 <Pause className="w-5 h-5" />
               ) : (
-                <Play className="w-5 h-5 fill-amber-400" />
+                <Play className="w-5 h-5 fill-slate-950" />
               )}
             </button>
 
@@ -452,7 +462,7 @@ export const MarketBdSnakeGame: React.FC = () => {
                 e.preventDefault();
                 enqueueDirection('RIGHT');
               }}
-              className="h-14 rounded-2xl bg-slate-800/95 hover:bg-slate-700 active:bg-emerald-600 text-white border border-slate-700 flex items-center justify-center shadow-md touch-none cursor-pointer"
+              className="h-14 rounded-2xl bg-emerald-950/80 hover:bg-emerald-800 active:bg-yellow-400 active:text-slate-950 text-white border-2 border-emerald-300/45 flex items-center justify-center shadow-md touch-none cursor-pointer"
               aria-label="Move Right"
             >
               <ArrowRight className="w-6 h-6" />
@@ -465,7 +475,7 @@ export const MarketBdSnakeGame: React.FC = () => {
                 e.preventDefault();
                 enqueueDirection('DOWN');
               }}
-              className="h-14 rounded-2xl bg-slate-800/95 hover:bg-slate-700 active:bg-emerald-600 text-white border border-slate-700 flex items-center justify-center shadow-md touch-none cursor-pointer"
+              className="h-14 rounded-2xl bg-emerald-950/80 hover:bg-emerald-800 active:bg-yellow-400 active:text-slate-950 text-white border-2 border-emerald-300/45 flex items-center justify-center shadow-md touch-none cursor-pointer"
               aria-label="Move Down"
             >
               <ArrowDown className="w-6 h-6" />

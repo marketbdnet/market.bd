@@ -205,10 +205,13 @@ export const ProductDetailModal: React.FC = () => {
   const isBn = language === 'bn';
 
   const dynamicFallback1 =
-    getSecondLevelImageUrl(selectedProduct.category, selectedProduct.subCategory || '', selectedProduct.secondLevelCategory || '', selectedProduct.model || selectedProduct.title) ||
     getSubcategoryImageUrl(selectedProduct.category, selectedProduct.subCategory || '') ||
-    getCategoryImageUrl(selectedProduct.category);
-  const dynamicFallback2 = getSubcategoryImageUrl(selectedProduct.category, selectedProduct.subCategory || '') || dynamicFallback1;
+    getCategoryImageUrl(selectedProduct.category) ||
+    getSecondLevelImageUrl(selectedProduct.category, selectedProduct.subCategory || '', selectedProduct.secondLevelCategory || '', selectedProduct.model || selectedProduct.title) ||
+    '/assets/catalog/sub_combo_miscellaneous.jpg';
+  const dynamicFallback2 =
+    getCategoryImageUrl(selectedProduct.category) ||
+    dynamicFallback1;
 
   const validImgs = getRenderableProductImages(selectedProduct);
 

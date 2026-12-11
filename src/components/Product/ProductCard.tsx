@@ -48,13 +48,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
   const isWishlisted = wishlist?.includes(product.id) || false;
   const isCompared = compareList?.some(p => p.id === product.id) || false;
 
+  const localSubFallback = getSubcategoryImageUrl(product.category, product.subCategory || '');
+  const localCatFallback = getCategoryImageUrl(product.category);
   const dynamicFallbackImage =
+    localSubFallback ||
+    localCatFallback ||
     getSecondLevelImageUrl(product.category, product.subCategory || '', product.secondLevelCategory || '', product.model || product.title) ||
-    getSubcategoryImageUrl(product.category, product.subCategory || '') ||
-    getCategoryImageUrl(product.category) ||
     '/assets/catalog/sub_combo_miscellaneous.jpg';
 
-  const thumbCandidates = getProductThumbnailCandidates(product, [dynamicFallbackImage]);
+  const thumbCandidates = getProductThumbnailCandidates(product, [
+    localSubFallback,
+    localCatFallback,
+    '/assets/catalog/sub_combo_miscellaneous.jpg',
+  ]);
   const primaryImage = thumbCandidates[0];
   const fallbackCandidates = thumbCandidates.slice(1);
 

@@ -763,18 +763,21 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const isLiveActive = canonicalStatus === 'active';
 
         // Audit and ensure valid renderable image array (stripping empty/blob/video strings)
-        const fallbackImg1 = getSecondLevelImageUrl(p.category, p.subCategory || '', p.secondLevelCategory || '', p.model || p.title);
-        const fallbackImg2 = getSubcategoryImageUrl(p.category, p.subCategory || '');
+        const fallbackImgSub = getSubcategoryImageUrl(p.category, p.subCategory || '');
+        const fallbackImgCat = getCategoryImageUrl(p.category);
         const validImages = Array.isArray(p.images)
           ? p.images
               .filter((img): img is string => isRenderableImageSrc(img))
               .map((img) => normalizeImageSrc(img))
           : [];
         const singleFallback = isRenderableImageSrc((p as any).image) ? normalizeImageSrc((p as any).image) : '';
-        const guaranteedImages =
-          validImages.length > 0
-            ? validImages
-            : [singleFallback, fallbackImg1, fallbackImg2].filter(Boolean);
+        const localFallbacks = [fallbackImgSub, fallbackImgCat, '/assets/catalog/sub_combo_miscellaneous.jpg'].filter(Boolean);
+        const isSeededCatalogAd = String(p.id || '').startsWith('prod-live-');
+        const nonUnsplashValid = validImages.filter(img => !img.includes('images.unsplash.com'));
+        const prioritizedImages = isSeededCatalogAd
+          ? Array.from(new Set([...nonUnsplashValid, ...(singleFallback && !singleFallback.includes('images.unsplash.com') ? [singleFallback] : []), ...localFallbacks]))
+          : Array.from(new Set([...validImages, ...(singleFallback ? [singleFallback] : []), ...localFallbacks]));
+        const guaranteedImages = prioritizedImages.length > 0 ? prioritizedImages : localFallbacks;
 
         return {
           ...p,
@@ -5306,7 +5309,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isNegotiable: adData.isNegotiable ?? true,
       condition: adData.condition || 'used_good',
       images: adData.images && adData.images.length > 0 ? adData.images : [
-        'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80'
+        getSubcategoryImageUrl(adData.category || 'mobiles', adData.subCategory || ''),
+        getCategoryImageUrl(adData.category || 'mobiles'),
       ],
       description: adData.description || '',
       descriptionBn: adData.descriptionBn || adData.description,

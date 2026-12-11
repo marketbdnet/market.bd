@@ -106,12 +106,12 @@ export const OnlineRoomSetup: React.FC<OnlineRoomSetupProps> = ({
 
   if (connStatus === 'unavailable') {
     return (
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 text-white space-y-4">
+      <div className="rounded-2xl bg-gradient-to-b from-[#1d4ed8] to-[#0f172a] border-2 border-sky-300/50 p-5 text-white space-y-4">
         <div className="flex items-start gap-3">
-          <WifiOff className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+          <WifiOff className="w-5 h-5 text-yellow-300 shrink-0 mt-0.5" />
           <div>
             <h3 className="text-sm font-black text-white">Online Server Not Active on This Host</h3>
-            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+            <p className="text-xs text-sky-100 mt-1 leading-relaxed">
               {errorMsg ||
                 'Persistent WebSocket server is required for live online rooms. Choose Play with Computer or Local Multiplayer to play immediately.'}
             </p>
@@ -120,7 +120,7 @@ export const OnlineRoomSetup: React.FC<OnlineRoomSetupProps> = ({
         <button
           type="button"
           onClick={handleBack}
-          className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-gradient-to-b from-yellow-300 to-amber-500 text-xs font-black text-slate-950 border border-yellow-100 cursor-pointer"
         >
           Choose Another Mode
         </button>
@@ -129,10 +129,10 @@ export const OnlineRoomSetup: React.FC<OnlineRoomSetupProps> = ({
   }
 
   return (
-    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 text-white space-y-4">
+    <div className="rounded-2xl bg-gradient-to-b from-[#1d4ed8] to-[#0f172a] border-2 border-sky-300/50 p-5 text-white space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Globe className="w-4 h-4 text-emerald-400" />
+          <Globe className="w-4 h-4 text-yellow-300" />
           <h3 className="text-sm font-black">Online Multiplayer Room</h3>
         </div>
         <span className="text-xs font-semibold text-slate-400">

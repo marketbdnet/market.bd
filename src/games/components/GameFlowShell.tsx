@@ -105,16 +105,16 @@ export const GameIntroScreen: React.FC<GameIntroScreenProps> = ({
           <button
             type="button"
             onClick={onStart}
-            className="px-7 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-black font-black text-sm flex items-center gap-2 shadow-[0_1px_0_rgba(255,255,255,0.45)_inset,0_10px_24px_rgba(16,185,129,0.4)] transition active:scale-95 cursor-pointer"
+            className="px-7 py-3.5 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-500 hover:brightness-105 text-slate-950 font-black text-sm flex items-center gap-2 border-2 border-yellow-100 shadow-[0_1px_0_rgba(255,255,255,0.65)_inset,0_10px_24px_rgba(245,158,11,0.45)] transition active:scale-95 cursor-pointer"
           >
-            <Play className="w-4 h-4 fill-black" />
+            <Play className="w-4 h-4 fill-slate-950" />
             <span>Start</span>
           </button>
 
           <button
             type="button"
             onClick={onBack}
-            className="px-5 py-3.5 rounded-2xl bg-black/80 hover:bg-black text-white font-bold text-xs sm:text-sm border border-white/20 transition cursor-pointer"
+            className="px-5 py-3.5 rounded-2xl bg-blue-950/75 hover:bg-blue-900 text-white font-bold text-xs sm:text-sm border border-white/30 transition cursor-pointer"
           >
             Back to Games
           </button>
@@ -145,12 +145,12 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
 }) => {
   const { brandLogoUrl } = useGameZone();
   return (
-    <div className="w-full max-w-md mx-auto rounded-3xl bg-gradient-to-b from-[#131926] to-[#05070c] border border-amber-400/40 p-6 text-center text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_25px_55px_rgba(0,0,0,0.85)]">
+    <div className="w-full max-w-md mx-auto rounded-3xl bg-gradient-to-b from-[#1d4ed8] via-[#1e3a8a] to-[#0f172a] border-2 border-yellow-300 p-6 text-center text-white shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_25px_55px_rgba(15,23,42,0.85)]">
       <div className="flex justify-center mb-3">
         <BrandLogoAvatar src={brandLogoUrl} className="w-14 h-14" />
       </div>
-      <h3 className="text-2xl font-black text-white">{title}</h3>
-      <p className="text-xs sm:text-sm text-amber-300 font-semibold mt-1">{subtitle}</p>
+      <h3 className="text-2xl font-black text-white drop-shadow-sm">{title}</h3>
+      <p className="text-xs sm:text-sm text-yellow-300 font-bold mt-1">{subtitle}</p>
 
       {stats.length > 0 && (
         <div
@@ -159,9 +159,9 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
           }`}
         >
           {stats.map((st, idx) => (
-            <div key={idx} className="p-2.5 rounded-xl bg-black/75 border border-white/15">
-              <div className="text-[11px] text-neutral-300 font-semibold">{st.label}</div>
-              <div className="text-base sm:text-lg font-black text-emerald-400 tabular-nums mt-0.5">
+            <div key={idx} className="p-2.5 rounded-xl bg-blue-950/80 border border-sky-300/35">
+              <div className="text-[11px] text-sky-200 font-semibold">{st.label}</div>
+              <div className="text-base sm:text-lg font-black text-yellow-300 tabular-nums mt-0.5">
                 {st.value}
               </div>
             </div>
@@ -173,7 +173,7 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
         <button
           type="button"
           onClick={onPlayAgain}
-          className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-black font-black text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95 cursor-pointer"
+          className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-b from-yellow-300 to-amber-500 hover:brightness-105 text-slate-950 font-black text-sm flex items-center justify-center gap-2 border border-yellow-100 shadow-lg transition active:scale-95 cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           <span>{playAgainLabel}</span>
@@ -181,7 +181,7 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
         <button
           type="button"
           onClick={onChangeMode}
-          className="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition cursor-pointer"
+          className="py-3 px-4 rounded-xl bg-blue-800/80 hover:bg-blue-700 text-white font-bold text-xs border border-sky-300/40 transition cursor-pointer"
         >
           Modes
         </button>
@@ -190,7 +190,7 @@ export const GameOverPanel: React.FC<GameOverBannerProps> = ({
       <button
         type="button"
         onClick={onExit}
-        className="mt-3 text-xs font-bold text-neutral-300 hover:text-white underline underline-offset-4 cursor-pointer"
+        className="mt-3 text-xs font-bold text-sky-200 hover:text-white underline underline-offset-4 cursor-pointer"
       >
         Exit to Games
       </button>

@@ -29,31 +29,31 @@ const COLOR_STYLES: Record<
   { fill: string; border: string; light: string; text: string; name: string }
 > = {
   red: {
-    fill: 'bg-[#ff1744] shadow-[0_0_8px_rgba(255,23,68,0.65)]',
+    fill: 'bg-[#ef1a1a] shadow-[0_0_10px_rgba(239,26,26,0.75)]',
     border: 'border-rose-300',
-    light: 'bg-[#ff1744]/20',
-    text: 'text-rose-400',
+    light: 'bg-[#ef1a1a]/25',
+    text: 'text-rose-200',
     name: 'Red',
   },
   green: {
-    fill: 'bg-[#00c853] shadow-[0_0_8px_rgba(0,200,83,0.65)]',
+    fill: 'bg-[#009e1b] shadow-[0_0_10px_rgba(0,158,27,0.75)]',
     border: 'border-emerald-300',
-    light: 'bg-[#00c853]/20',
-    text: 'text-emerald-400',
+    light: 'bg-[#009e1b]/25',
+    text: 'text-emerald-200',
     name: 'Green',
   },
   yellow: {
-    fill: 'bg-[#ffd600] shadow-[0_0_8px_rgba(255,214,0,0.65)]',
+    fill: 'bg-[#f5a600] shadow-[0_0_10px_rgba(245,166,0,0.75)]',
     border: 'border-yellow-200',
-    light: 'bg-[#ffd600]/20',
-    text: 'text-yellow-300',
+    light: 'bg-[#f5a600]/25',
+    text: 'text-yellow-200',
     name: 'Yellow',
   },
   blue: {
-    fill: 'bg-[#007bff] shadow-[0_0_8px_rgba(0,123,255,0.65)]',
+    fill: 'bg-[#126de0] shadow-[0_0_10px_rgba(18,109,224,0.75)]',
     border: 'border-sky-300',
-    light: 'bg-[#007bff]/20',
-    text: 'text-sky-400',
+    light: 'bg-[#126de0]/25',
+    text: 'text-sky-200',
     name: 'Blue',
   },
 };
@@ -71,14 +71,14 @@ function DiceFace({ value, rolling }: { value: number | null; rolling: boolean }
 
   return (
     <div
-      className={`w-14 h-14 rounded-2xl bg-amber-50 border-2 border-amber-900/40 shadow-lg p-2 grid grid-cols-3 grid-rows-3 gap-0.5 transition-transform duration-150 ${
+      className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-600 border-2 border-yellow-100 shadow-[0_6px_16px_rgba(245,158,11,0.55),inset_0_2px_4px_rgba(255,255,255,0.85)] p-2 grid grid-cols-3 grid-rows-3 gap-0.5 transition-transform duration-150 ${
         rolling ? 'animate-spin scale-95' : ''
       }`}
     >
       {Array.from({ length: 9 }).map((_, idx) => (
         <div key={idx} className="flex items-center justify-center">
           {value !== null && pips.includes(idx) && (
-            <span className="w-2.5 h-2.5 rounded-full bg-stone-900 block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-950 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)] block" />
           )}
         </div>
       ))}
@@ -381,16 +381,16 @@ export const LudoGame: React.FC = () => {
             onBackToModes={() => setShowOnlineSetup(false)}
           />
         ) : (
-          <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-amber-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
+          <div className="rounded-3xl bg-gradient-to-b from-[#1d4ed8] via-[#1e3a8a] to-[#0f172a] border-2 border-yellow-300/60 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_20px_50px_rgba(15,23,42,0.5)]">
             <div>
               <h2 className="text-xl font-black">Ludo Match Setup</h2>
-              <p className="text-xs text-stone-400 mt-1">
+              <p className="text-xs text-sky-100 mt-1">
                 Choose player count and opponent mode.
               </p>
             </div>
 
             <div>
-              <div className="text-xs font-bold text-stone-300 mb-2">Number of Players</div>
+              <div className="text-xs font-bold text-yellow-200 mb-2">Number of Players</div>
               <div className="grid grid-cols-3 gap-2 max-w-xs">
                 {[2, 3, 4].map((cnt) => (
                   <button
@@ -400,10 +400,10 @@ export const LudoGame: React.FC = () => {
                       gameAudioEngine.playButtonClick();
                       setPlayerCount(cnt);
                     }}
-                    className={`py-2.5 rounded-xl border text-xs font-black transition cursor-pointer ${
+                    className={`py-2.5 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
                       playerCount === cnt
-                        ? 'bg-amber-500 text-stone-950 border-amber-300'
-                        : 'bg-stone-950 text-stone-300 border-stone-800 hover:border-stone-600'
+                        ? 'bg-gradient-to-b from-yellow-300 to-amber-500 text-slate-950 border-yellow-100 shadow-lg'
+                        : 'bg-blue-950/80 text-sky-100 border-blue-400/35 hover:border-yellow-300/60'
                     }`}
                   >
                     {cnt} Players
@@ -416,11 +416,11 @@ export const LudoGame: React.FC = () => {
               <button
                 type="button"
                 onClick={() => launchOfflineMatch('computer', playerCount)}
-                className="p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-emerald-500 to-green-700 hover:brightness-110 border-2 border-emerald-300/60 text-white text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
                 <Bot className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Play with Computer</div>
-                <div className="text-[11px] text-emerald-100 mt-1">
+                <div className="text-[11px] text-emerald-50 mt-1">
                   1 Human vs {playerCount - 1} AI Bots
                 </div>
               </button>
@@ -428,11 +428,11 @@ export const LudoGame: React.FC = () => {
               <button
                 type="button"
                 onClick={() => launchOfflineMatch('local', playerCount)}
-                className="p-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-600 hover:brightness-110 border-2 border-yellow-200/70 text-slate-950 text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
                 <Users className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Local Multiplayer</div>
-                <div className="text-[11px] text-amber-100 mt-1">
+                <div className="text-[11px] text-slate-900 font-semibold mt-1">
                   {playerCount} Players Pass & Play
                 </div>
               </button>
@@ -443,11 +443,11 @@ export const LudoGame: React.FC = () => {
                   gameAudioEngine.playButtonClick();
                   setShowOnlineSetup(true);
                 }}
-                className="p-4 rounded-2xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-700 hover:brightness-110 border-2 border-sky-300/60 text-white text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
-                <Globe className="w-5 h-5 text-sky-400 mb-2" />
+                <Globe className="w-5 h-5 text-yellow-200 mb-2" />
                 <div className="font-black text-sm">Online Multiplayer</div>
-                <div className="text-[11px] text-stone-300 mt-1">
+                <div className="text-[11px] text-sky-50 mt-1">
                   Invite code or matchmaking ({playerCount}P)
                 </div>
               </button>
@@ -481,10 +481,10 @@ export const LudoGame: React.FC = () => {
         }}
       />
 
-      <div className="rounded-3xl bg-gradient-to-b from-[#0d1936] via-[#081024] to-[#040711] border border-amber-400/35 p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)]">
+      <div className="rounded-3xl bg-gradient-to-b from-[#2563eb] via-[#1d4ed8] to-[#1e3a8a] border-2 border-yellow-300/70 p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_20px_50px_rgba(30,58,138,0.55)]">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4 items-center">
           {/* 3D Royal Gloss Ludo Board */}
-          <div className="relative w-full max-w-[480px] aspect-square mx-auto bg-[#060f24] rounded-2xl border-2 border-amber-400/50 overflow-hidden shadow-[0_0_26px_rgba(255,214,0,0.18)] touch-none">
+          <div className="relative w-full max-w-[480px] aspect-square mx-auto bg-[#1d4ed8] rounded-2xl border-2 border-yellow-300 overflow-hidden shadow-[0_0_28px_rgba(253,224,71,0.35)] touch-none">
             <Ludo3DViewport
               ludo={ludo}
               movableTokens={movableTokenSet}
@@ -497,27 +497,27 @@ export const LudoGame: React.FC = () => {
           </div>
 
           {/* Right / Bottom Dice & Turn Sidebar */}
-          <div className="rounded-2xl bg-gradient-to-b from-[#111827] to-[#060911] border border-white/15 p-4 text-white space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+          <div className="rounded-2xl bg-gradient-to-b from-[#1e3a8a] to-[#0f172a] border-2 border-yellow-300/40 p-4 text-white space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-yellow-200">
                 Active Turn
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <span
                   className={`w-3.5 h-3.5 rounded-full ${
                     COLOR_STYLES[currentPlayer.color].fill
-                  } inline-block`}
+                  } inline-block border border-white/70`}
                 />
                 <span className="text-base font-black text-white">
                   {currentPlayer.name}
                 </span>
               </div>
-              <p className="text-xs text-stone-300 mt-1 leading-relaxed min-h-[32px]">
+              <p className="text-xs text-sky-100 mt-1 leading-relaxed min-h-[32px]">
                 {ludo.statusMessage}
               </p>
             </div>
 
-            <div className="flex items-center justify-between gap-3 py-2 border-y border-stone-800">
+            <div className="flex items-center justify-between gap-3 py-2.5 border-y border-blue-400/30">
               <DiceFace value={ludo.dice} rolling={isRollingAnim} />
 
               <button
@@ -526,8 +526,8 @@ export const LudoGame: React.FC = () => {
                 onClick={handleRollDice}
                 className={`flex-1 py-3 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer ${
                   canLocalInput && !ludo.awaitingMove
-                    ? 'bg-emerald-500 hover:bg-emerald-400 text-stone-950 active:scale-95 shadow-lg'
-                    : 'bg-stone-800 text-stone-500 cursor-not-allowed'
+                    ? 'bg-gradient-to-b from-yellow-300 to-amber-500 hover:brightness-105 text-slate-950 active:scale-95 shadow-lg border border-yellow-100'
+                    : 'bg-blue-950/70 text-blue-300/60 border border-blue-400/20 cursor-not-allowed'
                 }`}
               >
                 <Dices className="w-4 h-4" />
@@ -543,15 +543,15 @@ export const LudoGame: React.FC = () => {
                 return (
                   <div
                     key={p.seatIndex}
-                    className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs ${
+                    className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs transition ${
                       isTurn
-                        ? 'bg-stone-900 border-amber-400/50'
-                        : 'bg-stone-950 border-stone-800'
+                        ? 'bg-blue-700/80 border-yellow-300 shadow-sm'
+                        : 'bg-blue-950/70 border-blue-400/25'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 border border-white/60 ${
                           COLOR_STYLES[p.color].fill
                         }`}
                       />
@@ -560,7 +560,7 @@ export const LudoGame: React.FC = () => {
                         {selectedMode === 'online' && p.seatIndex === yourSeat ? ' (You)' : ''}
                       </span>
                     </div>
-                    <span className="font-black text-amber-300 tabular-nums shrink-0">
+                    <span className="font-black text-yellow-300 tabular-nums shrink-0">
                       {homeCount}/4 Home
                     </span>
                   </div>

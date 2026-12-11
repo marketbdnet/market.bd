@@ -105,14 +105,26 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
     }
   }, [activeSrc, safeIndex, candidates.length, advanceToNextCandidate]);
 
-  // Safety guard: never leave an image trapped invisible if WebView defers or drops onLoad
+  // Safety guard: if a remote URL stalls or drops in WebView/mobile network,
+  // advance to the next guaranteed local fallback rather than leaving a blank box.
   React.useEffect(() => {
     if (isLoaded) return;
+    const isRemote = !isImmediateSource(activeSrc);
+    const timeoutMs = isRemote ? 1500 : 1200;
     const timer = setTimeout(() => {
-      setIsLoaded(true);
-    }, 1800);
+      const img = imgRef.current;
+      if (img && img.complete && img.naturalWidth > 0) {
+        setIsLoaded(true);
+        return;
+      }
+      if (safeIndex < candidates.length - 1) {
+        advanceToNextCandidate();
+      } else {
+        setIsLoaded(true);
+      }
+    }, timeoutMs);
     return () => clearTimeout(timer);
-  }, [activeSrc, isLoaded]);
+  }, [activeSrc, isLoaded, safeIndex, candidates.length, advanceToNextCandidate]);
 
   let contextWatermarkText = 'MarketBD.Net';
   let contextWatermarkOpacity = 0.05;
@@ -177,7 +189,13 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
         decoding="async"
         fetchPriority={effectiveLoading === 'eager' ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
-        onLoad={() => setIsLoaded(true)}
+        onLoad={(e) => {
+          if (e.currentTarget.naturalWidth > 0 || safeIndex >= candidates.length - 1) {
+            setIsLoaded(true);
+          } else {
+            advanceToNextCandidate();
+          }
+        }}
         onError={advanceToNextCandidate}
         onContextMenu={handleContextMenu}
         onDragStart={handleDragStart}

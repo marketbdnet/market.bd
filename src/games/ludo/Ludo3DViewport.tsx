@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   createBrandLogoMedallionTexture,
   createCanvasTexture,
@@ -25,24 +26,24 @@ interface Ludo3DViewportProps {
 }
 
 const COLOR_HEX: Record<LudoColor, number> = {
-  red: 0xff1744,
-  green: 0x00c853,
-  yellow: 0xffd600,
-  blue: 0x007bff,
+  red: 0xef1a1a,
+  green: 0x009e1b,
+  yellow: 0xf5a600,
+  blue: 0x126de0,
 };
 
 const COLOR_CSS: Record<LudoColor, string> = {
-  red: '#ff1744',
-  green: '#00c853',
-  yellow: '#ffd600',
-  blue: '#007bff',
+  red: '#ef1a1a',
+  green: '#009e1b',
+  yellow: '#f5a600',
+  blue: '#126de0',
 };
 
 const COLOR_GLOW_CSS: Record<LudoColor, string> = {
-  red: '#ff5277',
-  green: '#34eb7a',
-  yellow: '#ffe94d',
-  blue: '#3da0ff',
+  red: '#ff6666',
+  green: '#34e855',
+  yellow: '#ffe14d',
+  blue: '#4da6ff',
 };
 
 function coordToWorld(row: number, col: number): [number, number] {
@@ -52,15 +53,15 @@ function coordToWorld(row: number, col: number): [number, number] {
 function createLudoPawnGeometry(): THREE.LatheGeometry {
   const pts: [number, number][] = [
     [0, 0],
-    [0.36, 0],
-    [0.37, 0.09],
-    [0.27, 0.16],
-    [0.145, 0.48],
-    [0.21, 0.55],
-    [0.14, 0.59],
-    [0.23, 0.76],
-    [0.16, 0.87],
-    [0, 0.9],
+    [0.37, 0],
+    [0.38, 0.1],
+    [0.27, 0.18],
+    [0.15, 0.49],
+    [0.22, 0.56],
+    [0.15, 0.61],
+    [0.24, 0.78],
+    [0.16, 0.89],
+    [0, 0.92],
   ];
   return new THREE.LatheGeometry(
     pts.map(([r, y]) => new THREE.Vector2(r, y)),
@@ -68,15 +69,22 @@ function createLudoPawnGeometry(): THREE.LatheGeometry {
   );
 }
 
-function createDieFaceTexture(pips: number, maxAnisotropy: number): THREE.CanvasTexture {
+function createGoldenDieFaceTexture(pips: number, maxAnisotropy: number): THREE.CanvasTexture {
   return createCanvasTexture(
-    128,
+    256,
     (ctx, s) => {
-      ctx.fillStyle = '#ffffff';
+      // Rich metallic golden face matching Ludo Boss hero die
+      const bg = ctx.createRadialGradient(s * 0.36, s * 0.3, s * 0.08, s * 0.5, s * 0.5, s * 0.72);
+      bg.addColorStop(0, '#fff799');
+      bg.addColorStop(0.45, '#ffd400');
+      bg.addColorStop(0.85, '#e59400');
+      bg.addColorStop(1, '#b46200');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, s, s);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(3, 3, s - 6, s - 6);
+
+      ctx.strokeStyle = 'rgba(255, 250, 210, 0.65)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, s - 8, s - 8);
 
       const c1 = s * 0.27;
       const c2 = s * 0.5;
@@ -115,10 +123,28 @@ function createDieFaceTexture(pips: number, maxAnisotropy: number): THREE.Canvas
         ],
       };
 
-      ctx.fillStyle = pips === 1 ? '#ff1744' : '#090d16';
+      const radius = pips === 1 ? 26 : 19;
       for (const [px, py] of coords[pips] || coords[1]) {
+        // Golden recessed rim shadow
+        ctx.fillStyle = 'rgba(120, 53, 0, 0.55)';
         ctx.beginPath();
-        ctx.arc(px, py, pips === 1 ? 16 : 11.5, 0, Math.PI * 2);
+        ctx.arc(px, py + 2, radius + 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Deep glossy obsidian pip
+        const pipGrad = ctx.createRadialGradient(px - radius * 0.25, py - radius * 0.28, 2, px, py, radius);
+        pipGrad.addColorStop(0, '#334155');
+        pipGrad.addColorStop(0.55, '#090d16');
+        pipGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = pipGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp white specular catchlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.beginPath();
+        ctx.arc(px - radius * 0.34, py - radius * 0.34, radius * 0.24, 0, Math.PI * 2);
         ctx.fill();
       }
     },
@@ -170,17 +196,17 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
     if (!mount) return;
 
     const studio = createThreeStudioContext(mount, {
-      backgroundHex: 0x08142c,
-      fogNear: 34,
-      fogFar: 74,
-      exposure: 1.14,
-      envIntensity: 0.62,
+      backgroundHex: 0x1d4ed8,
+      fogNear: 38,
+      fogFar: 82,
+      exposure: 1.24,
+      envIntensity: 0.9,
       shadowBound: 12,
-      keyLightPos: [9, 22, 11],
-      keyIntensity: 2.55,
+      keyLightPos: [8, 22, 10],
+      keyIntensity: 2.85,
       hemiSkyHex: 0xffffff,
-      hemiGroundHex: 0x0f172a,
-      hemiIntensity: 1.0,
+      hemiGroundHex: 0x3b82f6,
+      hemiIntensity: 1.28,
       fov: 45,
     });
 
@@ -189,46 +215,48 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
     camera.position.set(0, 17.8, 10.6);
     camera.lookAt(0, 0.1, 0.7);
 
-    // Glossy Piano-Black Obsidian Board Frame + 24K Gold Bezel Rim
+    // Bright Polished Ivory-Royal Frame + 24K Gold Inner Bezel (Ludo Boss Tabletop)
     const frameMat = new THREE.MeshPhysicalMaterial({
-      color: 0x090d16,
+      color: 0xf8fafc,
       roughness: 0.08,
-      metalness: 0.35,
+      metalness: 0.05,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
     });
-    const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.65, 16.4), frameMat);
-    frameMesh.position.set(0, -0.34, 0);
+    const frameMesh = new THREE.Mesh(new RoundedBoxGeometry(16.5, 0.7, 16.5, 4, 0.24), frameMat);
+    frameMesh.position.set(0, -0.37, 0);
     frameMesh.receiveShadow = true;
     scene.add(frameMesh);
 
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xffd600,
-      metalness: 0.9,
+    const goldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffd000,
+      metalness: 0.75,
       roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
     });
-    const goldBorder = new THREE.Mesh(new THREE.BoxGeometry(15.32, 0.68, 15.32), goldMat);
-    goldBorder.position.set(0, -0.33, 0);
+    const goldBorder = new THREE.Mesh(new THREE.BoxGeometry(15.42, 0.68, 15.42), goldMat);
+    goldBorder.position.set(0, -0.34, 0);
     scene.add(goldBorder);
 
-    // Front Dice Pedestal Apron (Obsidian + Gold + Emerald Velvet Pad)
-    const apronBox = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.55, 2.25), frameMat);
-    apronBox.position.set(0, -0.39, 9.1);
+    // Front Golden Dice Tray Apron
+    const apronBox = new THREE.Mesh(new RoundedBoxGeometry(4.6, 0.56, 2.35, 3, 0.16), frameMat);
+    apronBox.position.set(0, -0.39, 9.15);
     scene.add(apronBox);
 
     const feltPad = new THREE.Mesh(
-      new THREE.BoxGeometry(3.6, 0.1, 1.75),
+      new RoundedBoxGeometry(3.8, 0.14, 1.82, 2, 0.05),
       new THREE.MeshPhysicalMaterial({
-        color: 0x008744,
-        roughness: 0.25,
-        clearcoat: 0.7,
+        color: 0x059669,
+        roughness: 0.22,
+        clearcoat: 0.85,
       })
     );
-    feltPad.position.set(0, -0.09, 9.1);
+    feltPad.position.set(0, -0.09, 9.15);
     feltPad.userData = { rollDicePad: true };
     scene.add(feltPad);
 
-    // High-DPI Glossy Porcelain Royal Ludo Board Surface
+    // High-DPI Crisp Ludo Boss Porcelain Board Texture
     const trackMap = new Map<string, number>();
     LUDO_MAIN_TRACK.forEach((c, i) => trackMap.set(`${c.row},${c.col}`, i));
     const homeMap = new Map<string, LudoColor>();
@@ -245,6 +273,26 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, s, s);
 
+        const drawDirectionalArrow = (cx: number, cy: number, dir: 'right' | 'down' | 'left' | 'up', color: string) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          const rot =
+            dir === 'right' ? 0 : dir === 'down' ? Math.PI / 2 : dir === 'left' ? Math.PI : -Math.PI / 2;
+          ctx.rotate(rot);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 5.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-cell * 0.22, 0);
+          ctx.lineTo(cell * 0.22, 0);
+          ctx.moveTo(cell * 0.05, -cell * 0.16);
+          ctx.lineTo(cell * 0.23, 0);
+          ctx.lineTo(cell * 0.05, cell * 0.16);
+          ctx.stroke();
+          ctx.restore();
+        };
+
         for (let r = 0; r < 15; r++) {
           for (let c = 0; c < 15; c++) {
             const x = c * cell;
@@ -256,7 +304,7 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
             else if (r < 6 && c > 8) bg = COLOR_CSS.green;
             else if (r > 8 && c < 6) bg = COLOR_CSS.blue;
             else if (r > 8 && c > 8) bg = COLOR_CSS.yellow;
-            else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) bg = '#090d16';
+            else if (r >= 6 && r <= 8 && c >= 6 && c <= 8) bg = '#ffffff';
 
             const trackIdx = trackMap.get(key);
             const homeColor = homeMap.get(key);
@@ -272,68 +320,74 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
             if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue;
             if ((r < 6 || r > 8) && (c < 6 || c > 8)) continue;
 
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.6;
             ctx.strokeRect(x, y, cell, cell);
+
+            // Home column entry arrows (matching Ludo Boss screenshot)
+            const cx = x + cell / 2;
+            const cy = y + cell / 2;
+            if (r === 7 && c === 0) drawDirectionalArrow(cx, cy, 'right', COLOR_CSS.red);
+            else if (r === 0 && c === 7) drawDirectionalArrow(cx, cy, 'down', COLOR_CSS.green);
+            else if (r === 7 && c === 14) drawDirectionalArrow(cx, cy, 'left', COLOR_CSS.yellow);
+            else if (r === 14 && c === 7) drawDirectionalArrow(cx, cy, 'up', COLOR_CSS.blue);
 
             if (trackIdx !== undefined && LUDO_SAFE_INDICES.has(trackIdx)) {
               const isStartSquare =
                 trackIdx === 0 || trackIdx === 13 || trackIdx === 26 || trackIdx === 39;
-              ctx.fillStyle = isStartSquare ? '#ffffff' : '#ffd600';
+              ctx.fillStyle = isStartSquare ? '#ffffff' : '#9ca3af';
               ctx.beginPath();
-              const cx = x + cell / 2;
-              const cy = y + cell / 2;
               for (let p = 0; p < 5; p++) {
                 const a1 = (p * 2 * Math.PI) / 5 - Math.PI / 2;
                 const a2 = a1 + Math.PI / 5;
                 if (p === 0)
-                  ctx.moveTo(cx + Math.cos(a1) * cell * 0.36, cy + Math.sin(a1) * cell * 0.36);
-                else ctx.lineTo(cx + Math.cos(a1) * cell * 0.36, cy + Math.sin(a1) * cell * 0.36);
-                ctx.lineTo(cx + Math.cos(a2) * cell * 0.16, cy + Math.sin(a2) * cell * 0.16);
+                  ctx.moveTo(cx + Math.cos(a1) * cell * 0.35, cy + Math.sin(a1) * cell * 0.35);
+                else ctx.lineTo(cx + Math.cos(a1) * cell * 0.35, cy + Math.sin(a1) * cell * 0.35);
+                ctx.lineTo(cx + Math.cos(a2) * cell * 0.15, cy + Math.sin(a2) * cell * 0.15);
               }
               ctx.closePath();
               ctx.fill();
-              ctx.strokeStyle = '#0f172a';
-              ctx.lineWidth = 2;
+              ctx.strokeStyle = isStartSquare ? '#1e293b' : '#4b5563';
+              ctx.lineWidth = 1.8;
               ctx.stroke();
             }
           }
         }
 
-        // Porcelain-White Inner Yard Pockets + Glossy Color Jewels
+        // Crisp White Yards with Bold Dark Outlines & Vivid Circular Token Wells
         const drawYardPocket = (cx: number, cy: number, color: string, glow: string) => {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.roundRect(cx * cell, cy * cell, 4.3 * cell, 4.3 * cell, 28);
+          ctx.roundRect(cx * cell, cy * cell, 4.2 * cell, 4.2 * cell, 14);
           ctx.fill();
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 5;
           ctx.stroke();
 
           for (const [dx, dy] of [
-            [1.15, 1.15],
-            [3.15, 1.15],
-            [1.15, 3.15],
-            [3.15, 3.15],
+            [1.1, 1.1],
+            [3.1, 1.1],
+            [1.1, 3.1],
+            [3.1, 3.1],
           ]) {
             const px = (cx + dx) * cell;
             const py = (cy + dy) * cell;
-            const rg = ctx.createRadialGradient(px - 8, py - 8, 4, px, py, cell * 0.56);
+            const rg = ctx.createRadialGradient(px - 8, py - 9, 4, px, py, cell * 0.56);
             rg.addColorStop(0, glow);
             rg.addColorStop(1, color);
             ctx.fillStyle = rg;
             ctx.beginPath();
-            ctx.arc(px, py, cell * 0.55, 0, Math.PI * 2);
+            ctx.arc(px, py, cell * 0.54, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 3.5;
             ctx.stroke();
           }
         };
-        drawYardPocket(0.85, 0.85, COLOR_CSS.red, COLOR_GLOW_CSS.red);
-        drawYardPocket(9.85, 0.85, COLOR_CSS.green, COLOR_GLOW_CSS.green);
-        drawYardPocket(0.85, 9.85, COLOR_CSS.blue, COLOR_GLOW_CSS.blue);
-        drawYardPocket(9.85, 9.85, COLOR_CSS.yellow, COLOR_GLOW_CSS.yellow);
+        drawYardPocket(0.9, 0.9, COLOR_CSS.red, COLOR_GLOW_CSS.red);
+        drawYardPocket(9.9, 0.9, COLOR_CSS.green, COLOR_GLOW_CSS.green);
+        drawYardPocket(0.9, 9.9, COLOR_CSS.blue, COLOR_GLOW_CSS.blue);
+        drawYardPocket(9.9, 9.9, COLOR_CSS.yellow, COLOR_GLOW_CSS.yellow);
 
         // Center 3x3 Diagonal Home Pinwheel Triangles
         const c0 = 6 * cell;
@@ -353,7 +407,7 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
           ctx.lineTo(x2, y2);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 3.5;
           ctx.stroke();
         }
@@ -395,38 +449,39 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
     centerLogoCap.position.set(0, 0.105, 0);
     scene.add(centerLogoCap);
 
-    // Glossy 3D Ivory Pip Die on the Front Tray
+    // Rounded Metallic Glossy 3D Golden Dice (Ludo Boss Signature Hero Die)
     const dieMats = [1, 6, 2, 5, 3, 4].map(
       (n) =>
         new THREE.MeshPhysicalMaterial({
-          map: createDieFaceTexture(n, maxAniso),
-          roughness: 0.06,
+          map: createGoldenDieFaceTexture(n, maxAniso),
+          roughness: 0.08,
+          metalness: 0.35,
           clearcoat: 1.0,
           clearcoatRoughness: 0.03,
         })
     );
-    const diceMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.18, 1.18), dieMats);
-    diceMesh.position.set(0, 0.56, 9.1);
+    const diceMesh = new THREE.Mesh(new RoundedBoxGeometry(1.24, 1.24, 1.24, 4, 0.18), dieMats);
+    diceMesh.position.set(0, 0.62, 9.15);
     diceMesh.castShadow = true;
     diceMesh.userData = { rollDicePad: true };
     scene.add(diceMesh);
 
     // 16 Crystal-Candy Glossy 3D Pawns + Pearl Tops + Golden Selection Halos
     const pawnGeo = createLudoPawnGeometry();
-    const pearlGeo = new THREE.SphereGeometry(0.11, 14, 12);
+    const pearlGeo = new THREE.SphereGeometry(0.115, 16, 14);
     const pearlMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.04,
+      roughness: 0.03,
       clearcoat: 1.0,
     });
-    const haloGeo = new THREE.TorusGeometry(0.45, 0.06, 10, 24);
+    const haloGeo = new THREE.TorusGeometry(0.46, 0.065, 12, 24);
     haloGeo.rotateX(Math.PI / 2);
     const haloMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xffd600,
-      emissiveIntensity: 1.8,
+      emissiveIntensity: 2.0,
     });
-    const hitCylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1.1, 10);
+    const hitCylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1.15, 10);
     const invisibleHitMat = new THREE.MeshBasicMaterial({ visible: false });
 
     interface PawnVisual {
@@ -453,9 +508,9 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
         const bodyMat = new THREE.MeshPhysicalMaterial({
           color: COLOR_HEX[pl.color],
           emissive: COLOR_HEX[pl.color],
-          emissiveIntensity: 0.16,
-          roughness: 0.05,
-          metalness: 0.05,
+          emissiveIntensity: 0.14,
+          roughness: 0.04,
+          metalness: 0.04,
           clearcoat: 1.0,
           clearcoatRoughness: 0.02,
           reflectivity: 1.0,
@@ -465,19 +520,19 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
           const g = new THREE.Group();
           const mesh = new THREE.Mesh(pawnGeo, bodyMat);
           mesh.castShadow = true;
-          const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.032, 8, 18), goldMat);
+          const collar = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.034, 8, 18), goldMat);
           collar.rotation.x = Math.PI / 2;
-          collar.position.y = 0.55;
+          collar.position.y = 0.56;
 
           const pearl = new THREE.Mesh(pearlGeo, pearlMat);
-          pearl.position.y = 0.92;
+          pearl.position.y = 0.94;
 
           const halo = new THREE.Mesh(haloGeo, haloMat);
           halo.position.y = 0.04;
           halo.visible = false;
 
           const hitCyl = new THREE.Mesh(hitCylGeo, invisibleHitMat);
-          hitCyl.position.y = 0.52;
+          hitCyl.position.y = 0.54;
           hitCyl.userData = { seat: pl.seatIndex, tokenIdx: ti };
 
           g.add(mesh, collar, pearl, halo, hitCyl);
@@ -596,13 +651,13 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
       if (rolling) {
         diceMesh.rotation.x += dt * 16;
         diceMesh.rotation.y += dt * 19;
-        diceMesh.position.y = 1.05 + Math.abs(Math.sin(now * 0.015)) * 0.45;
+        diceMesh.position.y = 1.12 + Math.abs(Math.sin(now * 0.015)) * 0.48;
       } else {
         const targetEuler = getDieRotationForValue(state.dice);
         diceMesh.rotation.x = THREE.MathUtils.damp(diceMesh.rotation.x, targetEuler.x, 14, dt);
         diceMesh.rotation.y = THREE.MathUtils.damp(diceMesh.rotation.y, targetEuler.y, 14, dt);
         diceMesh.rotation.z = THREE.MathUtils.damp(diceMesh.rotation.z, targetEuler.z, 14, dt);
-        diceMesh.position.y = THREE.MathUtils.damp(diceMesh.position.y, 0.56, 14, dt);
+        diceMesh.position.y = THREE.MathUtils.damp(diceMesh.position.y, 0.62, 14, dt);
       }
 
       for (const pv of pawns) {
@@ -645,7 +700,7 @@ export const Ludo3DViewport: React.FC<Ludo3DViewportProps> = ({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none bg-[#08142c] cursor-pointer"
+      className="w-full h-full touch-none overscroll-none bg-[#1d4ed8] cursor-pointer"
       aria-label="3D Royal Ludo Board"
     />
   );

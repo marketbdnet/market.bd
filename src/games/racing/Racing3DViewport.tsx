@@ -241,15 +241,17 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     if (!mount) return;
 
     const studio = createThreeStudioContext(mount, {
-      backgroundHex: 0x071738,
-      fogNear: 80,
-      fogFar: 230,
-      exposure: 1.16,
-      envIntensity: 0.68,
+      backgroundHex: 0x0284c7,
+      fogNear: 95,
+      fogFar: 260,
+      exposure: 1.26,
+      envIntensity: 0.92,
       shadowBound: 18,
-      keyLightPos: [14, 24, 16],
-      hemiSkyHex: 0x93c5fd,
-      hemiGroundHex: 0x0b1120,
+      keyLightPos: [14, 26, 16],
+      keyIntensity: 2.9,
+      hemiSkyHex: 0xffffff,
+      hemiGroundHex: 0x38bdf8,
+      hemiIntensity: 1.32,
       fov: 52,
     });
 
@@ -259,11 +261,11 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-    // Repeating wet-gloss night race asphalt with vivid ruby kerbs & gold lines
+    // Repeating glossy Grand Prix asphalt with bright red/white kerbs & gold shoulders
     const roadTex = createCanvasTexture(
       512,
       (ctx, s) => {
-        ctx.fillStyle = '#0c1322';
+        ctx.fillStyle = '#1e293b';
         ctx.fillRect(0, 0, s, s);
 
         ctx.fillStyle = 'rgba(147, 197, 253, 0.04)';
@@ -316,10 +318,10 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
 
-    // Rich sapphire night circuit ground outside track
+    // Bright coastal turf & turquoise bay shoulder ground outside track
     const apronMat = new THREE.MeshStandardMaterial({
-      color: 0x061029,
-      roughness: 0.9,
+      color: 0x0f766e,
+      roughness: 0.72,
     });
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(160, 340), apronMat);
     apron.rotation.x = -Math.PI / 2;
@@ -327,12 +329,12 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
     apron.receiveShadow = true;
     scene.add(apron);
 
-    // Glossy Metallic Royal-Blue Guardrails with Neon Trim
+    // Glossy Metallic Electric-Blue Guardrails with Bright Silver Trim
     const railMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1e3a8a,
-      roughness: 0.25,
-      metalness: 0.55,
-      clearcoat: 0.8,
+      color: 0x2563eb,
+      roughness: 0.2,
+      metalness: 0.5,
+      clearcoat: 0.9,
     });
     const railGeo = new THREE.BoxGeometry(0.45, 0.7, 320);
     const railL = new THREE.Mesh(railGeo, railMat);
@@ -736,7 +738,7 @@ export const Racing3DViewport: React.FC<Racing3DViewportProps> = ({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none bg-[#040c1f]"
+      className="w-full h-full touch-none overscroll-none bg-[#0284c7]"
       aria-label="3D Highway Racing Viewport"
     />
   );

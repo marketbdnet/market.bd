@@ -325,16 +325,16 @@ export const RacingGame: React.FC = () => {
             onBackToModes={() => setShowOnlineSetup(false)}
           />
         ) : (
-          <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-sky-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
+          <div className="rounded-3xl bg-gradient-to-b from-[#0284c7] via-[#1d4ed8] to-[#0f172a] border-2 border-sky-300/65 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_20px_50px_rgba(2,132,199,0.5)]">
             <div>
               <h2 className="text-xl font-black">Circuit Setup</h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-sky-100 mt-1">
                 Pick speed tier and race Solo, vs Computer Rivals, or Online.
               </p>
             </div>
 
             <div>
-              <div className="text-xs font-bold text-slate-300 mb-2">Speed Tier</div>
+              <div className="text-xs font-bold text-yellow-200 mb-2">Speed Tier</div>
               <div className="grid grid-cols-3 gap-2 max-w-md">
                 {(['easy', 'pro', 'championship'] as RacingDifficulty[]).map((diff) => (
                   <button
@@ -344,10 +344,10 @@ export const RacingGame: React.FC = () => {
                       gameAudioEngine.playButtonClick();
                       setDifficulty(diff);
                     }}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-black capitalize transition cursor-pointer ${
+                    className={`py-2.5 px-3 rounded-xl border-2 text-xs font-black capitalize transition cursor-pointer ${
                       difficulty === diff
-                        ? 'bg-amber-400 text-slate-950 border-amber-200'
-                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
+                        ? 'bg-gradient-to-b from-yellow-300 to-amber-500 text-slate-950 border-yellow-100 shadow-lg'
+                        : 'bg-blue-950/75 text-sky-100 border-sky-300/35 hover:border-yellow-300/60'
                     }`}
                   >
                     {diff}
@@ -360,11 +360,11 @@ export const RacingGame: React.FC = () => {
               <button
                 type="button"
                 onClick={() => launchOfflineRace('single', difficulty)}
-                className="p-4 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-cyan-400 to-sky-600 hover:brightness-105 border-2 border-cyan-200 text-slate-950 text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
                 <User className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Single Player</div>
-                <div className="text-[11px] text-sky-100 mt-1">
+                <div className="text-[11px] text-slate-900 font-semibold mt-1">
                   3,000m solo highway sprint
                 </div>
               </button>
@@ -372,11 +372,11 @@ export const RacingGame: React.FC = () => {
               <button
                 type="button"
                 onClick={() => launchOfflineRace('computer', difficulty)}
-                className="p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-emerald-500 to-green-700 hover:brightness-105 border-2 border-emerald-300/60 text-white text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
                 <Bot className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Play with Computer</div>
-                <div className="text-[11px] text-emerald-100 mt-1">
+                <div className="text-[11px] text-emerald-50 mt-1">
                   Race 3 AI rivals to the finish
                 </div>
               </button>
@@ -387,11 +387,11 @@ export const RacingGame: React.FC = () => {
                   gameAudioEngine.playButtonClick();
                   setShowOnlineSetup(true);
                 }}
-                className="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-600 hover:brightness-105 border-2 border-yellow-200 text-slate-950 text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
-                <Globe className="w-5 h-5 text-amber-400 mb-2" />
+                <Globe className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Online Multiplayer</div>
-                <div className="text-[11px] text-slate-300 mt-1">
+                <div className="text-[11px] text-slate-900 font-semibold mt-1">
                   Live head-to-head sprint
                 </div>
               </button>
@@ -425,12 +425,12 @@ export const RacingGame: React.FC = () => {
         }}
       />
 
-      <div className="rounded-3xl bg-gradient-to-b from-[#0b1630] via-[#070d1d] to-[#03060f] border border-sky-400/30 p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)] space-y-3">
+      <div className="rounded-3xl bg-gradient-to-b from-[#0284c7] via-[#1d4ed8] to-[#1e3a8a] border-2 border-sky-300/70 p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_20px_50px_rgba(2,132,199,0.5)] space-y-3">
         {/* Compact Race Telemetry Strip */}
         <div className="grid grid-cols-3 gap-2 text-xs">
-          <div className="px-3 py-2 rounded-xl bg-[#0d182f] border border-white/15 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-sky-300 font-semibold">
-              <Gauge className="w-3.5 h-3.5 text-sky-400" />
+          <div className="px-3 py-2 rounded-xl bg-blue-950/75 border border-sky-300/35 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-sky-200 font-semibold">
+              <Gauge className="w-3.5 h-3.5 text-cyan-300" />
               <span>Speed</span>
             </span>
             <span className="font-black text-white tabular-nums">
@@ -438,25 +438,25 @@ export const RacingGame: React.FC = () => {
             </span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-[#0d182f] border border-white/15 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-emerald-300 font-semibold">
-              <Flag className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="px-3 py-2 rounded-xl bg-blue-950/75 border border-sky-300/35 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-emerald-200 font-semibold">
+              <Flag className="w-3.5 h-3.5 text-emerald-300" />
               <span>Dist</span>
             </span>
-            <span className="font-black text-emerald-400 tabular-nums">{progressPct}%</span>
+            <span className="font-black text-emerald-300 tabular-nums">{progressPct}%</span>
           </div>
 
-          <div className="px-3 py-2 rounded-xl bg-[#0d182f] border border-white/15 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-amber-300 font-semibold">
-              <Shield className="w-3.5 h-3.5 text-amber-400" />
+          <div className="px-3 py-2 rounded-xl bg-blue-950/75 border border-sky-300/35 flex items-center justify-between">
+            <span className="flex items-center gap-1 text-yellow-200 font-semibold">
+              <Shield className="w-3.5 h-3.5 text-yellow-300" />
               <span>Armor</span>
             </span>
-            <span className="font-black text-amber-300 tabular-nums">{engine.shields}/3</span>
+            <span className="font-black text-yellow-300 tabular-nums">{engine.shields}/3</span>
           </div>
         </div>
 
         {/* 3D Race Track Viewport (touch-locked) */}
-        <div className="relative w-full max-w-[560px] h-[380px] sm:h-[430px] mx-auto rounded-2xl overflow-hidden border-2 border-sky-400/45 bg-[#040c1f] shadow-[0_0_25px_rgba(0,123,255,0.2)] touch-none overscroll-none">
+        <div className="relative w-full max-w-[560px] h-[380px] sm:h-[430px] mx-auto rounded-2xl overflow-hidden border-2 border-yellow-300/80 bg-[#0284c7] shadow-[0_0_26px_rgba(56,189,248,0.35)] touch-none overscroll-none">
           <Racing3DViewport
             stateRef={engineRef}
             isPlaying={stage === 'PLAYING'}
@@ -482,7 +482,7 @@ export const RacingGame: React.FC = () => {
             onPointerCancel={() => {
               inputRef.current.left = false;
             }}
-            className="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-white border border-slate-700 flex items-center justify-center touch-none cursor-pointer"
+            className="h-14 rounded-2xl bg-blue-950/85 hover:bg-blue-800 active:bg-cyan-400 active:text-slate-950 text-white border-2 border-sky-300/45 flex items-center justify-center touch-none cursor-pointer shadow-md"
             aria-label="Steer Left"
           >
             <ArrowLeft className="w-6 h-6" />
@@ -548,7 +548,7 @@ export const RacingGame: React.FC = () => {
             onPointerCancel={() => {
               inputRef.current.right = false;
             }}
-            className="h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-white border border-slate-700 flex items-center justify-center touch-none cursor-pointer"
+            className="h-14 rounded-2xl bg-blue-950/85 hover:bg-blue-800 active:bg-cyan-400 active:text-slate-950 text-white border-2 border-sky-300/45 flex items-center justify-center touch-none cursor-pointer shadow-md"
             aria-label="Steer Right"
           >
             <ArrowRight className="w-6 h-6" />

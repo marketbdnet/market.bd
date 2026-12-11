@@ -275,12 +275,17 @@ export const HomePage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
                 {displayedFeatured.map((prod, idx) => {
                   if (!prod) return null;
+                  const localSubImg = getSubcategoryImageUrl(prod.category, prod.subCategory || '');
+                  const localCatImg = getCategoryImageUrl(prod.category);
                   const fallbackImg =
-                    getSecondLevelImageUrl(prod.category, prod.subCategory || '', prod.secondLevelCategory || '', prod.model || prod.title) ||
-                    getSubcategoryImageUrl(prod.category, prod.subCategory || '') ||
-                    getCategoryImageUrl(prod.category) ||
-                    'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=400&q=80';
-                  const thumbCandidates = getProductThumbnailCandidates(prod, [fallbackImg]);
+                    localSubImg ||
+                    localCatImg ||
+                    '/assets/catalog/sub_combo_miscellaneous.jpg';
+                  const thumbCandidates = getProductThumbnailCandidates(prod, [
+                    localSubImg,
+                    localCatImg,
+                    '/assets/catalog/sub_combo_miscellaneous.jpg',
+                  ]);
                   const prodImg = thumbCandidates[0];
                   const prodFallbacks = thumbCandidates.slice(1);
                   const prodPrice = typeof prod.price === 'number' ? prod.price.toLocaleString() : (prod.price || '0');

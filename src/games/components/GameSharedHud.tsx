@@ -43,15 +43,17 @@ export const GameSharedHud: React.FC<GameSharedHudProps> = ({
   const [showControlsHelp, setShowControlsHelp] = useState(false);
 
   return (
-    <div className="bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-white/15 rounded-2xl p-2.5 sm:p-3 text-white shadow-[0_1px_0_rgba(255,255,255,0.16)_inset,0_12px_28px_rgba(0,0,0,0.65)]">
+    <div
+      className={`bg-gradient-to-r ${game.themeSurfaceClass} border-2 border-white/30 rounded-2xl p-2.5 sm:p-3 text-white shadow-[0_1px_0_rgba(255,255,255,0.28)_inset,0_12px_28px_rgba(15,23,42,0.4)]`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onExitToLobby || navigateToLobby}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition cursor-pointer shrink-0 active:scale-95"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/35 hover:bg-black/50 text-white text-xs font-bold border border-white/25 transition cursor-pointer shrink-0 active:scale-95"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-amber-300" />
+            <ArrowLeft className="w-3.5 h-3.5 text-yellow-300" />
             <span>Exit</span>
           </button>
 
@@ -66,34 +68,34 @@ export const GameSharedHud: React.FC<GameSharedHudProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h2 className="text-xs sm:text-sm font-black text-white truncate">{game.name}</h2>
-              <span className="text-[10px] font-black text-amber-300">
-                · <span className="text-red-500">M</span>arketBD
+              <span className="text-[10px] font-black text-yellow-200">
+                · <span className="text-red-400">M</span>arketBD
               </span>
             </div>
-            <p className="text-[11px] text-neutral-300 font-medium truncate">{subtitle}</p>
+            <p className="text-[11px] text-white/85 font-medium truncate">{subtitle}</p>
           </div>
         </div>
 
         {(primaryMetricValue !== undefined || secondaryMetricValue !== undefined) && (
           <div className="flex items-center gap-2">
             {primaryMetricValue !== undefined && (
-              <div className="px-3 py-1 rounded-xl bg-black/80 border border-emerald-400/35 text-center min-w-[68px] shadow-[0_1px_0_rgba(255,255,255,0.1)_inset]">
-                <div className="text-[10px] uppercase tracking-wider font-semibold text-neutral-300">
+              <div className="px-3 py-1 rounded-xl bg-black/35 border border-emerald-300/50 text-center min-w-[68px] shadow-[0_1px_0_rgba(255,255,255,0.16)_inset]">
+                <div className="text-[10px] uppercase tracking-wider font-semibold text-white/90">
                   {primaryMetricLabel}
                 </div>
-                <div className="text-sm font-black text-emerald-400 tabular-nums">
+                <div className="text-sm font-black text-lime-300 tabular-nums">
                   {primaryMetricValue}
                 </div>
               </div>
             )}
 
             {secondaryMetricValue !== undefined && secondaryMetricLabel && (
-              <div className="px-3 py-1 rounded-xl bg-black/80 border border-amber-400/35 text-center min-w-[68px] shadow-[0_1px_0_rgba(255,255,255,0.1)_inset]">
-                <div className="text-[10px] uppercase tracking-wider font-semibold text-amber-300 flex items-center justify-center gap-1">
+              <div className="px-3 py-1 rounded-xl bg-black/35 border border-yellow-300/50 text-center min-w-[68px] shadow-[0_1px_0_rgba(255,255,255,0.16)_inset]">
+                <div className="text-[10px] uppercase tracking-wider font-semibold text-yellow-200 flex items-center justify-center gap-1">
                   <Trophy className="w-2.5 h-2.5" />
                   <span>{secondaryMetricLabel}</span>
                 </div>
-                <div className="text-sm font-black text-amber-300 tabular-nums">
+                <div className="text-sm font-black text-yellow-300 tabular-nums">
                   {secondaryMetricValue}
                 </div>
               </div>

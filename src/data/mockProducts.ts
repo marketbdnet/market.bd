@@ -958,27 +958,30 @@ const ensureMinimumTwoProductImages = (p: Product): Product => {
   const existing = Array.isArray(p.images)
     ? Array.from(new Set(p.images.map(u => String(u || '').trim()).filter(Boolean)))
     : [];
-  if (existing.length >= 2) {
-    return existing.length === p.images?.length ? p : { ...p, images: existing };
-  }
   const subKey = String(p.subCategory || '').toLowerCase().trim();
   const mappedCategory = normalizeCategoryId(p.category, p.subCategory);
   const subFallback = SUBCATEGORY_FALLBACK_IMAGE_MAP[subKey];
   const catPool = CATEGORY_GALLERY_FALLBACKS[mappedCategory] || CATEGORY_GALLERY_FALLBACKS[p.category] || CATEGORY_GALLERY_FALLBACKS.business_industry;
-  const candidates = [
+
+  // Keep user-uploaded / local catalog assets FIRST so thumbnails render in 0ms without failing on external CDNs
+  const localFirst = existing.filter(
+    u => u.startsWith('/assets/catalog/') || u.startsWith('data:image/') || u.startsWith('/uploads/')
+  );
+  const pool = [
+    ...localFirst,
     ...(subFallback ? [subFallback] : []),
-    ...catPool
+    ...catPool,
   ];
-  const completed = [...existing];
-  for (const candidate of candidates) {
+
+  const completed: string[] = [];
+  for (const candidate of pool) {
     if (candidate && !completed.includes(candidate)) {
       completed.push(candidate);
     }
-    if (completed.length >= 2) break;
   }
   return {
     ...p,
-    images: completed
+    images: completed.length >= 2 ? completed : [...completed, '/assets/catalog/sub_combo_miscellaneous.jpg'].slice(0, 2),
   };
 };
 

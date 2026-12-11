@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import officialMarketLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 
 export function detectSoftwareWebGL(): boolean {
@@ -16,6 +15,47 @@ export function detectSoftwareWebGL(): boolean {
   } catch {
     return true;
   }
+}
+
+/**
+ * Generates a bright, joyful arcade-studio equirectangular reflection texture
+ * so glossy clearcoat candies, gold dice, cars, and board pieces reflect crisp
+ * white highlights and cheerful sky bounce instead of dull grey RoomEnvironment walls.
+ */
+function createVibrantStudioEnvTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0.0, '#ffffff');
+  sky.addColorStop(0.28, '#e0f2fe');
+  sky.addColorStop(0.52, '#bae6fd');
+  sky.addColorStop(0.68, '#fef3c7');
+  sky.addColorStop(1.0, '#334155');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // Crisp studio softbox specular panels for gleaming candy/enamel reflections
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.beginPath();
+  ctx.roundRect(72, 22, 145, 58, 16);
+  ctx.roundRect(298, 28, 152, 54, 16);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 250, 220, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(256, 42, 92, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export interface ThreeStudioOptions {
@@ -56,9 +96,9 @@ export function createThreeStudioContext(
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // NeutralToneMapping keeps jewel colors pure & glossy without ACES grey/orange wash-out
+  // NeutralToneMapping with bright exposure keeps jewel & candy hues luminous and pure
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = opts.exposure ?? 1.12;
+  renderer.toneMappingExposure = opts.exposure ?? 1.24;
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = !isSoftwareGl;
@@ -77,27 +117,22 @@ export function createThreeStudioContext(
     scene.fog = new THREE.Fog(opts.backgroundHex, opts.fogNear, opts.fogFar);
   }
 
-  // Procedural studio reflection map balanced so clearcoats shine brightly without greying colors
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const roomEnv = new RoomEnvironment();
-  const envTarget = pmrem.fromScene(roomEnv, 0.04);
-  scene.environment = envTarget.texture;
-  scene.environmentIntensity = opts.envIntensity ?? 0.58;
-  roomEnv.dispose();
-  pmrem.dispose();
+  const envTexture = createVibrantStudioEnvTexture();
+  scene.environment = envTexture;
+  scene.environmentIntensity = opts.envIntensity ?? 0.85;
 
   const camera = new THREE.PerspectiveCamera(opts.fov ?? 45, width / height, 0.1, 280);
 
-  // Studio 3-point + top gloss sheen lighting rig
+  // Bright Sunlit Arcade Studio 4-Light Rig
   const hemi = new THREE.HemisphereLight(
     opts.hemiSkyHex ?? 0xffffff,
-    opts.hemiGroundHex ?? 0x1e293b,
-    opts.hemiIntensity ?? 0.92
+    opts.hemiGroundHex ?? 0x94a3b8,
+    opts.hemiIntensity ?? 1.22
   );
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, opts.keyIntensity ?? 2.45);
-  const [kx, ky, kz] = opts.keyLightPos ?? [10, 20, 12];
+  const keyLight = new THREE.DirectionalLight(0xfffdf7, opts.keyIntensity ?? 2.85);
+  const [kx, ky, kz] = opts.keyLightPos ?? [10, 22, 12];
   keyLight.position.set(kx, ky, kz);
   if (!isSoftwareGl) {
     const b = opts.shadowBound ?? 14;
@@ -114,14 +149,14 @@ export function createThreeStudioContext(
   }
   scene.add(keyLight);
 
-  // Specular Rim Light for crisp glossy edges
-  const rimLight = new THREE.DirectionalLight(0xe0f2fe, 1.25);
-  rimLight.position.set(-12, 14, -14);
+  // Crisp Studio Rim Light
+  const rimLight = new THREE.DirectionalLight(0xe0f2fe, 1.35);
+  rimLight.position.set(-12, 15, -14);
   scene.add(rimLight);
 
-  // Overhead Gloss Highlight Fill so horizontal lacquered surfaces catch brilliant sheen
-  const sheenLight = new THREE.DirectionalLight(0xffffff, 0.85);
-  sheenLight.position.set(0, 24, -6);
+  // Top Specular Softbox Light for Candy & Enamel Gloss Sheen
+  const sheenLight = new THREE.DirectionalLight(0xffffff, 1.05);
+  sheenLight.position.set(-3, 25, 4);
   scene.add(sheenLight);
 
   const resize = () => {
@@ -141,7 +176,7 @@ export function createThreeStudioContext(
   const dispose = () => {
     ro?.disconnect();
     disposeThreeTree(scene);
-    envTarget.dispose();
+    envTexture.dispose();
     renderer.dispose();
     if (renderer.domElement.parentElement === mountEl) {
       mountEl.removeChild(renderer.domElement);
@@ -176,9 +211,9 @@ export function createBrandLogoMedallionTexture(
     const r = size * 0.48;
 
     const ringGrad = ctx.createLinearGradient(0, 0, size, size);
-    ringGrad.addColorStop(0, '#ffd700');
-    ringGrad.addColorStop(0.5, '#fff4b8');
-    ringGrad.addColorStop(1, '#d97706');
+    ringGrad.addColorStop(0, '#ffe066');
+    ringGrad.addColorStop(0.5, '#fff7cc');
+    ringGrad.addColorStop(1, '#f59e0b');
     ctx.fillStyle = ringGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -217,7 +252,6 @@ export function createBrandLogoMedallionTexture(
       const r = size * 0.48;
 
       ctx.clearRect(0, 0, size, size);
-      // Outer 24K Gold Ring
       const goldGrad = ctx.createLinearGradient(0, 0, size, size);
       goldGrad.addColorStop(0, '#ffe066');
       goldGrad.addColorStop(0.5, '#ffffff');
@@ -227,7 +261,6 @@ export function createBrandLogoMedallionTexture(
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Inner clipped official logo
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.89, 0, Math.PI * 2);
@@ -236,7 +269,6 @@ export function createBrandLogoMedallionTexture(
       ctx.fillRect(0, 0, size, size);
       ctx.drawImage(img, cx - r * 0.9, cy - r * 0.9, r * 1.8, r * 1.8);
 
-      // Subtle glossy glass reflection arc across upper half
       const gloss = ctx.createLinearGradient(0, 0, 0, size * 0.55);
       gloss.addColorStop(0, 'rgba(255,255,255,0.28)');
       gloss.addColorStop(1, 'rgba(255,255,255,0)');
@@ -268,9 +300,9 @@ export function createBrandBannerTexture(
 
   const paintBase = () => {
     const grad = ctx.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0, '#090d16');
-    grad.addColorStop(0.5, '#18181b');
-    grad.addColorStop(1, '#090d16');
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.5, '#1e293b');
+    grad.addColorStop(1, '#0f172a');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 

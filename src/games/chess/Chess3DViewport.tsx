@@ -249,15 +249,17 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     if (!mount) return;
 
     const studio = createThreeStudioContext(mount, {
-      backgroundHex: 0x0b0f1c,
-      fogNear: 24,
-      fogFar: 52,
-      exposure: 1.14,
-      envIntensity: 0.62,
+      backgroundHex: 0x1e3a8a,
+      fogNear: 28,
+      fogFar: 64,
+      exposure: 1.25,
+      envIntensity: 0.9,
       shadowBound: 8,
-      keyLightPos: [7, 16, 9],
-      hemiSkyHex: 0xffffff,
-      hemiGroundHex: 0x1e293b,
+      keyLightPos: [7, 17, 9],
+      keyIntensity: 2.85,
+      hemiSkyHex: 0xfffbeb,
+      hemiGroundHex: 0x3b82f6,
+      hemiIntensity: 1.25,
       fov: 42,
     });
 
@@ -265,12 +267,12 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
     camera.position.set(0, 9.2, 7.6);
     camera.lookAt(0, 0.2, 0.1);
 
-    // Outer Tournament Piano-Lacquer Rosewood Frame & 24K Gold Molding
+    // Outer Tournament Piano-Lacquer Cherrywood Frame & 24K Gold Molding
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const frameTex = createCanvasTexture(256, (ctx, s) => {
-      ctx.fillStyle = '#4a1c10';
+      ctx.fillStyle = '#6b2410';
       ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(255, 215, 130, 0.08)';
+      ctx.fillStyle = 'rgba(255, 224, 150, 0.14)';
       for (let y = 0; y < s; y += 6) {
         ctx.fillRect(0, y, s, 2);
       }
@@ -279,10 +281,10 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
       new THREE.BoxGeometry(9.6, 0.56, 9.6),
       new THREE.MeshPhysicalMaterial({
         map: frameTex,
-        roughness: 0.14,
+        roughness: 0.12,
         metalness: 0.08,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
+        clearcoatRoughness: 0.03,
       })
     );
     frameMesh.position.y = -0.34;
@@ -331,19 +333,19 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
       scene.add(coin);
     }
 
-    // High-contrast Lacquered Pearl-Maple & Rich Mahogany square textures
+    // High-contrast Lacquered Ivory-Maple & Warm Mahogany square textures
     const mapleTex = createCanvasTexture(128, (ctx, s) => {
-      ctx.fillStyle = '#fff5e0';
+      ctx.fillStyle = '#fffbeb';
       ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(217, 175, 115, 0.14)';
+      ctx.fillStyle = 'rgba(245, 198, 120, 0.16)';
       for (let i = 0; i < 16; i++) {
         ctx.fillRect(0, i * 8, s, 2);
       }
     });
     const walnutTex = createCanvasTexture(128, (ctx, s) => {
-      ctx.fillStyle = '#7c2d12';
+      ctx.fillStyle = '#9a3412';
       ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(40, 12, 4, 0.18)';
+      ctx.fillStyle = 'rgba(255, 215, 160, 0.12)';
       for (let i = 0; i < 16; i++) {
         ctx.fillRect(0, i * 8, s, 2);
       }
@@ -719,7 +721,7 @@ export const Chess3DViewport: React.FC<Chess3DViewportProps> = ({
   return (
     <div
       ref={mountRef}
-      className="w-full h-full touch-none overscroll-none bg-[#060913] cursor-pointer"
+      className="w-full h-full touch-none overscroll-none bg-[#1e3a8a] cursor-pointer"
       aria-label="3D Staunton Chessboard"
     />
   );

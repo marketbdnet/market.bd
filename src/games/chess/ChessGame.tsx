@@ -495,17 +495,17 @@ export const ChessGame: React.FC = () => {
             onBackToModes={() => setShowOnlineSetup(false)}
           />
         ) : (
-          <div className="rounded-3xl bg-gradient-to-b from-[#131926] via-[#090d16] to-[#04060b] border border-amber-400/35 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.65)]">
+          <div className="rounded-3xl bg-gradient-to-b from-[#92400e] via-[#451a03] to-[#1e293b] border-2 border-amber-300/65 p-6 text-white space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_20px_50px_rgba(69,26,3,0.5)]">
             <div>
               <h2 className="text-xl font-black">Chess Match Setup</h2>
-              <p className="text-xs text-stone-400 mt-1">
+              <p className="text-xs text-amber-100 mt-1">
                 Configure clock control, AI strength, and side before starting.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <div className="text-xs font-bold text-stone-300 mb-2">Time Control</div>
+                <div className="text-xs font-bold text-yellow-200 mb-2">Time Control</div>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { sec: 300 as TimeControlOption, label: '5m Blitz' },
@@ -519,10 +519,10 @@ export const ChessGame: React.FC = () => {
                         gameAudioEngine.playButtonClick();
                         setTimeControlSec(opt.sec);
                       }}
-                      className={`py-2 px-2 rounded-xl border text-xs font-black transition cursor-pointer ${
+                      className={`py-2 px-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${
                         timeControlSec === opt.sec
-                          ? 'bg-amber-500 text-stone-950 border-amber-300'
-                          : 'bg-stone-950 text-stone-300 border-stone-800 hover:border-stone-600'
+                          ? 'bg-gradient-to-b from-yellow-300 to-amber-500 text-slate-950 border-yellow-100 shadow-lg'
+                          : 'bg-amber-950/75 text-amber-100 border-amber-400/30 hover:border-yellow-300/60'
                       }`}
                     >
                       {opt.label}
@@ -532,7 +532,7 @@ export const ChessGame: React.FC = () => {
               </div>
 
               <div>
-                <div className="text-xs font-bold text-stone-300 mb-2">
+                <div className="text-xs font-bold text-yellow-200 mb-2">
                   Computer Strength & Your Side
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 mb-2">
@@ -546,8 +546,8 @@ export const ChessGame: React.FC = () => {
                       }}
                       className={`py-1.5 px-2 rounded-lg border text-[11px] font-black capitalize transition cursor-pointer ${
                         aiDifficulty === diff
-                          ? 'bg-emerald-500 text-stone-950 border-emerald-300'
-                          : 'bg-stone-950 text-stone-300 border-stone-800'
+                          ? 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-sm'
+                          : 'bg-amber-950/75 text-amber-100 border-amber-400/25'
                       }`}
                     >
                       {diff}
@@ -569,8 +569,8 @@ export const ChessGame: React.FC = () => {
                       }}
                       className={`py-1.5 px-2 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
                         humanSidePref === side.id
-                          ? 'bg-stone-100 text-stone-950 border-white'
-                          : 'bg-stone-950 text-stone-300 border-stone-800'
+                          ? 'bg-white text-slate-950 border-white shadow-sm'
+                          : 'bg-amber-950/75 text-amber-100 border-amber-400/25'
                       }`}
                     >
                       {side.label}
@@ -584,11 +584,11 @@ export const ChessGame: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startOfflineChess('computer')}
-                className="p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-emerald-500 to-green-700 hover:brightness-110 border-2 border-emerald-300/60 text-white text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
                 <Bot className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Play with Computer</div>
-                <div className="text-[11px] text-emerald-100 mt-1 capitalize">
+                <div className="text-[11px] text-emerald-50 mt-1 capitalize">
                   {aiDifficulty} Minimax AI
                 </div>
               </button>
@@ -596,11 +596,11 @@ export const ChessGame: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startOfflineChess('local')}
-                className="p-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-600 hover:brightness-110 border-2 border-yellow-200/70 text-slate-950 text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
                 <Users className="w-5 h-5 mb-2" />
                 <div className="font-black text-sm">Local Multiplayer</div>
-                <div className="text-[11px] text-amber-100 mt-1">
+                <div className="text-[11px] text-slate-900 font-semibold mt-1">
                   2-Player Pass & Play
                 </div>
               </button>
@@ -611,11 +611,11 @@ export const ChessGame: React.FC = () => {
                   gameAudioEngine.playButtonClick();
                   setShowOnlineSetup(true);
                 }}
-                className="p-4 rounded-2xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-white text-left transition cursor-pointer active:scale-98"
+                className="p-4 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-700 hover:brightness-110 border-2 border-sky-300/60 text-white text-left transition cursor-pointer active:scale-98 shadow-lg"
               >
-                <Globe className="w-5 h-5 text-sky-400 mb-2" />
+                <Globe className="w-5 h-5 text-yellow-200 mb-2" />
                 <div className="font-black text-sm">Online Multiplayer</div>
-                <div className="text-[11px] text-stone-300 mt-1">
+                <div className="text-[11px] text-sky-50 mt-1">
                   1v1 Live Challenge Room
                 </div>
               </button>
@@ -685,16 +685,16 @@ export const ChessGame: React.FC = () => {
         }}
       />
 
-      <div className="rounded-3xl bg-gradient-to-b from-[#121826] via-[#090d16] to-[#04060b] border border-white/15 p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_50px_rgba(0,0,0,0.7)]">
+      <div className="rounded-3xl bg-gradient-to-b from-[#1e3a8a] via-[#172554] to-[#0f172a] border-2 border-amber-300/65 p-3 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_20px_50px_rgba(30,58,138,0.5)]">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-4 items-start">
           {/* Tournament Walnut & Cream Board */}
           <div className="w-full max-w-[460px] mx-auto space-y-2">
             {/* Top Player Strip */}
             <div
-              className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+              className={`px-3 py-2 rounded-xl border-2 flex items-center justify-between gap-2 text-xs ${
                 chess.turn === topColor && !isGameEnded
-                  ? 'bg-[#161e2e] border-amber-400/60 text-white'
-                  : 'bg-[#080c14] border-white/10 text-slate-300'
+                  ? 'bg-blue-700/80 border-yellow-300 text-white shadow-sm'
+                  : 'bg-blue-950/80 border-blue-400/25 text-sky-100'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -708,14 +708,14 @@ export const ChessGame: React.FC = () => {
                 <span className="font-black truncate">{getPlayerLabel(topColor)}</span>
                 {((topColor === 'w' && materialDiff > 0) ||
                   (topColor === 'b' && materialDiff < 0)) && (
-                  <span className="text-[11px] font-bold text-emerald-400">
+                  <span className="text-[11px] font-bold text-emerald-300">
                     +{Math.abs(materialDiff)}
                   </span>
                 )}
               </div>
 
               {activeTimedSec > 0 && (
-                <div className="flex items-center gap-1 font-mono font-black text-amber-300 tabular-nums">
+                <div className="flex items-center gap-1 font-mono font-black text-yellow-300 tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   <span>{formatClock(topColor === 'w' ? whiteClockSec : blackClockSec)}</span>
                 </div>
@@ -723,14 +723,14 @@ export const ChessGame: React.FC = () => {
             </div>
 
             {chess.inCheckColor && !isGameEnded && (
-              <div className="px-3 py-1.5 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs font-black flex items-center justify-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-rose-400" />
+              <div className="px-3 py-1.5 rounded-xl bg-rose-600/90 border border-rose-300 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md">
+                <ShieldAlert className="w-4 h-4 text-yellow-200" />
                 <span>{chess.inCheckColor === 'w' ? 'White King is in Check!' : 'Black King is in Check!'}</span>
               </div>
             )}
 
             {/* 3D Staunton Chessboard */}
-            <div className="relative aspect-square w-full rounded-xl overflow-hidden border-2 border-amber-400/45 bg-[#060913] shadow-[0_0_24px_rgba(251,191,36,0.16)] touch-none">
+            <div className="relative aspect-square w-full rounded-xl overflow-hidden border-2 border-yellow-300/80 bg-[#1e3a8a] shadow-[0_0_26px_rgba(253,224,71,0.3)] touch-none">
               <Chess3DViewport
                 chess={chess}
                 selectedSq={selectedSq}
@@ -744,9 +744,9 @@ export const ChessGame: React.FC = () => {
 
               {/* Pawn Promotion Picker Overlay */}
               {pendingPromotion && (
-                <div className="absolute inset-0 bg-stone-950/90 flex items-center justify-center p-4 z-30">
-                  <div className="rounded-2xl bg-stone-900 border border-amber-400/60 p-4 text-center text-white space-y-3">
-                    <div className="text-xs font-black uppercase tracking-wider text-amber-300">
+                <div className="absolute inset-0 bg-blue-950/90 flex items-center justify-center p-4 z-30">
+                  <div className="rounded-2xl bg-blue-900 border-2 border-yellow-300 p-4 text-center text-white space-y-3 shadow-2xl">
+                    <div className="text-xs font-black uppercase tracking-wider text-yellow-300">
                       Choose Promotion Piece
                     </div>
                     <div className="flex items-center gap-2">
@@ -755,7 +755,7 @@ export const ChessGame: React.FC = () => {
                           key={mv.promotion}
                           type="button"
                           onClick={() => commitMove(mv)}
-                          className="w-14 h-14 rounded-xl bg-stone-800 hover:bg-amber-500/20 border border-stone-600 flex items-center justify-center cursor-pointer"
+                          className="w-14 h-14 rounded-xl bg-blue-800 hover:bg-yellow-400/30 border border-yellow-300/50 flex items-center justify-center cursor-pointer"
                         >
                           <ChessPieceSvg type={mv.promotion!} color={chess.turn} className="w-11 h-11" />
                         </button>
@@ -768,10 +768,10 @@ export const ChessGame: React.FC = () => {
 
             {/* Bottom Player Strip */}
             <div
-              className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+              className={`px-3 py-2 rounded-xl border-2 flex items-center justify-between gap-2 text-xs ${
                 chess.turn === bottomColor && !isGameEnded
-                  ? 'bg-stone-800 border-amber-400/60 text-white'
-                  : 'bg-stone-950 border-stone-800 text-stone-300'
+                  ? 'bg-blue-700/80 border-yellow-300 text-white shadow-sm'
+                  : 'bg-blue-950/80 border-blue-400/25 text-sky-100'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -785,14 +785,14 @@ export const ChessGame: React.FC = () => {
                 <span className="font-black truncate">{getPlayerLabel(bottomColor)}</span>
                 {((bottomColor === 'w' && materialDiff > 0) ||
                   (bottomColor === 'b' && materialDiff < 0)) && (
-                  <span className="text-[11px] font-bold text-emerald-400">
+                  <span className="text-[11px] font-bold text-emerald-300">
                     +{Math.abs(materialDiff)}
                   </span>
                 )}
               </div>
 
               {activeTimedSec > 0 && (
-                <div className="flex items-center gap-1 font-mono font-black text-amber-300 tabular-nums">
+                <div className="flex items-center gap-1 font-mono font-black text-yellow-300 tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   <span>{formatClock(bottomColor === 'w' ? whiteClockSec : blackClockSec)}</span>
                 </div>
@@ -801,7 +801,7 @@ export const ChessGame: React.FC = () => {
           </div>
 
           {/* Right Sidebar: Captured Tray, Move Log, Controls */}
-          <div className="rounded-2xl bg-gradient-to-b from-[#111827] to-[#060911] border border-white/15 p-4 text-white space-y-4">
+          <div className="rounded-2xl bg-gradient-to-b from-[#1e3a8a] to-[#0f172a] border-2 border-blue-300/35 p-4 text-white space-y-4">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
