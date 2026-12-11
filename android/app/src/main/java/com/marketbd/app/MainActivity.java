@@ -67,6 +67,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -130,6 +131,7 @@ public class MainActivity extends AppCompatActivity {
     private long activeApkDownloadId = -1L;
     private long nativeSplashStartedAtMs = 0L;
     private String pendingPushRoute = null;
+    private AlertDialog exitConfirmDialog = null;
 
     private final BroadcastReceiver apkDownloadReceiver = new BroadcastReceiver() {
         @Override
@@ -772,15 +774,14 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {
         }
 
-        // 7. Modern AndroidX Back Navigation
+        // 7. Modern AndroidX Back Navigation with Android-only Root Exit Confirmation
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (webView != null && webView.canGoBack()) {
                     webView.goBack();
                 } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
+                    showExitConfirmationDialog();
                 }
             }
         });
@@ -1910,8 +1911,29 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    private void showExitConfirmationDialog() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (exitConfirmDialog != null && exitConfirmDialog.isShowing()) {
+            return;
+        }
+        exitConfirmDialog = new AlertDialog.Builder(this)
+                .setTitle("MarketBD.Net")
+                .setMessage("Are you sure you want to exit?")
+                .setCancelable(true)
+                .setPositiveButton("Yes", (dialog, which) -> finish())
+                .setNegativeButton("No", (dialog, which) -> dialog.dismiss())
+                .create();
+        exitConfirmDialog.show();
+    }
+
     @Override
     protected void onDestroy() {
+        if (exitConfirmDialog != null && exitConfirmDialog.isShowing()) {
+            exitConfirmDialog.dismiss();
+        }
+        exitConfirmDialog = null;
         cancelLoadWatchdog();
         cancelAutoRetryTimers();
         try {

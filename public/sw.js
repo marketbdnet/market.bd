@@ -1,7 +1,6 @@
 // MarketBD Progressive Web App, Instant Asset Cache & Push Notification Service Worker
-const CACHE_NAME = 'marketbd-app-v15';
+const CACHE_NAME = 'marketbd-app-v16';
 const SHELL_PRECACHE = [
-  '/',
   '/logo.jpg',
   '/marketbd_logo.png',
   '/favicon-48x48.png',
@@ -88,23 +87,19 @@ self.addEventListener('fetch', (event) => {
 
   if (isBypassedRequest(url)) return;
 
-  // 1. Navigation requests: Network-First with fast 1.5s AbortController timeout -> instant cached shell fallback
+  // 1. Navigation requests: Clean Network-First (never abort slow cold-starts) -> offline fallback only
   if (req.mode === 'navigate') {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 1500) : null;
-
     event.respondWith(
-      fetch(req, { cache: 'no-store', ...(controller ? { signal: controller.signal } : {}) })
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
-          if (timeoutId) clearTimeout(timeoutId);
-          if (res && res.ok && url.origin === self.location.origin) {
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res && res.ok && ct.includes('text/html') && url.origin === self.location.origin) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => {});
           }
           return res;
         })
         .catch(() => {
-          if (timeoutId) clearTimeout(timeoutId);
           return caches.match('/').then((cachedRoot) => cachedRoot || Response.error());
         })
     );
@@ -112,15 +107,17 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 2. Same-origin hashed Vite bundles (/assets/*) and immutable product media binaries:
-  // Cache-First for 0ms repeat launches on Web & Android WebView
+  // Cache-First with MIME guard so 404 HTML never poisons JS/CSS cache
   if (url.origin === self.location.origin) {
-    const isImmutableAsset = url.pathname.startsWith('/assets/') || isImmutableProductMedia(url);
+    const isImmutableMedia = isImmutableProductMedia(url);
+    const isImmutableAsset = url.pathname.startsWith('/assets/') || isImmutableMedia;
     if (isImmutableAsset) {
       event.respondWith(
         caches.match(req).then((cached) => {
           if (cached) return cached;
           return fetch(req).then((res) => {
-            if (res && res.ok) {
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res && res.ok && !ct.includes('text/html')) {
               const copy = res.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
             }

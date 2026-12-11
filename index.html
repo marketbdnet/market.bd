@@ -88,8 +88,8 @@
             localStorage.setItem('marketbd_logo_migrated_v3', '1');
             localStorage.removeItem('marketbd_custom_logo');
           }
-          if (localStorage.getItem('marketbd_sw_v15_flushed') !== '1') {
-            localStorage.setItem('marketbd_sw_v15_flushed', '1');
+          if (localStorage.getItem('marketbd_sw_v16_flushed') !== '1') {
+            localStorage.setItem('marketbd_sw_v16_flushed', '1');
             try {
               var rawClk = localStorage.getItem('marketbd_clock_settings_v1');
               if (rawClk) {
@@ -102,7 +102,7 @@
             if ('caches' in window) {
               caches.keys().then(function(names) {
                 names.forEach(function(n) {
-                  if (n !== 'marketbd-app-v15') caches.delete(n);
+                  if (n !== 'marketbd-app-v16') caches.delete(n);
                 });
               });
             }
@@ -116,7 +116,7 @@
       })();
     </script>
 
-    <!-- Safe Dynamic Module Recovery (Max 1 auto-reload per 15s, prevents infinite WebView reload loops) -->
+    <!-- Safe Dynamic Module Recovery (Max 1 auto-reload per 15s, purges stale SW caches on chunk/module 404) -->
     <script>
       (function() {
         function triggerSingleReload() {
@@ -125,7 +125,20 @@
             var last = parseInt(sessionStorage.getItem('marketbd_last_chunk_reload') || '0', 10);
             if (!last || now - last > 15000) {
               sessionStorage.setItem('marketbd_last_chunk_reload', String(now));
-              window.location.reload();
+              var cleanup = [];
+              if ('caches' in window) {
+                cleanup.push(caches.keys().then(function(names) {
+                  return Promise.all(names.map(function(n) { return caches.delete(n); }));
+                }).catch(function() {}));
+              }
+              if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+                cleanup.push(navigator.serviceWorker.getRegistrations().then(function(regs) {
+                  return Promise.all(regs.map(function(r) { return r.unregister(); }));
+                }).catch(function() {}));
+              }
+              Promise.all(cleanup).finally(function() {
+                window.location.reload();
+              });
             }
           } catch (e) {}
         }
@@ -133,11 +146,21 @@
           var msg = (err && (err.message || (err.reason && err.reason.message))) || String(err || '');
           if (
             msg.indexOf('Failed to fetch dynamically imported module') !== -1 ||
-            msg.indexOf('error loading dynamically imported module') !== -1
+            msg.indexOf('error loading dynamically imported module') !== -1 ||
+            msg.indexOf('Importing a module script failed') !== -1
           ) {
             triggerSingleReload();
           }
         }
+        window.addEventListener('error', function(event) {
+          var target = event && event.target;
+          if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+            var url = target.src || target.href || '';
+            if (url.indexOf('/assets/') !== -1 || url.indexOf('/src/main') !== -1) {
+              triggerSingleReload();
+            }
+          }
+        }, true);
         window.addEventListener('vite:preloadError', function(event) {
           event.preventDefault();
           triggerSingleReload();
