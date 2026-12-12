@@ -1,5 +1,5 @@
 // MarketBD Progressive Web App, Instant Asset Cache & Push Notification Service Worker
-const CACHE_NAME = 'marketbd-app-v16';
+const CACHE_NAME = 'marketbd-app-v17';
 const SHELL_PRECACHE = [
   '/logo.jpg',
   '/marketbd_logo.png',
@@ -87,7 +87,7 @@ self.addEventListener('fetch', (event) => {
 
   if (isBypassedRequest(url)) return;
 
-  // 1. Navigation requests: Clean Network-First (never abort slow cold-starts) -> offline fallback only
+  // 1. Navigation requests: Clean Network-First (never abort slow cold-starts) -> SPA root fallback on 404 or offline
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req, { cache: 'no-store' })
@@ -96,6 +96,12 @@ self.addEventListener('fetch', (event) => {
           if (res && res.ok && ct.includes('text/html') && url.origin === self.location.origin) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => {});
+            return res;
+          }
+          if (res && res.status === 404 && !/\.[a-z0-9]{1,6}$/i.test(url.pathname)) {
+            return fetch('/', { cache: 'no-store' }).catch(
+              () => caches.match('/').then((cachedRoot) => cachedRoot || res)
+            );
           }
           return res;
         })

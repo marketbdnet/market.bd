@@ -91,6 +91,38 @@ export function markProductDeletedInCache(productId: string) {
   cachedProductsList = cachedProductsList.filter(p => p && p.id !== productId);
 }
 
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+const TMP_AD_COMMENTS_FILE = path.join(os.tmpdir(), '.marketbd_ad_comments_v1.json');
+let cachedAdComments: any[] = [];
+
+export function loadAdCommentsStore(): any[] {
+  if (cachedAdComments.length > 0) return cachedAdComments;
+  try {
+    if (fs.existsSync(TMP_AD_COMMENTS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(TMP_AD_COMMENTS_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        cachedAdComments = parsed;
+        return cachedAdComments;
+      }
+    }
+  } catch {
+    // ignore corrupt tmp cache
+  }
+  return cachedAdComments;
+}
+
+export function saveAdCommentsStore(list: any[]): void {
+  cachedAdComments = list;
+  try {
+    fs.writeFileSync(TMP_AD_COMMENTS_FILE, JSON.stringify(list), 'utf-8');
+  } catch {
+    // ignore read-only fs errors
+  }
+}
+
 export function upsertProductInCache(product: any) {
   if (!product || !product.id) return;
   cachedDeletedIds.delete(product.id);
@@ -275,7 +307,7 @@ function offloadVercelProductImages(product: any) {
 }
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  applySafeCors(req, res, 'GET, POST, OPTIONS');
+  applySafeCors(req, res, 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
@@ -287,6 +319,44 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   try {
     const isAdmin = verifyAdminRequest(req);
     const caller = extractCaller(req);
+
+    const reqPath = String(req?.url || '').split('?')[0].toLowerCase();
+    const routeHint = String(
+      Array.isArray(req?.query?.__route) ? req.query.__route[0] : (req?.query?.__route || '')
+    ).toLowerCase();
+
+    if (routeHint === 'ad-comments' || reqPath.startsWith('/api/ad-comments')) {
+      if (!isAdmin) {
+        return res.status(403).json({ success: false, message: 'Forbidden: Only Admin can manage customer comments.' });
+      }
+      if (req.method === 'GET') {
+        const productId = typeof req.query?.productId === 'string' ? req.query.productId.trim() : '';
+        const allComments = loadAdCommentsStore();
+        const filtered = productId ? allComments.filter(c => c && c.productId === productId) : allComments;
+        return res.status(200).json({ success: true, count: filtered.length, data: filtered });
+      }
+      if (req.method === 'DELETE') {
+        const rawCmtId = Array.isArray(req.query?.commentId) ? req.query.commentId[0] : req.query?.commentId;
+        const urlCmtId = reqPath.replace(/^\/+api\/ad-comments\/?/, '').replace(/\/+$/, '');
+        const commentId = decodeURIComponent(String(rawCmtId || urlCmtId || '')).trim();
+        const list = loadAdCommentsStore();
+        const targetComment = list.find(c => c && c.id === commentId);
+        if (!targetComment) {
+          return res.status(404).json({ success: false, message: 'Comment not found' });
+        }
+        const remaining = list.filter(c => c && c.id !== commentId);
+        saveAdCommentsStore(remaining);
+        const remainingCount = remaining.filter(c => c && c.productId === targetComment.productId).length;
+        return res.status(200).json({
+          success: true,
+          commentId,
+          productId: targetComment.productId,
+          commentsCount: remainingCount,
+        });
+      }
+      return res.status(405).json({ success: false, message: 'Method not allowed' });
+    }
+
     const canonicalValid = await fetchFirestoreProducts();
 
     if (req.method === 'GET') {

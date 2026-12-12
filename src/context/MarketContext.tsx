@@ -75,6 +75,7 @@ import {
   resolveInitialActiveTab,
   shouldPreserveStoredAdminOverFirebase
 } from '../utils/adminSessionPersistence';
+import { parseAppRoute } from '../utils/appRouteResolver';
 
 const CATEGORY_STORAGE_KEY = 'marketbd_categories_v6_signature16';
 const CURRENT_CATEGORY_VERSION = 5;
@@ -2453,7 +2454,31 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }).catch(() => {});
     }
   };
-  const [filters, setFilters] = useState<FilterState>(defaultFilters);
+  const initialParsedRoute = React.useMemo(() => {
+    if (typeof window === 'undefined') return { tab: 'home' as const };
+    return parseAppRoute(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash
+    );
+  }, []);
+
+  const [filters, setFilters] = useState<FilterState>(() => {
+    if (
+      initialParsedRoute.tab === 'search' &&
+      (initialParsedRoute.category !== undefined ||
+        initialParsedRoute.subCategory !== undefined ||
+        initialParsedRoute.query !== undefined)
+    ) {
+      return {
+        ...defaultFilters,
+        ...(initialParsedRoute.category !== undefined ? { category: initialParsedRoute.category } : {}),
+        ...(initialParsedRoute.subCategory !== undefined ? { subCategory: initialParsedRoute.subCategory } : {}),
+        ...(initialParsedRoute.query !== undefined ? { query: initialParsedRoute.query } : {}),
+      };
+    }
+    return defaultFilters;
+  });
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [compareList, setCompareList] = useState<Product[]>([]);
   const [listingSnapshot, setListingSnapshot] = useState<ListingViewSnapshot>(DEFAULT_LISTING_SNAPSHOT);
@@ -2493,7 +2518,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       initialStoredUser,
       savedTab,
       window.location.pathname,
-      window.location.hash
+      window.location.hash,
+      window.location.search
     );
   }, [initialStoredUser]);
 
@@ -2532,6 +2558,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const setActiveTab = (tab: string) => {
     if (tab === 'home') {
+      pendingDeepLinkProductRef.current = null;
       navHistoryRef.current = [{ tab: 'home', scrollY: 0 }];
       pendingRestoreScrollRef.current = null;
       setTabHistory(['home']);
@@ -2541,6 +2568,14 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setActiveTabState('home');
       setSelectedProductState(null);
       syncPersistedActiveTab('home');
+      if (
+        typeof window !== 'undefined' &&
+        (window.location.pathname !== '/' || window.location.hash.startsWith('#/'))
+      ) {
+        try {
+          window.history.replaceState({ marketbdNav: true, tab: 'home' }, '', '/');
+        } catch {}
+      }
       return;
     }
 
@@ -2696,27 +2731,120 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => window.removeEventListener('popstate', handleBrowserPopState);
   }, []);
 
-  const navigateByNotificationUrl = React.useCallback((rawUrl?: string) => {
-    const rawTrimmed = String(rawUrl || '').trim().toLowerCase();
-    if (rawTrimmed === '/admin' || rawTrimmed === '#/admin' || rawTrimmed.endsWith('/admin')) {
-      setActiveTab('admin');
+  const pendingDeepLinkProductRef = React.useRef<string | null>(
+    initialParsedRoute.tab === 'product-details' && initialParsedRoute.productIdOrSlug
+      ? initialParsedRoute.productIdOrSlug
+      : null
+  );
+
+  const openDeepLinkedProduct = React.useCallback((productKey: string) => {
+    const key = String(productKey || '').trim();
+    if (!key) return;
+    const keyLower = key.toLowerCase();
+    const targetProd = productsRefForNav.current.find(
+      p => p.id === key || p.slug === key || String(p.slug || '').toLowerCase() === keyLower
+    );
+    if (targetProd) {
+      pendingDeepLinkProductRef.current = null;
+      selectedProductRef.current = targetProd;
+      setSelectedProductState(targetProd);
+      activeTabRef.current = 'product-details';
+      setActiveTabState('product-details');
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
+    pendingDeepLinkProductRef.current = key;
+    ensureCanonicalProducts()
+      .then(() => recomputeMergedProducts())
+      .catch(() => {});
+    fetch('/api/products?id=' + encodeURIComponent(key), {
+      cache: 'no-store',
+      headers: getApiAuthHeaders(currentUserRef.current, false),
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(json => {
+        const fetchedProd = json?.data;
+        if (fetchedProd && fetchedProd.id && pendingDeepLinkProductRef.current === key) {
+          pendingDeepLinkProductRef.current = null;
+          selectedProductRef.current = fetchedProd;
+          setSelectedProductState(fetchedProd);
+          activeTabRef.current = 'product-details';
+          setActiveTabState('product-details');
+        }
+      })
+      .catch(() => {});
+  }, [ensureCanonicalProducts, recomputeMergedProducts]);
+
+  useEffect(() => {
+    const pendingKey = pendingDeepLinkProductRef.current;
+    if (!pendingKey || products.length === 0) return;
+    const keyLower = pendingKey.toLowerCase();
+    const match = products.find(
+      p => p.id === pendingKey || p.slug === pendingKey || String(p.slug || '').toLowerCase() === keyLower
+    );
+    if (match) {
+      pendingDeepLinkProductRef.current = null;
+      selectedProductRef.current = match;
+      setSelectedProductState(match);
+      activeTabRef.current = 'product-details';
+      setActiveTabState('product-details');
+    }
+  }, [products]);
+
+  const navigateByNotificationUrl = React.useCallback((rawUrl?: string) => {
+    const rawStr = String(rawUrl || '').trim();
+    const normalizedInput = rawStr.startsWith('#/') || rawStr.startsWith('/') || /^https?:\/\//i.test(rawStr)
+      ? rawStr
+      : `/${rawStr}`;
+    const appRoute = parseAppRoute(normalizedInput, '', rawStr.startsWith('#/') ? rawStr : '');
+    if (appRoute.tab === 'product-details' && appRoute.productIdOrSlug) {
+      openDeepLinkedProduct(appRoute.productIdOrSlug);
+      return;
+    }
+    if (appRoute.tab === 'search') {
+      setFilters(prev => ({
+        ...prev,
+        ...(appRoute.category !== undefined ? { category: appRoute.category } : {}),
+        subCategory: appRoute.subCategory || '',
+        ...(appRoute.query !== undefined ? { query: appRoute.query } : {}),
+      }));
+      setActiveTab('search');
+      return;
+    }
+    if (appRoute.tab === 'chat') {
+      if (appRoute.threadId) {
+        storage.setItem('marketbd_target_chat_thread', appRoute.threadId);
+        window.dispatchEvent(new CustomEvent('marketbd:open_chat_thread', { detail: { threadId: appRoute.threadId } }));
+      }
+      setActiveTab('chat');
+      return;
+    }
+    if (appRoute.tab === 'dashboard') {
+      const subMap: Record<string, string> = {
+        payments: 'my-ads',
+        ads: 'my-ads',
+        profile: 'verification',
+        notifications: 'notifs'
+      };
+      const targetSub = subMap[appRoute.dashboardSubTab || 'notifications'] || 'notifs';
+      try {
+        window.sessionStorage?.setItem('marketbd_dashboard_subtab', targetSub);
+        window.dispatchEvent(new CustomEvent('marketbd:dashboard_subtab', { detail: { subTab: targetSub } }));
+      } catch {}
+      setActiveTab('dashboard');
+      return;
+    }
+    if (appRoute.tab !== 'home') {
+      setActiveTab(appRoute.tab);
+      return;
+    }
+
     const parsed = parseNotificationRoute(rawUrl);
     if (parsed.tab === 'product-details' && parsed.productId) {
-      const targetProd = productsRefForNav.current.find(
-        p => p.id === parsed.productId || p.slug === parsed.productId
-      );
-      if (targetProd) {
-        selectedProductRef.current = targetProd;
-        setSelectedProductState(targetProd);
-        activeTabRef.current = 'product-details';
-        setActiveTabState('product-details');
-        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-        return;
-      }
+      openDeepLinkedProduct(parsed.productId);
+      return;
     }
     if (parsed.tab === 'chat') {
       if (parsed.threadId) {
@@ -2741,8 +2869,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setActiveTab('dashboard');
       return;
     }
-    setActiveTab('home');
-  }, []);
+    setActiveTab(parsed.tab || 'home');
+  }, [openDeepLinkedProduct]);
 
   // Listen for notification click deep-link events (Banner, ServiceWorker, Android WebView, URL ?notif_url / hash)
   useEffect(() => {
@@ -2764,11 +2892,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     window.addEventListener('marketbd:navigate_notification', handleCustomNavigate);
     navigator.serviceWorker?.addEventListener?.('message', handleSwMessage);
 
-    // Check URL ?notif_url=... or #/... on cold start once products are available
+    // Check URL ?notif_url=..., /ad/:slug, /product/:slug, or #/... on cold start
     const urlParams = new URLSearchParams(window.location.search);
     const notifUrlParam = urlParams.get('notif_url');
     const initialHash = window.location.hash;
-    const candidateRoute = notifUrlParam || (initialHash && initialHash.startsWith('#/') ? initialHash : '');
+    const candidateRoute =
+      notifUrlParam ||
+      (initialHash && initialHash.startsWith('#/') ? initialHash : '') ||
+      (initialParsedRoute.tab === 'product-details' && initialParsedRoute.productIdOrSlug
+        ? `/ad/${encodeURIComponent(initialParsedRoute.productIdOrSlug)}`
+        : '');
     if (candidateRoute) {
       const timer = setTimeout(() => {
         navigateByNotificationUrl(candidateRoute);
@@ -2779,7 +2912,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
           } catch {}
         }
-      }, 350);
+      }, 60);
       return () => {
         clearTimeout(timer);
         window.removeEventListener('marketbd:navigate_notification', handleCustomNavigate);
@@ -2791,7 +2924,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       window.removeEventListener('marketbd:navigate_notification', handleCustomNavigate);
       navigator.serviceWorker?.removeEventListener?.('message', handleSwMessage);
     };
-  }, [navigateByNotificationUrl]);
+  }, [navigateByNotificationUrl, initialParsedRoute]);
 
   // Product Reactions State (Zero dummy reacts; only real user reactions are stored & synced)
   const [reactions, setReactions] = useState<Record<string, ProductReaction>>(() =>

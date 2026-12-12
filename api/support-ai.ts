@@ -33,11 +33,62 @@ export function classifySupportRuleFallback(question: string): SupportTier {
   return 'simple';
 }
 
+async function handleGeneralAiAssistant(req: VercelRequest | any, res: VercelResponse | any) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    return res.status(405).json({ success: false, message: 'POST only' });
+  }
+  try {
+    const body = safeParseJsonBody(req);
+    const query = String(body?.prompt || body?.userQuery || '').trim();
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+      return res.status(200).json({
+        success: true,
+        reply: `[এআই বার্তা (API Key ছাড়াই কাজ করছে)]: মার্কেট বিডি তে আপনাকে স্বাগতম! \nআপনি "${query}" লিখে সার্চ করেছেন। আমাদের প্ল্যাটফর্মে ঢাকা, চট্টগ্রাম, সিলেট সহ বাংলাদেশের ৬৪টি জেলায় দ্রুত গাড়ি, মোবাইল, ফ্ল্যাট, ল্যাপটপ এবং রকমারি বই ক্রয় ও বিক্রয় করতে পারবেন।`,
+      });
+    }
+
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    const systemInstruction =
+      'You are "Market BD Smart AI Assistant" (মার্কেট বিডি এআই সহকারী), an intelligent marketplace deal advisor & listing writer for Bangladesh\'s premier verified online marketplace MarketBD.Net. Respond in friendly, natural Bengali (বাংলা) or English as requested. Provide concise price estimates in Bangladeshi Taka (৳), smart deal tips, or generate high-converting ad descriptions for sellers. Keep formatting bulleted and easy to read.';
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: query || 'MarketBD help',
+      config: { systemInstruction },
+    });
+
+    return res.status(200).json({
+      success: true,
+      reply: response.text || '',
+    });
+  } catch (error: any) {
+    console.error('ai-assistant Gemini API error:', error);
+    return res.status(200).json({
+      success: false,
+      reply:
+        'ক্ষমা করবেন, এআই সার্ভারে কিছুটা সমস্যা দেখা দিয়েছে। তবে আপনি সাধারণ সার্চ অ্যান্ড ফিল্টার অপশন দিয়ে আপনার প্রয়োজনীয় প্রোডাক্টটি খুঁজে পেতে পারেন।',
+    });
+  }
+}
+
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   const reqPath = String(req?.url || '').split('?')[0].toLowerCase();
   const routeHint = String(req?.query?.__route || '').toLowerCase();
   if (routeHint === 'tickets' || reqPath.endsWith('/support-tickets')) {
     return supportTicketsHandler(req, res);
+  }
+  if (routeHint === 'ai-assistant' || reqPath.endsWith('/ai-assistant')) {
+    return handleGeneralAiAssistant(req, res);
   }
 
   res.setHeader('Cache-Control', 'no-store');

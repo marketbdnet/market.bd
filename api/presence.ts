@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { safeParseJsonBody } from './_lib/http.js';
+import { handleChatsRoute } from './_lib/chatsHandler.js';
 
 export const PRESENCE_SESSION_TTL_MS = 120_000; // 2 minutes active session window
 
@@ -100,20 +101,42 @@ export function clearAllPresenceSessionsForTest(): void {
   activeSessions.clear();
 }
 
-export default function handler(req: VercelRequest | any, res: VercelResponse | any) {
+export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-user-id, x-user-email, x-user-phone');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   const reqPath = String(req?.url || '').split('?')[0].toLowerCase();
-  const routeHint = String(req?.query?.__route || '').toLowerCase();
+  const routeHint = String(
+    Array.isArray(req?.query?.__route) ? req.query.__route[0] : (req?.query?.__route || '')
+  ).toLowerCase();
+
+  if (routeHint === 'games-health' || reqPath.endsWith('/games/health')) {
+    return res.status(200).json({
+      success: true,
+      transport: 'serverless',
+      wsPath: null,
+      fallback: 'local_or_ai',
+    });
+  }
+
   if (routeHint === 'health' || reqPath.endsWith('/health')) {
-    return res.status(200).json({ status: 'ok', name: 'MarketBD.Net Production API' });
+    const stats = computePresenceStats();
+    return res.status(200).json({
+      status: 'ok',
+      name: 'MarketBD.Net Enterprise API',
+      activeConnections: 0,
+      ...stats,
+    });
+  }
+
+  if (routeHint === 'chats' || reqPath === '/api/chats' || reqPath.startsWith('/api/chats/')) {
+    return handleChatsRoute(req, res);
   }
 
   try {

@@ -13,6 +13,7 @@ import { MaintenanceScreen } from './components/Maintenance/MaintenanceScreen';
 import { MasterLockdownScreen } from './components/Maintenance/MasterLockdownScreen';
 import { WelcomeIntroSplash } from './components/Common/WelcomeIntroSplash';
 import { isEffectiveAdmin } from './utils/authOwnership';
+import { parseAppRoute } from './utils/appRouteResolver';
 import { ArrowLeft, ArrowRight, Home, Wrench, ShieldAlert, CheckCircle2, Zap } from 'lucide-react';
 
 // Resilient dynamic chunk loader that retries once and gracefully falls back without crashing
@@ -63,6 +64,7 @@ const MainContent: React.FC = () => {
   const {
     activeTab,
     setActiveTab,
+    setFilters,
     selectedProduct,
     goBack,
     canGoBack,
@@ -92,8 +94,10 @@ const MainContent: React.FC = () => {
   setActiveTabRef.current = setActiveTab;
   const activeTabRef = React.useRef(activeTab);
   activeTabRef.current = activeTab;
+  const setFiltersRef = React.useRef(setFilters);
+  setFiltersRef.current = setFilters;
 
-  // Sync URL pathname with activeTab on initial mount and non-in-app browser navigation
+  // Sync URL pathname, query, and hash with activeTab on initial mount, hashchange, and popstate
   React.useEffect(() => {
     const applyTargetTab = (target: string) => {
       if (activeTabRef.current !== target) {
@@ -101,29 +105,63 @@ const MainContent: React.FC = () => {
       }
     };
     const syncFromPath = () => {
-      const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
-      const hash = (window.location.hash || '').toLowerCase();
-      if (path === '/admin' || hash === '#/admin') {
-        applyTargetTab('admin');
-      } else if (path === '/about' || path === '/contact') {
-        applyTargetTab('about');
-      } else if (path === '/privacy' || path === '/privacy-policy') {
-        applyTargetTab('privacy');
-      } else if (path === '/terms' || path === '/terms-of-service') {
-        applyTargetTab('terms');
-      } else if (path === '/help') {
-        applyTargetTab('help');
-      } else if (path === '/games' || path.startsWith('/games/')) {
-        applyTargetTab('games');
+      const parsed = parseAppRoute(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      );
+      if (parsed.tab === 'product-details' && parsed.productIdOrSlug) {
+        window.dispatchEvent(
+          new CustomEvent('marketbd:navigate_notification', {
+            detail: { url: `/ad/${encodeURIComponent(parsed.productIdOrSlug)}` },
+          })
+        );
+        return;
+      }
+      if (parsed.tab === 'search') {
+        if (
+          parsed.category !== undefined ||
+          parsed.subCategory !== undefined ||
+          parsed.query !== undefined
+        ) {
+          setFiltersRef.current(prev => ({
+            ...prev,
+            ...(parsed.category !== undefined ? { category: parsed.category } : {}),
+            subCategory: parsed.subCategory || '',
+            ...(parsed.query !== undefined ? { query: parsed.query } : {}),
+          }));
+        }
+        applyTargetTab('search');
+        return;
+      }
+      if (parsed.tab === 'chat' && parsed.threadId) {
+        window.dispatchEvent(
+          new CustomEvent('marketbd:navigate_notification', {
+            detail: { url: `/chat/${encodeURIComponent(parsed.threadId)}` },
+          })
+        );
+        return;
+      }
+      if (parsed.tab !== 'home') {
+        applyTargetTab(parsed.tab);
       }
     };
     const handlePathPopState = (e: PopStateEvent) => {
       if (e.state?.marketbdNav) return;
       syncFromPath();
     };
+    const handleHashChange = () => {
+      if ((window.location.hash || '').startsWith('#/')) {
+        syncFromPath();
+      }
+    };
     syncFromPath();
     window.addEventListener('popstate', handlePathPopState);
-    return () => window.removeEventListener('popstate', handlePathPopState);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('popstate', handlePathPopState);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, []);
 
   const prevActiveTabRef = React.useRef(activeTab);
@@ -202,6 +240,7 @@ const MainContent: React.FC = () => {
       return language === 'bn' ? 'পণ্যের বিবরণ' : 'Product Details';
     }
     switch (activeTab) {
+      case 'all-ads':
       case 'search':
         return language === 'bn' ? 'বিজ্ঞাপন সমূহ' : 'Search Listings';
       case 'post-ad':
@@ -234,6 +273,7 @@ const MainContent: React.FC = () => {
     switch (activeTab) {
       case 'home':
         return <HomePage />;
+      case 'all-ads':
       case 'search':
         return <SearchPage />;
       case 'product-details':

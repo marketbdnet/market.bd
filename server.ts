@@ -2212,6 +2212,17 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     });
   });
 
+  const gamesWsHub = attachGamesWebSocketServer();
+
+  app.get('/api/games/health', (_req, res) => {
+    res.json({
+      success: true,
+      transport: 'persistent_ws',
+      wsPath: '/ws/games',
+      activeRooms: gamesWsHub.getActiveRoomCount(),
+    });
+  });
+
   // Helper to locate a real non-empty APK binary on local storage
   const findLocalApkFile = (requestedName = 'MarketBD.apk'): string | null => {
     const cleanFilename = path.basename(requestedName || 'MarketBD.apk');
@@ -2584,6 +2595,8 @@ Sitemap: https://marketbd.net/sitemap.xml`;
     }
   };
 
+  const STATIC_FILE_EXT_REGEX = /\.(?:js|mjs|cjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|otf|json|xml|txt|webmanifest|apk|mobileconfig|aab|zip|mp3|mp4|webm|wav|pdf|tsx?|jsx?)(?:\?.*)?$/i;
+
   // Vite middleware for development vs static serve for production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -2594,12 +2607,13 @@ Sitemap: https://marketbd.net/sitemap.xml`;
     // Handle HTML page requests with SSR SEO injection in dev
     app.use(async (req, res, next) => {
       const url = req.originalUrl || req.url;
+      const pathnameOnly = url.split('?')[0];
       const isHtmlRoute = (req.method === 'GET' || req.method === 'HEAD') &&
-        (req.headers.accept?.includes('text/html') || !url.includes('.')) &&
-        !url.startsWith('/api') &&
-        !url.startsWith('/@') &&
-        !url.startsWith('/src') &&
-        !url.startsWith('/node_modules');
+        (req.headers.accept?.includes('text/html') || !STATIC_FILE_EXT_REGEX.test(pathnameOnly)) &&
+        !pathnameOnly.startsWith('/api') &&
+        !pathnameOnly.startsWith('/@') &&
+        !pathnameOnly.startsWith('/src') &&
+        !pathnameOnly.startsWith('/node_modules');
 
       if (isHtmlRoute) {
         try {
@@ -2640,7 +2654,8 @@ Sitemap: https://marketbd.net/sitemap.xml`;
     // Pre-rendered HTML for root and SPA routes
     app.get('*', (req, res, next) => {
       const url = req.originalUrl || req.url;
-      if (url.startsWith('/api') || url.startsWith('/assets') || (url.includes('.') && !url.endsWith('.html'))) {
+      const pathnameOnly = url.split('?')[0];
+      if (pathnameOnly.startsWith('/api') || pathnameOnly.startsWith('/assets') || STATIC_FILE_EXT_REGEX.test(pathnameOnly)) {
         return next();
       }
       const distIndex = path.join(distPath, 'index.html');
@@ -2679,16 +2694,6 @@ Sitemap: https://marketbd.net/sitemap.xml`;
   const callClients = new Map<string, CallSignalingClient>();
   const activeCallSessions = new Map<string, ActiveCallSession>();
   const wssCall = new WebSocketServer({ noServer: true });
-  const gamesWsHub = attachGamesWebSocketServer();
-
-  app.get('/api/games/health', (_req, res) => {
-    res.json({
-      success: true,
-      transport: 'persistent_ws',
-      wsPath: '/ws/games',
-      activeRooms: gamesWsHub.getActiveRoomCount(),
-    });
-  });
 
   const sendWsJson = (ws: WebSocket | undefined, payload: Record<string, any>) => {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;

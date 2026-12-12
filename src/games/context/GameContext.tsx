@@ -35,7 +35,12 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-export function parseGameSlugFromPath(pathname: string): GameSlug | null {
+export function parseGameSlugFromPath(pathname: string, hash: string = ''): GameSlug | null {
+  const normalizedHash = String(hash || '').trim().toLowerCase().replace(/^#/, '').replace(/\/+$/, '');
+  if (normalizedHash.startsWith('/games/')) {
+    const candidate = normalizedHash.slice('/games/'.length).split('/')[0];
+    if (isValidGameSlug(candidate)) return candidate;
+  }
   if (!pathname) return null;
   const normalized = pathname.toLowerCase().replace(/\/+$/, '');
   if (!normalized.startsWith('/games/')) return null;
@@ -56,7 +61,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [activeSlug, setActiveSlug] = useState<GameSlug | null>(() => {
     if (typeof window === 'undefined') return null;
-    return parseGameSlugFromPath(window.location.pathname);
+    return parseGameSlugFromPath(window.location.pathname, window.location.hash);
   });
 
   const [isMuted, setIsMuted] = useState<boolean>(() => gameAudioEngine.isMuted());

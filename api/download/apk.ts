@@ -276,15 +276,33 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     return res.status(200).end();
   }
 
+  const uploadMode =
+    String(Array.isArray(req?.query?.mode) ? req.query.mode[0] : (req?.query?.mode || '')).toLowerCase() === 'upload' ||
+    reqPath.endsWith('/upload-apk');
+
+  if (req.method === 'POST' && uploadMode) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(413).json({
+      ok: false,
+      code: 'SERVERLESS_UPLOAD_LIMIT',
+      error:
+        'Vercel serverless functions restrict direct binary uploads to 4.5 MB. Please upload MarketBD.apk to GitHub Releases or Google Drive and save the link in Admin -> App Update.',
+    });
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
   }
 
   const queryMode = String(Array.isArray(req?.query?.mode) ? req.query.mode[0] : (req?.query?.mode || '')).toLowerCase();
   const isStatusMode = queryMode === 'status' || String(req?.url || '').split('?')[0].endsWith('/apk-status');
+  const requestedFilenameRaw = Array.isArray(req?.query?.filename) ? req.query.filename[0] : req?.query?.filename;
+  const requestedFilename = path.basename(String(requestedFilenameRaw || 'MarketBD.apk').trim() || 'MarketBD.apk');
 
   // 1. Check local filesystem APK (public/, downloads/, or /tmp/ fallback)
   const localCandidates = [
+    path.join(process.cwd(), 'public', requestedFilename),
+    path.join(process.cwd(), 'public', 'downloads', requestedFilename),
     path.join(process.cwd(), 'public', 'MarketBD.apk'),
     path.join(process.cwd(), 'public', 'downloads', 'MarketBD.apk'),
     '/tmp/MarketBD.apk'

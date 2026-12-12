@@ -128,14 +128,21 @@ export const HomepageBannerAdSlot: React.FC<HomepageBannerAdSlotProps> = ({
       return;
     }
 
-    // Smooth internal route handling
+    const isFileDownload =
+      link.startsWith('/api/') ||
+      /\.(apk|mobileconfig|pdf|zip|jpg|png)$/i.test(link.split('?')[0]);
+
+    // Smooth internal route handling for both #/... and /... paths
     if (link.startsWith('#/')) {
       e.preventDefault();
-      if (link === '#/all-ads') {
-        setActiveTab('all-ads');
+      if (link === '#/all-ads' || link === '#/search') {
+        setActiveTab('search');
       } else {
-        window.location.hash = link;
+        window.dispatchEvent(new CustomEvent('marketbd:navigate_notification', { detail: { url: link } }));
       }
+    } else if (link.startsWith('/') && !isFileDownload) {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('marketbd:navigate_notification', { detail: { url: link } }));
     }
   };
 

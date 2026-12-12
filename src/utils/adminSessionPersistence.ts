@@ -1,6 +1,7 @@
 import { UserProfile } from '../types';
 import { ADMIN_SUPPORT_PHONE, isAuthorizedAdminEmail, isFirebaseAdminUser } from '../lib/firebase';
 import { isEffectiveAdmin, normalizePhoneDigits } from './authOwnership';
+import { parseAppRoute } from './appRouteResolver';
 
 export interface FirebaseUserLike {
   uid: string;
@@ -95,19 +96,18 @@ export function resolveInitialActiveTab(
   initialStoredUser: UserProfile | null,
   savedTab: string | null | undefined,
   pathname: string = '',
-  hash: string = ''
+  hash: string = '',
+  search: string = ''
 ): string {
-  const cleanPath = pathname.toLowerCase().replace(/\/$/, '');
-  const cleanHash = hash.toLowerCase();
-  if (
-    cleanPath === '/admin' ||
-    cleanHash === '#/admin' ||
-    cleanPath.includes('adminlogin') ||
-    cleanHash.includes('adminlogin')
-  ) {
+  const parsed = parseAppRoute(pathname, search, hash);
+  if (parsed.tab === 'admin') {
     return 'admin';
   }
+  if (parsed.tab !== 'home' && parsed.tab !== 'product-details') {
+    return parsed.tab;
+  }
   if (
+    parsed.tab === 'home' &&
     savedTab === 'admin' &&
     isEffectiveAdmin(Boolean(initialStoredUser), initialStoredUser, initialStoredUser?.role)
   ) {

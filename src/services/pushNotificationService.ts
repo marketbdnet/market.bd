@@ -29,9 +29,24 @@ export interface PushNotificationPayload {
 }
 
 export interface ParsedNotificationRoute {
-  tab: 'product-details' | 'chat' | 'dashboard' | 'home';
+  tab:
+    | 'product-details'
+    | 'chat'
+    | 'dashboard'
+    | 'search'
+    | 'games'
+    | 'about'
+    | 'privacy'
+    | 'terms'
+    | 'help'
+    | 'post-ad'
+    | 'compare'
+    | 'admin'
+    | 'home';
   productId?: string;
   threadId?: string;
+  category?: string;
+  query?: string;
   dashboardSubTab?: 'ads' | 'payments' | 'notifications' | 'profile';
 }
 
@@ -43,37 +58,64 @@ export function parseNotificationRoute(rawUrl?: string | null): ParsedNotificati
     .replace(/^#/, '')
     .replace(/^\/+/, '');
 
-  if (!cleaned || cleaned === 'home') {
+  const [pathOnly, queryOnly = ''] = cleaned.split('?');
+  const pathLower = pathOnly.toLowerCase().replace(/\/+$/, '');
+
+  if (!pathLower || pathLower === 'home') {
     return { tab: 'home' };
   }
-  if (cleaned.startsWith('product/')) {
-    const productId = decodeURIComponent(cleaned.slice('product/'.length).split('?')[0] || '').trim();
+  if (pathLower === 'admin' || pathLower === 'adminlogin') {
+    return { tab: 'admin' };
+  }
+  if (pathLower.startsWith('product/')) {
+    const productId = decodeURIComponent(pathOnly.slice('product/'.length).split('/')[0] || '').trim();
     return productId ? { tab: 'product-details', productId } : { tab: 'home' };
   }
-  if (cleaned.startsWith('ad/')) {
-    const productId = decodeURIComponent(cleaned.slice('ad/'.length).split('?')[0] || '').trim();
+  if (pathLower.startsWith('ad/')) {
+    const productId = decodeURIComponent(pathOnly.slice('ad/'.length).split('/')[0] || '').trim();
     return productId ? { tab: 'product-details', productId } : { tab: 'home' };
   }
-  if (cleaned.startsWith('chat/')) {
-    const threadId = decodeURIComponent(cleaned.slice('chat/'.length).split('?')[0] || '').trim();
+  if (pathLower.startsWith('category/')) {
+    const category = decodeURIComponent(pathOnly.slice('category/'.length).split('/')[0] || '').trim();
+    return { tab: 'search', category: category === 'all' ? '' : category };
+  }
+  if (pathLower === 'all-ads' || pathLower === 'search' || pathLower === 'ads') {
+    const params = new URLSearchParams(queryOnly);
+    return {
+      tab: 'search',
+      ...(params.get('category') ? { category: params.get('category') || '' } : {}),
+      ...(params.get('q') ? { query: params.get('q') || '' } : {}),
+    };
+  }
+  if (pathLower === 'games' || pathLower.startsWith('games/')) {
+    return { tab: 'games' };
+  }
+  if (pathLower === 'post-ad') return { tab: 'post-ad' };
+  if (pathLower === 'compare') return { tab: 'compare' };
+  if (pathLower === 'about' || pathLower === 'contact') return { tab: 'about' };
+  if (pathLower === 'privacy' || pathLower === 'privacy-policy') return { tab: 'privacy' };
+  if (pathLower === 'terms' || pathLower === 'terms-of-service') return { tab: 'terms' };
+  if (pathLower === 'help') return { tab: 'help' };
+  if (pathLower.startsWith('chat/')) {
+    const threadId = decodeURIComponent(pathOnly.slice('chat/'.length).split('/')[0] || '').trim();
     return { tab: 'chat', threadId: threadId || undefined };
   }
-  if (cleaned === 'chat') {
+  if (pathLower === 'chat') {
     return { tab: 'chat' };
   }
-  if (cleaned.startsWith('dashboard/payments')) {
+  if (pathLower.startsWith('dashboard/payments')) {
     return { tab: 'dashboard', dashboardSubTab: 'payments' };
   }
-  if (cleaned.startsWith('dashboard/ads')) {
+  if (pathLower.startsWith('dashboard/ads')) {
     return { tab: 'dashboard', dashboardSubTab: 'ads' };
   }
-  if (cleaned.startsWith('dashboard/security')) {
+  if (pathLower.startsWith('dashboard/security')) {
     return { tab: 'dashboard', dashboardSubTab: 'profile' };
   }
-  if (cleaned.startsWith('dashboard/notifications')) {
+  if (pathLower.startsWith('dashboard/notifications')) {
     return { tab: 'dashboard', dashboardSubTab: 'notifications' };
   }
-  if (cleaned.startsWith('dashboard')) {
+  if (pathLower.startsWith('dashboard')) {
     return { tab: 'dashboard', dashboardSubTab: 'notifications' };
   }
   return { tab: 'home' };

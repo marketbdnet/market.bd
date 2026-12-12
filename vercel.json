@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
+  "framework": "vite",
+  "outputDirectory": "dist",
   "trailingSlash": false,
   "redirects": [
     {
@@ -149,6 +150,18 @@
       "destination": "/api/download/apk?from=static"
     },
     {
+      "source": "/marketbd-release-v2.5.0.apk",
+      "destination": "/api/download/apk?from=static"
+    },
+    {
+      "source": "/downloads/:filename",
+      "destination": "/api/download/apk?filename=:filename"
+    },
+    {
+      "source": "/api/download/apk/:filename",
+      "destination": "/api/download/apk?filename=:filename"
+    },
+    {
       "source": "/MarketBD.mobileconfig",
       "destination": "/api/download/apk?__platform=ios"
     },
@@ -161,6 +174,26 @@
       "destination": "/api/download/apk?mode=status"
     },
     {
+      "source": "/api/upload-apk",
+      "destination": "/api/download/apk?mode=upload"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/presence?__route=health"
+    },
+    {
+      "source": "/api/games/health",
+      "destination": "/api/presence?__route=games-health"
+    },
+    {
+      "source": "/api/chats",
+      "destination": "/api/presence?__route=chats"
+    },
+    {
+      "source": "/api/chats/:sub*",
+      "destination": "/api/presence?__route=chats&__sub=:sub*"
+    },
+    {
       "source": "/api/notify",
       "destination": "/api/push?__route=notify"
     },
@@ -169,15 +202,63 @@
       "destination": "/api/support-ai?__route=tickets"
     },
     {
+      "source": "/api/ai-assistant",
+      "destination": "/api/support-ai?__route=ai-assistant"
+    },
+    {
+      "source": "/api/products/:id/view",
+      "destination": "/api/products/:id?__sub=view"
+    },
+    {
+      "source": "/api/products/:id/comments",
+      "destination": "/api/products/:id?__sub=comments"
+    },
+    {
+      "source": "/api/ad-comments",
+      "destination": "/api/products?__route=ad-comments"
+    },
+    {
+      "source": "/api/ad-comments/:commentId",
+      "destination": "/api/products?__route=ad-comments&commentId=:commentId"
+    },
+    {
       "source": "/api/admin/staff/:id",
       "destination": "/api/admin/staff?id=:id"
+    },
+    {
+      "source": "/api/admin/session",
+      "destination": "/api/admin-auth?__route=session"
+    },
+    {
+      "source": "/api/admin/roles",
+      "destination": "/api/admin-auth?__route=roles"
+    },
+    {
+      "source": "/api/admin/security/events",
+      "destination": "/api/admin-auth?__route=security-events"
+    },
+    {
+      "source": "/api/admin/verify-sensitive",
+      "destination": "/api/admin-auth?__route=verify-sensitive"
+    },
+    {
+      "source": "/api/admin/unlock-lockdown",
+      "destination": "/api/admin-auth?__route=unlock-lockdown"
+    },
+    {
+      "source": "/api/admin/logs",
+      "destination": "/api/admin-auth?__route=logs"
     },
     {
       "source": "/api/banners",
       "destination": "/api/sync/state?__route=banners"
     },
     {
-      "source": "/((?!assets/|api/|MarketBD\\.apk|MarketBD\\.mobileconfig|favicon\\.ico|favicon\\.png|favicon\\.jpg|favicon-.*\\.png|apple-touch-icon\\.png|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
+      "source": "/api/sitemap",
+      "destination": "/sitemap.xml"
+    },
+    {
+      "source": "/((?!assets/|api/|MarketBD\\.apk|MarketBD\\.mobileconfig|marketbd-release-.*\\.apk|downloads/|google[a-z0-9]+\\.html|favicon\\.ico|favicon\\.png|favicon\\.jpg|favicon-.*\\.png|apple-touch-icon\\.png|icon-.*\\.png|marketbd_logo\\..*|logo\\.jpg|marketbd-og-banner\\.jpg|manifest\\.json|robots\\.txt|sitemap\\.xml|sw\\.js|firebase-messaging-sw\\.js)(?!.*\\.(?:js|mjs|cjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|otf|json|xml|txt|webmanifest|apk|mobileconfig|aab|zip|mp3|mp4|webm|wav|pdf)$).*)",
       "destination": "/index.html"
     }
   ]
