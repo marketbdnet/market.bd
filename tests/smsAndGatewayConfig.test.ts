@@ -6,8 +6,10 @@ import smsHandler, {
   SMS_PROVIDER_PRESETS,
   dispatchSmsByProvider,
   enforceOneWaySenderId,
+  hintFor,
   isReplyablePhoneNumber,
   normalizePhone,
+  parseGatewayJsonPayload,
 } from '../api/sms';
 import { sendTransactionalEmail } from '../api/_lib/mailer';
 import paymentGatewayHandler from '../api/payment-gateway';
@@ -602,6 +604,99 @@ describe('Unified SMS Provider & Payment Gateway Config APIs', () => {
       else process.env.RESEND_API_KEY = prevResend;
       if (prevFrom === undefined) delete process.env.EMAIL_FROM;
       else process.env.EMAIL_FROM = prevFrom;
+    }
+  });
+
+  it('recovers embedded JSON after upstream PHP Warning prefixes and sanitizes pure PHP/Composer crash HTML cleanly', async () => {
+    const phpWarningPrefix =
+      '<br />\n<b>Warning</b>: require(/www/wwwroot/bulksmsdhaka.net/vendor/composer/../symfony/polyfill-php85/bootstrap.php): Failed to open stream: No such file or directory in <b>/www/wwwroot/bulksmsdhaka.net/vendor/composer/autoload_real.php</b> on line <b>41</b><br />\n';
+
+    const parsedBal = parseGatewayJsonPayload(
+      `${phpWarningPrefix}{"Status":"1000","Success":"true","Balance":"245.50"}`
+    );
+    expect(parsedBal).toEqual({ Status: '1000', Success: 'true', Balance: '245.50' });
+
+    const fatalOnlyRaw = `${phpWarningPrefix}<br />\n<b>Fatal error</b>: Uncaught Error: Failed opening required '/www/wwwroot/bulksmsdhaka.net/vendor/symfony/polyfill-php85/bootstrap.php'`;
+    expect(parseGatewayJsonPayload(fatalOnlyRaw)).toBeNull();
+
+    const cleanHint = hintFor({ httpStatus: 200, json: null, raw: fatalOnlyRaw });
+    expect(cleanHint).not.toContain('<b>');
+    expect(cleanHint).not.toContain('<br');
+    expect(cleanHint).toContain('bulksmsdhaka.net');
+    expect(cleanHint).toContain('PHP/Composer');
+
+    const prevFetch = globalThis.fetch;
+    const prevKey = process.env.SMS_API_KEY;
+    const prevSecrets = fs.existsSync(SECRETS_FILE) ? fs.readFileSync(SECRETS_FILE, 'utf-8') : null;
+    if (fs.existsSync(SECRETS_FILE)) fs.unlinkSync(SECRETS_FILE);
+    process.env.SMS_API_KEY = 'php-warning-test-key';
+
+    let gatewayCalls = 0;
+    (globalThis as any).fetch = async (url: string) => {
+      const s = String(url);
+      if (s.includes('firestore.googleapis.com')) {
+        return { ok: true, status: 200, json: async () => ({ fields: {} }), text: async () => '{}' };
+      }
+      gatewayCalls++;
+      if (s.includes('getBalance')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => `${phpWarningPrefix}{"Status":"1000","Success":"true","Balance":"120.00"}`,
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () => `${phpWarningPrefix}{"Status":"1000","Success":"true","Message":"OTP Send Successful"}`,
+      };
+    };
+
+    try {
+      const balRes = createMockRes();
+      await smsHandler(
+        {
+          method: 'POST',
+          headers: { authorization: `Bearer ${signAdminToken()}` },
+          body: { action: 'balance' },
+        },
+        balRes.res
+      );
+      expect(balRes.statusCode).toBe(200);
+      expect(balRes.body.ok).toBe(true);
+      expect(balRes.body.balance).toBe('120.00');
+
+      // Now simulate fatal Composer crash with NO JSON at all during send_otp -> stops immediately without spamming 6 retries
+      gatewayCalls = 0;
+      (globalThis as any).fetch = async (url: string) => {
+        const s = String(url);
+        if (s.includes('firestore.googleapis.com')) {
+          return { ok: true, status: 200, json: async () => ({ fields: {} }), text: async () => '{}' };
+        }
+        gatewayCalls++;
+        return { ok: true, status: 200, text: async () => fatalOnlyRaw };
+      };
+
+      const otpCrashRes = createMockRes();
+      await smsHandler(
+        {
+          method: 'POST',
+          headers: {},
+          body: { action: 'send_otp', phone: '01711223344' },
+        },
+        otpCrashRes.res
+      );
+      expect(otpCrashRes.statusCode).toBe(424);
+      expect(otpCrashRes.body.ok).toBe(false);
+      expect(otpCrashRes.body.hint).toContain('bulksmsdhaka.net');
+      expect(otpCrashRes.body.hint).not.toContain('<b>');
+      // 1 balance check + 1 single stopped dispatch attempt = 2 calls (not 6+ redundant retries)
+      expect(gatewayCalls).toBeLessThanOrEqual(2);
+    } finally {
+      (globalThis as any).fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.SMS_API_KEY;
+      else process.env.SMS_API_KEY = prevKey;
+      if (prevSecrets !== null) fs.writeFileSync(SECRETS_FILE, prevSecrets, 'utf-8');
     }
   });
 });

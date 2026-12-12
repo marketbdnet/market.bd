@@ -644,6 +644,130 @@ const GATEWAY_HINTS: Record<string, string> = {
   '1003': 'রিকোয়েস্ট ব্যর্থ হয়েছে।',
 };
 
+export function stripHtmlTags(raw: string): string {
+  return String(raw || '')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, ' ')
+    .replace(/<[^>]*>?/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseGatewayJsonPayload(rawText: string): any {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      // Fall through to scan for embedded JSON around PHP warnings/notices
+    }
+  }
+
+  let attempts = 0;
+  let fallbackParsed: any = null;
+
+  for (let i = 0; i < trimmed.length && attempts < 40; i++) {
+    const ch = trimmed[i];
+    if (ch !== '{' && ch !== '[') continue;
+    attempts++;
+
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+
+    for (let j = i; j < trimmed.length; j++) {
+      const c = trimmed[j];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (c === '\\') {
+          escaped = true;
+        } else if (c === '"') {
+          inString = false;
+        }
+        continue;
+      }
+
+      if (c === '"') {
+        inString = true;
+      } else if (c === '{' || c === '[') {
+        depth++;
+      } else if (c === '}' || c === ']') {
+        depth--;
+        if (depth === 0) {
+          const candidate = trimmed.slice(i, j + 1);
+          try {
+            const parsed = JSON.parse(candidate);
+            if (parsed && typeof parsed === 'object') {
+              const target = Array.isArray(parsed) ? parsed[0] : parsed;
+              if (
+                target &&
+                typeof target === 'object' &&
+                ('Status' in target ||
+                  'Success' in target ||
+                  'success' in target ||
+                  'Balance' in target ||
+                  'balance' in target ||
+                  'response_code' in target ||
+                  'status_code' in target ||
+                  'status' in target ||
+                  'error' in target ||
+                  'Message' in target)
+              ) {
+                return parsed;
+              }
+              if (!fallbackParsed) fallbackParsed = parsed;
+            }
+            i = j;
+          } catch {
+            // Ignore non-JSON brace segments
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  return fallbackParsed;
+}
+
+function detectUpstreamPhpOrHtmlError(rawStr: string): {
+  isPhpBootstrapCrash: boolean;
+  isPhpError: boolean;
+  isHtmlPage: boolean;
+  upstreamHost: string;
+} {
+  const isPhpBootstrapCrash =
+    /vendor\/composer|autoload_real\.php|symfony\/polyfill|Failed opening required|<b>\s*Fatal error\s*<\/b>|<b>\s*Parse error\s*<\/b>|<b>\s*Warning\s*<\/b>\s*:\s*require\(/i.test(
+      rawStr
+    );
+  const isPhpError =
+    isPhpBootstrapCrash ||
+    /<b>\s*(?:Warning|Notice|Deprecated)\s*<\/b>|Failed to open stream/i.test(rawStr);
+  const isHtmlPage =
+    /^\s*(?:<!doctype\s+html|<html|<head|<body|<br\s*\/?>\s*<b>)/i.test(rawStr) ||
+    /502 Bad Gateway|503 Service|504 Gateway|cloudflare/i.test(rawStr);
+  const hostMatch =
+    rawStr.match(/\/www\/wwwroot\/([a-z0-9.-]+)\//i) ||
+    rawStr.match(
+      /\b(bulksmsdhaka\.net|bulksmsbd\.net|greenweb\.com\.bd|sms\.net\.bd|sslwireless\.com|elitbuzz-bd\.com|muthobarta\.com)\b/i
+    );
+  return {
+    isPhpBootstrapCrash,
+    isPhpError,
+    isHtmlPage,
+    upstreamHost: hostMatch?.[1] || '',
+  };
+}
+
 export function hintFor(g: { json: any; raw: string; httpStatus: number }): string {
   const rawStr = String(g.raw || '');
   if (/not whitelisted|access denied/i.test(rawStr)) {
@@ -658,7 +782,18 @@ export function hintFor(g: { json: any; raw: string; httpStatus: number }): stri
   if (g.json?.Message || g.json?.error_message || g.json?.status_message || g.json?.error || g.json?.message) {
     return `কোড ${code || g.httpStatus || '?'}: ${g.json.Message || g.json.error_message || g.json.status_message || g.json.error || g.json.message}`;
   }
-  return `গেটওয়ে অপ্রত্যাশিত উত্তর দিয়েছে (HTTP ${g.httpStatus}): ${rawStr.slice(0, 140)}`;
+
+  const upstream = detectUpstreamPhpOrHtmlError(rawStr);
+  if (upstream.isPhpError) {
+    const hostTag = upstream.upstreamHost ? `${upstream.upstreamHost} ` : '';
+    return `SMS প্রোভাইডারের (${hostTag}গেটওয়ে) নিজস্ব সার্ভারের PHP/Composer ফাইলে সমস্যা হয়েছে (HTTP ${g.httpStatus}) — এটি MarketBD অ্যাপের সমস্যা নয়। অনুগ্রহ করে প্রোভাইডারের সাপোর্টে জানান অথবা Gateways ট্যাব থেকে অন্য SMS প্রোভাইডার (যেমন BulkSMS BD / GreenWeb / Alpha SMS) ব্যবহার করুন।`;
+  }
+  if (upstream.isHtmlPage) {
+    return `SMS গেটওয়ে সার্ভার থেকে JSON-এর বদলে HTML এরর পেজ এসেছে (HTTP ${g.httpStatus})। প্রোভাইডারের সার্ভার সাময়িকভাবে ডাউন থাকতে পারে অথবা API URL যাচাই করুন।`;
+  }
+
+  const cleanSnippet = stripHtmlTags(rawStr) || rawStr;
+  return `গেটওয়ে অপ্রত্যাশিত উত্তর দিয়েছে (HTTP ${g.httpStatus}): ${cleanSnippet.slice(0, 140)}`;
 }
 
 export const isOk = (j: any, raw = '', httpStatus = 200): boolean => {
@@ -680,12 +815,7 @@ async function fetchGatewayUrl(url: string, init?: RequestInit) {
   try {
     const r = await fetchWithTimeout(url, init || {}, 7000);
     const text = await r.text();
-    let json: any = null;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      // Keep raw text response
-    }
+    const json = parseGatewayJsonPayload(text);
     return { httpStatus: r.status, json, raw: text };
   } catch (err: any) {
     return {
@@ -700,7 +830,11 @@ function isFatalGatewayStop(g: { httpStatus: number; json: any; raw: string }): 
   if (g.httpStatus === 401 || g.httpStatus === 504) return true;
   const code = String(g.json?.Status ?? g.json?.response_code ?? '');
   if (['1015', '1018', '1013', '2001', '1010', '1009', '1008'].includes(code)) return true;
-  if (/not whitelisted|unauthenticated|invalid api key/i.test(String(g.raw || ''))) return true;
+  const rawStr = String(g.raw || '');
+  if (/not whitelisted|unauthenticated|invalid api key/i.test(rawStr)) return true;
+  if (!g.json && (g.httpStatus >= 500 || detectUpstreamPhpOrHtmlError(rawStr).isPhpBootstrapCrash)) {
+    return true;
+  }
   return false;
 }
 
