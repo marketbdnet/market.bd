@@ -10,6 +10,7 @@ import dotenv from 'dotenv';
 import { INITIAL_PRODUCTS } from './src/data/mockProducts';
 import { LIVE_SYNCED_ADS } from './src/data/liveSyncedAds';
 import { mergeAndDeduplicateProducts, filterPublicActiveProducts } from './src/utils/productSyncCatalog';
+import { validateAdImagesClient, sanitizeProductImageArray } from './src/utils/adImageValidation';
 import { KNOWN_JUNK_PRODUCT_IDS } from './src/utils/knownJunkProductIds';
 import { getPageMetadata, injectSeoIntoHtml } from './server_seo';
 import { isDummyChatThread } from './src/utils/chatUtils';
@@ -1472,6 +1473,110 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     });
   });
 
+  // Product Image Mismatch & Duplicate Validation Endpoint
+  app.post('/api/products/validate-image', async (req, res) => {
+    try {
+      const {
+        title = '',
+        category = '',
+        subCategory = '',
+        secondLevelCategory = '',
+        brand = '',
+        images = [],
+        currentAdId,
+      } = req.body || {};
+
+      const currentList: any[] = sharedSyncState.marketplace_products || sharedSyncState.products || [];
+      const deterministic = validateAdImagesClient({
+        title: String(title || ''),
+        category: String(category || ''),
+        subCategory: String(subCategory || ''),
+        secondLevelCategory: String(secondLevelCategory || ''),
+        brand: String(brand || ''),
+        images: Array.isArray(images) ? images : [],
+        existingProducts: currentList,
+        currentAdId: currentAdId ? String(currentAdId) : undefined,
+      });
+
+      if (!deterministic.valid) {
+        return res.json({
+          success: true,
+          valid: false,
+          matched: false,
+          reasonBn: deterministic.reasonBn,
+          reasonEn: deterministic.reasonEn,
+        });
+      }
+
+      const firstImg = Array.isArray(images) && typeof images[0] === 'string' ? images[0].trim() : '';
+      const genAI = getAI();
+      const dataUrlMatch = firstImg.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+
+      if (genAI && dataUrlMatch) {
+        try {
+          const mimeType = dataUrlMatch[1];
+          const base64Data = dataUrlMatch[2];
+          const visionPrompt = `You are a marketplace image quality auditor for MarketBD.Net.
+Product Category: ${category || 'unknown'}
+Subcategory: ${subCategory || 'unknown'}
+Brand/Subgroup: ${secondLevelCategory || brand || 'unknown'}
+Title: ${title || 'unknown'}
+
+Verify if this uploaded image genuinely depicts the advertised product (or a compatible product in that exact category).
+Reject ONLY clearly mismatched or invalid uploads such as:
+- iPhone ad showing a Samsung phone (or Samsung back camera/logo), or vice versa
+- Motorcycle ad showing a scooty/vespa, plastic crate, watch, or bicycle
+- Scooter/Vespa ad showing a sport motorcycle
+- Bicycle ad showing a motorcycle, car, watch, or crate
+- Screenshots of Facebook/mobile UI, contact number banners, terminal/code screens, plastic storage crates (unless selling crates/surplus), or completely unrelated animals/furniture.
+
+Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": string, "reasonEn": string}`;
+
+          const aiRes = await genAI.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: {
+              parts: [
+                { inlineData: { mimeType, data: base64Data } },
+                { text: visionPrompt },
+              ],
+            },
+            config: {
+              responseMimeType: 'application/json',
+            },
+          });
+
+          const parsed = JSON.parse((aiRes.text || '{}').trim());
+          if (parsed && parsed.matched === false) {
+            return res.json({
+              success: true,
+              valid: false,
+              matched: false,
+              detectedItem: String(parsed.detectedItem || ''),
+              reasonBn: String(
+                parsed.reasonBn ||
+                  '⚠️ আপলোডকৃত ছবিটি নির্বাচিত ক্যাটাগরি ও পণ্যের সাথে মিলছে না। অনুগ্রহ করে সঠিক পণ্যের ছবি দিন।'
+              ),
+              reasonEn: String(
+                parsed.reasonEn ||
+                  '⚠️ Uploaded image does not match the selected category/product. Please upload an accurate product photo.'
+              ),
+            });
+          }
+        } catch {
+          // Graceful fail-open to deterministic validation when AI is unreachable
+        }
+      }
+
+      return res.json({
+        success: true,
+        valid: true,
+        matched: true,
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Validation failed' });
+    }
+  });
+
   // Post new Ad from Android App or Web
   app.post('/api/products', async (req, res) => {
     try {
@@ -1497,6 +1602,33 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       const existingIdx = currentList.findIndex(p => p.id === newAd.id);
       if (existingIdx >= 0 && !isAdmin && !isBackendAdOwner(currentList[existingIdx], caller)) {
         return res.status(403).json({ success: false, message: 'Forbidden: you do not own this ad.' });
+      }
+
+      if (Array.isArray(newAd.images) && newAd.images.length > 0) {
+        const sanitized = sanitizeProductImageArray(newAd.images, {
+          category: newAd.category,
+          subCategory: newAd.subCategory,
+          adId: newAd.id,
+        });
+        const imgCheck = validateAdImagesClient({
+          title: newAd.title,
+          category: newAd.category,
+          subCategory: newAd.subCategory,
+          secondLevelCategory: newAd.secondLevelCategory,
+          brand: newAd.brand,
+          images: sanitized.length > 0 ? sanitized : newAd.images,
+          existingProducts: currentList,
+          currentAdId: newAd.id,
+        });
+        if (!imgCheck.valid) {
+          return res.status(400).json({
+            success: false,
+            message: imgCheck.reasonBn || imgCheck.reasonEn || 'Invalid product image uploaded.',
+          });
+        }
+        newAd.images = sanitized;
+      } else {
+        newAd.images = [];
       }
 
       if (!isAdmin) {
@@ -1580,6 +1712,34 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
             if (updateData.seller) {
               updateData.seller = { ...updateData.seller, id: existing.seller?.id || caller.userId };
             }
+          }
+        }
+        if (updateData.images !== undefined) {
+          if (Array.isArray(updateData.images) && updateData.images.length === 0) {
+            updateData.images = [];
+          } else if (Array.isArray(updateData.images)) {
+            const sanitized = sanitizeProductImageArray(updateData.images, {
+              category: updateData.category || existing.category,
+              subCategory: updateData.subCategory || existing.subCategory,
+              adId: id,
+            });
+            const imgCheck = validateAdImagesClient({
+              title: updateData.title || existing.title,
+              category: updateData.category || existing.category,
+              subCategory: updateData.subCategory || existing.subCategory,
+              secondLevelCategory: updateData.secondLevelCategory || existing.secondLevelCategory,
+              brand: updateData.brand || existing.brand,
+              images: sanitized.length > 0 ? sanitized : updateData.images,
+              existingProducts: currentList,
+              currentAdId: id,
+            });
+            if (!imgCheck.valid) {
+              return res.status(400).json({
+                success: false,
+                message: imgCheck.reasonBn || imgCheck.reasonEn || 'Invalid product image uploaded.',
+              });
+            }
+            updateData.images = sanitized;
           }
         }
         currentList[idx] = { ...existing, ...updateData };
@@ -2557,7 +2717,10 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
 
   // Dynamic Robots.txt Endpoint
   app.get('/robots.txt', (_req, res) => {
-    const robotsTxt = `User-agent: *
+    const robotsTxt = `User-agent: Googlebot-Image
+Allow: /
+
+User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/

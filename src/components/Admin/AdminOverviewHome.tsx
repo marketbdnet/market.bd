@@ -1111,7 +1111,7 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
           {pendingAds.length > 0 ? (
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {pendingAds.slice(0, 3).map(ad => {
-                const adThumbs = getProductThumbnailCandidates(ad, [marketBdLogoImg]);
+                const adThumbs = getProductThumbnailCandidates(ad);
                 const adImg = adThumbs[0];
                 const adPrice = typeof ad.price === 'number' ? ad.price.toLocaleString(locale) : ad.price || '0';
                 return (

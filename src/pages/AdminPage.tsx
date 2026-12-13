@@ -238,7 +238,7 @@ export const AdminPage: React.FC = () => {
       return;
     }
 
-    if (res.code !== 'NOT_CONFIGURED') {
+    if (res.code !== 'NOT_CONFIGURED' && res.code !== 'OTP_DELIVERY_FAILED' && res.code !== 'NETWORK_ERROR') {
       setAdminSmsToken('');
       setAdminSmsExp(0);
       setGeneratedOtp('');
@@ -250,15 +250,15 @@ export const AdminPage: React.FC = () => {
       return;
     }
 
-    // Gateway API key not set yet -> one-time onboarding recovery code after server password verification
+    // Gateway API key not set or upstream SMS server is down -> emergency recovery code after master password verification
     const backupOtp = Math.floor(100000 + Math.random() * 900000).toString();
     setAdminSmsToken('');
     setAdminSmsExp(0);
     setGeneratedOtp(backupOtp);
     setAdminSmsNotice(
       language === 'bn'
-        ? `⚠️ লাইভ SMS বা Email OTP গেটওয়ে কনফিগার করা নেই (${res.hint || res.error || 'NOT_CONFIGURED'})। Gateways প্যানেল সেটআপ করতে নিচের জরুরি রিকভারি কোড ব্যবহার করুন।`
-        : `⚠️ Live SMS/Email OTP gateway is not configured yet. Use the emergency setup recovery code below to enter Gateways settings.`
+        ? `⚠️ লাইভ SMS বা Email OTP গেটওয়ে সাময়িকভাবে অকার্যকর (${res.hint || res.error || res.code || 'NOT_CONFIGURED'})। Gateways প্যানেল থেকে প্রোভাইডার পরিবর্তন বা সেটআপ করতে নিচের জরুরি রিকভারি কোড ব্যবহার করুন।`
+        : `⚠️ Live SMS/Email OTP gateway unavailable (${res.hint || res.error || res.code || 'NOT_CONFIGURED'}). Use the emergency recovery code below to enter Gateways settings.`
     );
   };
 
@@ -1543,7 +1543,7 @@ export const AdminPage: React.FC = () => {
             <div className="divide-y divide-gray-100 dark:divide-slate-800">
               {pendingAds.map(ad => {
                 const timer = getRemainingAutoApproveTime(ad.postedAt, 30);
-                const adThumbs = getProductThumbnailCandidates(ad, [marketBdLogoImg]);
+                const adThumbs = getProductThumbnailCandidates(ad);
                 const adImg = adThumbs[0];
                 const adPrice = typeof ad.price === 'number' ? ad.price.toLocaleString() : (ad.price || '0');
 
@@ -1660,7 +1660,7 @@ export const AdminPage: React.FC = () => {
           ) : (
             <div className="divide-y divide-gray-100 dark:divide-slate-800">
               {rejectedAds.map(ad => {
-                const rejThumbs = getProductThumbnailCandidates(ad, [marketBdLogoImg]);
+                const rejThumbs = getProductThumbnailCandidates(ad);
                 const rejImg = rejThumbs[0];
                 const rejPrice = typeof ad.price === 'number' ? ad.price.toLocaleString() : (ad.price || '0');
 
@@ -1743,7 +1743,7 @@ export const AdminPage: React.FC = () => {
             {/* Target Item Brief */}
             <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
               {(() => {
-                const rejectThumbs = getProductThumbnailCandidates(rejectingProduct, [marketBdLogoImg]);
+                const rejectThumbs = getProductThumbnailCandidates(rejectingProduct);
                 return (
                   <WatermarkedImage
                     src={rejectThumbs[0]}

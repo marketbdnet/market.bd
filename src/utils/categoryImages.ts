@@ -231,8 +231,8 @@ export const SUBCATEGORY_IMAGES: Record<string, string> = {
  */
 export const BRAND_SECOND_LEVEL_IMAGES: Record<string, string> = {
   // Mobile Phone Brands
-  apple: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=400&q=80',
-  samsung: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=400&q=80',
+  apple: '/assets/catalog/studio_iphone_pro_1797173181542.jpg',
+  samsung: '/assets/catalog/studio_samsung_galaxy_1797173181534.jpg',
   xiaomi: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80',
   redmi: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80',
   poco: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80',
@@ -267,9 +267,9 @@ export const BRAND_SECOND_LEVEL_IMAGES: Record<string, string> = {
   xiaomi_pad: 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80',
 
   // Smart Watches
-  apple_watch: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80',
-  samsung_watch: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80',
-  amazfit: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80',
+  apple_watch: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=400&q=80',
+  samsung_watch: 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=400&q=80',
+  amazfit: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80',
 
   // Earbuds
   apple_airpods: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=400&q=80',
@@ -386,14 +386,22 @@ export const BRAND_SECOND_LEVEL_IMAGES: Record<string, string> = {
   bmw: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=400&q=80',
   audi: 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=400&q=80',
 
-  // Motorcycles
-  yamaha: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
-  honda_bike: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
-  suzuki_bike: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
-  bajaj: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
-  tvs: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
-  hero: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
-  royal_enfield: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80',
+  // Motorcycles (distinct from scooters)
+  yamaha: '/assets/catalog/motorbike_blue_bg_1785263017780.jpg',
+  honda_bike: '/assets/catalog/studio_commuter_bike_1797173181862.jpg',
+  suzuki_bike: '/assets/catalog/motorbike_blue_bg_1785263017780.jpg',
+  bajaj: '/assets/catalog/studio_commuter_bike_1797173181862.jpg',
+  tvs: '/assets/catalog/studio_commuter_bike_1797173181862.jpg',
+  hero: '/assets/catalog/studio_commuter_bike_1797173181862.jpg',
+  royal_enfield: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=400&q=80',
+  ktm: 'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=400&q=80',
+  kawasaki: '/assets/catalog/motorbike_blue_bg_1785263017780.jpg',
+  vespa: '/assets/catalog/studio_scooter_vespa_1797173180430.jpg',
+  scooters: '/assets/catalog/studio_modern_scooter_1797173417939.jpg',
+  bicycles: '/assets/catalog/studio_mountain_bike_1797173180730.jpg',
+  tires_wheels: '/assets/catalog/studio_auto_parts_1797173180642.jpg',
+  headlights_lighting: '/assets/catalog/studio_auto_parts_1797173180642.jpg',
+  motorcycle_parts: '/assets/catalog/sub_auto_parts_1794926945153.jpg',
 
   // Furniture Items
   l_shaped_sofas: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=80',

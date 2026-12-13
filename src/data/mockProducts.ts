@@ -1,6 +1,8 @@
 import { Product } from '../types/index.js';
 import { CANONICAL_400_PRODUCTS } from './canonicalCatalog400.js';
 import { normalizeCategoryId } from '../utils/categoryMapping.js';
+import { DEFAULT_FALLBACK_IMAGE } from '../utils/imageUtils.js';
+import { sanitizeProductImageArray } from '../utils/adImageValidation.js';
 
 // Pure data (no .jpg ES imports) so both Vite client and Node tsx server.ts import cleanly.
 const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
@@ -22,7 +24,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Genuine BSRM Xtreme 500W deformed steel bars (10mm-25mm) and fresh Shah Special Cement bags available with mill test certificate and nationwide truck delivery.',
     descriptionBn: 'অরিজিনাল বিএসআরএম ৫০০ডব্লিউ রড ও শাহ সিমেন্ট সরাসরি ডিলার রেটে। মিল টেস্ট সার্টিফিকেট ও দ্রুত ট্রাক ডেলিভারি সুবিধা।',
     features: ['Mill Test Certificate', 'Direct Dealer Rate', 'Truck Delivery Available'],
-    images: ['https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Motijheel' },
     seller: {
       id: 'merchant-dhaka-builders',
@@ -71,7 +76,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'High strength machine-made auto bricks, genuine coarse Sylhet red sand, and 3/4 inch crushed black stone supplied across Dhaka and nearby districts.',
     descriptionBn: '১ নম্বর অটো ব্রিকস, খাঁটি সিলেট লাল বালু এবং ৩/৪ পাথর সরাসরি সাইটে ডেলিভারি।',
     features: ['Direct Site Unloading', 'Exact Measurement Guarantee', 'Cash on Delivery'],
-    images: ['https://images.unsplash.com/photo-1590086782957-93c06ef21604?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1590086782957-93c06ef21604?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Mirpur' },
     seller: {
       id: 'merchant-dhaka-builders',
@@ -120,7 +128,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Brand new RAK Ceramics A-grade floor tiles, wall tiles, and European one-piece commode with soft-close seat cover at showroom discount.',
     descriptionBn: 'আরএকে সিরামিকস এ-গ্রেড ফ্লোর টাইলস এবং সফট-ক্লোজ কমোড সেট শোরুম ডিসকাউন্টে।',
     features: ['A-Grade Quality', 'Scratch Resistant Nano Finish', '10 Years Color Warranty'],
-    images: ['https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Uttara' },
     seller: {
       id: 'merchant-sanitary-mart',
@@ -168,7 +179,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Factory-sealed Berger WeatherCoat exterior paint and damp-proof roof waterproofing coating with computerized shade mixing.',
     descriptionBn: 'বার্জার অরিজিনাল ১৮ লিটার রঙের ড্রাম ও ছাদ ড্যাম্প-প্রুফ ওয়াটারপ্রুফিং সলিউশন।',
     features: ['Factory Sealed Drum', '8 Years Anti-Fungal Protection', 'Shade Mixing Included'],
-    images: ['https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Chittagong', district: 'Chittagong', thana: 'Agrabad' },
     seller: {
       id: 'merchant-sanitary-mart',
@@ -217,7 +231,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Heavy-duty Bosch brushless cordless hammer drill with dual 2.0Ah Li-Ion batteries, fast charger, and carrying hard case.',
     descriptionBn: 'বশ হেভি ডিউটি ব্রাশলেস কর্ডলেস ড্রিল মেশিন ডুয়াল ব্যাটারি ও হার্ড কেস সহ।',
     features: ['Dual 18V Li-Ion Battery', 'Brushless Motor', '1 Year Tool Warranty'],
-    images: ['https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Dhanmondi' },
     seller: {
       id: 'merchant-bengal-gadgets',
@@ -266,7 +283,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: '100% pure annealed copper BRB Cables (1.5rm, 2.5rm, 4.0rm coils) along with original Schneider Electric RCCB & MCB distribution breakers.',
     descriptionBn: 'বিআরবি ১০০% খাঁটি তামার তার ও স্নাইডার সার্কিট ব্রেকার হোলসেল দামে।',
     features: ['100% Pure Copper', 'BSTI Certified Fire Retardant', 'Nationwide Courier'],
-    images: ['/assets/catalog/sub_combo_electrical_hardware_tools.jpg'],
+    images: [
+      '/assets/catalog/sub_combo_electrical_hardware_tools.jpg',
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Gulshan' },
     seller: {
       id: 'merchant-bengal-gadgets',
@@ -316,7 +336,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Experienced Full Stack Web & Mobile App Developer seeking full-time role in Dhaka or remote. Proficient in TypeScript, React, Node.js, PostgreSQL, and Firebase.',
     descriptionBn: '৩+ বছরের অভিজ্ঞতাসম্পন্ন ফুল-স্ট্যাক ওয়েব ও অ্যাপ ডেভেলপার ফুল-টাইম চাকরির সন্ধান করছেন।',
     features: ['B.Sc in CSE', '3+ Years Industry Experience', 'Immediate Joining'],
-    images: ['https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Banani' },
     seller: {
       id: 'candidate-tanvir-cse',
@@ -365,7 +388,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Creative Graphic Designer & Reels/YouTube Video Editor with 4 years of e-commerce & agency experience looking for full-time or contract employment.',
     descriptionBn: 'ই-কমার্স ও এজেন্সিতে ৪ বছরের অভিজ্ঞতাসহ গ্রাফিক ডিজাইনার ও ভিডিও এডিটর চাকরির সন্ধানে।',
     features: ['Strong Portfolio Ready', 'Adobe Premiere & After Effects', 'Can Join Immediately'],
-    images: ['https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Dhanmondi' },
     seller: {
       id: 'candidate-raihan-design',
@@ -413,7 +439,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Dedicated BBA Marketing graduate with 2+ years retail showroom & B2B field sales experience available for Dhaka or Chattogram positions.',
     descriptionBn: 'বিবিএ মার্কেটিং সম্পন্ন এবং ২+ বছরের শোরুম ও কর্পোরেট সেলস অভিজ্ঞতাসম্পন্ন প্রার্থী।',
     features: ['BBA Graduate', 'Fluent Bangla & English', 'Ready to Start'],
-    images: ['https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Chittagong', district: 'Chittagong', thana: 'Nasirabad' },
     seller: {
       id: 'candidate-nadia-sales',
@@ -461,7 +490,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Reliable parcel delivery rider with own 125cc motorcycle, smart NID, and familiar with all Dhaka City areas looking for monthly salaried delivery job.',
     descriptionBn: 'নিজস্ব মোটরসাইকেল ও ড্রাইভিং লাইসেন্সসহ অভিজ্ঞ পার্সেল ডেলিভারি রাইডার।',
     features: ['Own 125cc Bike', 'Valid BRTA Driving License', 'Knows All Dhaka Areas'],
-    images: ['https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=600&q=80',
+      '/assets/catalog/studio_commuter_bike_1797173181862.jpg'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Mirpur' },
     seller: {
       id: 'candidate-kamrul-rider',
@@ -509,7 +541,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'M.Com Accounting professional skilled in TallyPrime, VAT/Tax filing, payroll, and advanced MS Excel seeking Accounts or Office Admin position.',
     descriptionBn: 'ট্যালি ও এক্সেল দক্ষতাসহ ৪ বছরের অভিজ্ঞ হিসাবরক্ষক ও অ্যাডমিন অফিসার।',
     features: ['VAT & Tax Return Skilled', 'TallyPrime & Advanced Excel', '4 Years Exp'],
-    images: ['https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80',
+      '/assets/catalog/sub_combo_office_accounts_cvs.jpg'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Motijheel' },
     seller: {
       id: 'candidate-sajid-accounts',
@@ -557,7 +592,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Polite, punctual car driver with 10 years experience driving Toyota Premio, Allion, Noah, and SUVs in Gulshan/Banani/Uttara.',
     descriptionBn: 'গুলশান/বনানী এলাকায় ১০ বছর কাজের অভিজ্ঞতাসহ বিশ্বস্ত ও ভদ্র গাড়ির ড্রাইভার।',
     features: ['Smart Driving License', 'Highway & Dhaka Expert', 'Verified NID'],
-    images: ['/assets/catalog/sub_combo_technical_driver_cvs.jpg'],
+    images: [
+      '/assets/catalog/sub_combo_technical_driver_cvs.jpg',
+      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Gulshan' },
     seller: {
       id: 'candidate-mizan-driver',
@@ -607,7 +645,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Fresh European buyer-cancelled 100% cotton polo & crew-neck t-shirt stock lot (MOQ 100 pcs). Mixed S-XXL sizes ready for retail or export.',
     descriptionBn: 'গাজীপুর ফ্যাক্টরির ফ্রেশ এক্সপোর্ট কোয়ালিটি পোলো ও টি-শার্ট স্টক লট (সর্বনিম্ন ১০০ পিস)।',
     features: ['180 GSM 100% Cotton', 'Assorted Sizes S-XXL', 'Direct Factory Price'],
-    images: ['/assets/catalog/sub_combo_wholesale_bulk_lots.jpg'],
+    images: [
+      '/assets/catalog/sub_combo_wholesale_bulk_lots.jpg',
+      'https://images.unsplash.com/photo-1565891741441-64926e441838?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Uttara' },
     seller: {
       id: 'merchant-gazipur-export',
@@ -656,7 +697,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Bulk FMCG & consumer pantry stock available at distributor margin for super shops, departmental stores, and wholesale traders.',
     descriptionBn: 'সুপারশপ ও ডিপার্টমেন্টাল স্টোরের জন্য সরাসরি ডিস্ট্রিবিউটর রেটে পাইকারি পণ্য লট।',
     features: ['Long Expiry Guarantee', 'Official Invoice Provided', 'Fast Van Delivery'],
-    images: ['https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+      '/assets/catalog/sub_combo_wholesale_bulk_lots.jpg'
+    ],
     location: { division: 'Chittagong', district: 'Chittagong', thana: 'Agrabad' },
     seller: {
       id: 'merchant-ctg-express',
@@ -704,7 +748,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Custom-sized 3-ply & 5-ply corrugated packaging boxes, bubble wraps, and tamper-proof courier poly bags for F-commerce & factories.',
     descriptionBn: 'অনলাইন বিজনেস ও ফ্যাক্টরির জন্য মজবুত ৫-প্লাই কার্টন বক্স ও কুরিয়ার পলি ব্যাগ।',
     features: ['Custom Logo Printing Available', 'Waterproof Kraft Paper', 'Bulk Discount'],
-    images: ['https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1565891741441-64926e441838?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Tejgaon' },
     seller: {
       id: 'merchant-dhaka-pack',
@@ -752,7 +799,10 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     description: 'Imported virgin polypropylene (PP) and HDPE plastic granules in 25kg factory-sealed sacks for injection molding and packaging plants.',
     descriptionBn: 'ইনজেকশন মোল্ডিং ও প্যাকেজিং ফ্যাক্টরির জন্য ইমপোর্টেড ভার্জিন পিপি ও এইচডিপিই প্লাস্টিক দানা।',
     features: ['100% Virgin Grade', '25kg Sealed Sacks', 'Per Ton Wholesale Available'],
-    images: ['https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80'],
+    images: [
+      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80'
+    ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Motijheel' },
     seller: {
       id: 'merchant-dhaka-pack',
@@ -785,203 +835,15 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
   }
 ];
 
-const CATEGORY_GALLERY_FALLBACKS: Record<string, [string, string]> = {
-  vehicles: [
-    '/assets/catalog/cat_combo_vehicles_1795795289666.jpg',
-    '/assets/catalog/sub_combo_cars.jpg'
-  ],
-  property: [
-    '/assets/catalog/cat_combo_property_1795795290974.jpg',
-    '/assets/catalog/sub_combo_apartments_sale.jpg'
-  ],
-  mobiles: [
-    '/assets/catalog/cat_combo_mobiles_1795795291977.jpg',
-    '/assets/catalog/sub_combo_smartphones.jpg'
-  ],
-  electronics: [
-    '/assets/catalog/cat_combo_electronics_1795795292375.jpg',
-    '/assets/catalog/sub_combo_laptops.jpg'
-  ],
-  home_furniture: [
-    '/assets/catalog/cat_combo_home_furniture_1795795292055.jpg',
-    '/assets/catalog/sub_combo_sofas.jpg'
-  ],
-  fashion: [
-    '/assets/catalog/cat_combo_fashion_1795795292987.jpg',
-    '/assets/catalog/sub_combo_mens_clothing.jpg'
-  ],
-  health_beauty: [
-    '/assets/catalog/cat_combo_health_beauty_1795795308981.jpg',
-    '/assets/catalog/sub_combo_skin_care.jpg'
-  ],
-  services: [
-    '/assets/catalog/cat_combo_services_1795795309451.jpg',
-    '/assets/catalog/sub_combo_website_development.jpg'
-  ],
-  repair_construction: [
-    '/assets/catalog/cat_combo_repair_construction_1795795310065.jpg',
-    '/assets/catalog/sub_combo_construction_materials.jpg'
-  ],
-  business_equipment: [
-    '/assets/catalog/cat_combo_business_equipment_1795795326816.jpg',
-    '/assets/catalog/sub_combo_industrial_machines.jpg'
-  ],
-  books_sports: [
-    '/assets/catalog/cat_combo_books_sports_1795795327824.jpg',
-    '/assets/catalog/sub_combo_sports_equipment.jpg'
-  ],
-  baby_kids: [
-    '/assets/catalog/cat_combo_baby_kids_1795795328725.jpg',
-    '/assets/catalog/sub_combo_toys.jpg'
-  ],
-  agriculture: [
-    '/assets/catalog/cat_combo_agriculture_1795795357637.jpg',
-    '/assets/catalog/sub_combo_farm_machinery.jpg'
-  ],
-  animal_pets: [
-    '/assets/catalog/cat_combo_animal_pets_1795795358757.jpg',
-    '/assets/catalog/sub_combo_cattle.jpg'
-  ],
-  jobs: [
-    '/assets/catalog/cat_combo_jobs_1795795358702.jpg',
-    '/assets/catalog/sub_combo_office_jobs.jpg'
-  ],
-  seeking_work: [
-    '/assets/catalog/cat_combo_seeking_work_1795795360188.jpg',
-    '/assets/catalog/sub_combo_it_cv_profiles.jpg'
-  ],
-  business_industry: [
-    '/assets/catalog/cat_combo_business_industry_1795795359394.jpg',
-    '/assets/catalog/sub_combo_wholesale_bulk_lots.jpg'
-  ]
-};
-
-const SUBCATEGORY_FALLBACK_IMAGE_MAP: Record<string, string> = {
-  cars: '/assets/catalog/sub_combo_cars.jpg',
-  motorcycles_scooters: '/assets/catalog/sub_combo_motorcycles_scooters.jpg',
-  buses_microbuses: '/assets/catalog/sub_combo_buses_microbuses.jpg',
-  trucks_heavy_vehicles: '/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg',
-  three_wheelers: '/assets/catalog/sub_combo_three_wheelers.jpg',
-  bicycles: '/assets/catalog/sub_combo_bicycles.jpg',
-  tractors_agricultural_vehicles: '/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg',
-  water_transport: '/assets/catalog/sub_combo_water_transport.jpg',
-  vehicle_parts_accessories: '/assets/catalog/sub_combo_vehicle_parts_accessories.jpg',
-  apartments_sale: '/assets/catalog/sub_combo_apartments_sale.jpg',
-  apartments_rent: '/assets/catalog/sub_combo_apartments_rent.jpg',
-  houses: '/assets/catalog/sub_combo_houses.jpg',
-  land: '/assets/catalog/sub_combo_land.jpg',
-  commercial: '/assets/catalog/sub_combo_commercial.jpg',
-  smartphones: '/assets/catalog/sub_combo_smartphones.jpg',
-  feature_phones: '/assets/catalog/sub_combo_feature_phones.jpg',
-  tablets: '/assets/catalog/sub_combo_tablets.jpg',
-  smart_watches: '/assets/catalog/sub_combo_smart_watches.jpg',
-  earbuds_headphones: '/assets/catalog/sub_combo_earbuds_headphones.jpg',
-  chargers_cables: '/assets/catalog/sub_combo_chargers_cables.jpg',
-  mobile_cases_parts: '/assets/catalog/sub_combo_mobile_cases_parts.jpg',
-  laptops: '/assets/catalog/sub_combo_laptops.jpg',
-  desktop_computers: '/assets/catalog/sub_combo_desktop_computers.jpg',
-  computer_components: '/assets/catalog/sub_combo_computer_components.jpg',
-  ram_storage: '/assets/catalog/sub_combo_ram_storage.jpg',
-  monitors: '/assets/catalog/sub_combo_monitors.jpg',
-  routers_networking: '/assets/catalog/sub_combo_routers_networking.jpg',
-  printers_peripherals: '/assets/catalog/sub_combo_printers_peripherals.jpg',
-  televisions: '/assets/catalog/sub_combo_televisions.jpg',
-  audio_sound: '/assets/catalog/sub_combo_audio_sound.jpg',
-  cameras_drones: '/assets/catalog/sub_combo_cameras_drones.jpg',
-  air_conditioners: '/assets/catalog/sub_combo_air_conditioners.jpg',
-  refrigerators: '/assets/catalog/sub_combo_refrigerators.jpg',
-  gaming_consoles: '/assets/catalog/sub_combo_gaming_consoles.jpg',
-  cctv_security: '/assets/catalog/sub_combo_cctv_security.jpg',
-  sofas: '/assets/catalog/sub_combo_sofas.jpg',
-  beds: '/assets/catalog/sub_combo_beds.jpg',
-  wardrobes: '/assets/catalog/sub_combo_wardrobes.jpg',
-  dining_tables: '/assets/catalog/sub_combo_dining_tables.jpg',
-  office_furniture: '/assets/catalog/sub_combo_office_furniture.jpg',
-  mens_clothing: '/assets/catalog/sub_combo_mens_clothing.jpg',
-  womens_clothing: '/assets/catalog/sub_combo_womens_clothing.jpg',
-  shoes: '/assets/catalog/sub_combo_shoes.jpg',
-  watches: '/assets/catalog/sub_combo_watches.jpg',
-  skin_care: '/assets/catalog/sub_combo_skin_care.jpg',
-  perfumes: '/assets/catalog/sub_combo_perfumes.jpg',
-  makeup: '/assets/catalog/sub_combo_makeup.jpg',
-  hair_care: '/assets/catalog/sub_combo_hair_care.jpg',
-  home_repair: '/assets/catalog/sub_combo_home_repair.jpg',
-  website_development: '/assets/catalog/sub_combo_website_development.jpg',
-  delivery_services: '/assets/catalog/sub_combo_delivery_services.jpg',
-  online_courses: '/assets/catalog/sub_combo_online_courses.jpg',
-  language_learning: '/assets/catalog/sub_combo_language_learning.jpg',
-  admission_coaching: '/assets/catalog/sub_combo_admission_coaching.jpg',
-  construction_materials: '/assets/catalog/sub_combo_construction_materials.jpg',
-  sanitary_plumbing_hardware: '/assets/catalog/sub_combo_sanitary_plumbing_hardware.jpg',
-  electrical_hardware_tools: '/assets/catalog/sub_combo_electrical_hardware_tools.jpg',
-  industrial_machines: '/assets/catalog/sub_combo_industrial_machines.jpg',
-  shop_equipment: '/assets/catalog/sub_combo_shop_equipment.jpg',
-  restaurant_equipment: '/assets/catalog/sub_combo_restaurant_equipment.jpg',
-  books: '/assets/catalog/sub_combo_books.jpg',
-  sports_equipment: '/assets/catalog/sub_combo_sports_equipment.jpg',
-  gym_equipment: '/assets/catalog/sub_combo_gym_equipment.jpg',
-  musical_instruments: '/assets/catalog/sub_combo_musical_instruments.jpg',
-  domestic_tours: '/assets/catalog/sub_combo_domestic_tours.jpg',
-  international_tours: '/assets/catalog/sub_combo_international_tours.jpg',
-  hajj_umrah: '/assets/catalog/sub_combo_hajj_umrah.jpg',
-  concert_tickets: '/assets/catalog/sub_combo_concert_tickets.jpg',
-  wedding_services: '/assets/catalog/sub_combo_wedding_services.jpg',
-  seminars_workshops: '/assets/catalog/sub_combo_seminars_workshops.jpg',
-  toys: '/assets/catalog/sub_combo_toys.jpg',
-  baby_clothing: '/assets/catalog/sub_combo_baby_clothing.jpg',
-  strollers: '/assets/catalog/sub_combo_strollers.jpg',
-  farm_machinery: '/assets/catalog/sub_combo_farm_machinery.jpg',
-  seeds: '/assets/catalog/sub_combo_seeds.jpg',
-  fertilizers: '/assets/catalog/sub_combo_fertilizers.jpg',
-  restaurants: '/assets/catalog/sub_combo_restaurants.jpg',
-  fast_food: '/assets/catalog/sub_combo_fast_food.jpg',
-  cakes_bakery: '/assets/catalog/sub_combo_cakes_bakery.jpg',
-  cattle: '/assets/catalog/sub_combo_cattle.jpg',
-  goats: '/assets/catalog/sub_combo_goats.jpg',
-  cats: '/assets/catalog/sub_combo_cats.jpg',
-  birds: '/assets/catalog/sub_combo_birds.jpg',
-  it_jobs: '/assets/catalog/sub_combo_it_jobs.jpg',
-  sales_jobs: '/assets/catalog/sub_combo_sales_jobs.jpg',
-  office_jobs: '/assets/catalog/sub_combo_office_jobs.jpg',
-  it_cv_profiles: '/assets/catalog/sub_combo_it_cv_profiles.jpg',
-  sales_marketing_cvs: '/assets/catalog/sub_combo_sales_marketing_cvs.jpg',
-  office_accounts_cvs: '/assets/catalog/sub_combo_office_accounts_cvs.jpg',
-  technical_driver_cvs: '/assets/catalog/sub_combo_technical_driver_cvs.jpg',
-  wholesale_bulk_lots: '/assets/catalog/sub_combo_wholesale_bulk_lots.jpg',
-  packaging_raw_materials: '/assets/catalog/sub_combo_packaging_raw_materials.jpg',
-  gift_items: '/assets/catalog/sub_combo_gift_items.jpg',
-  antiques: '/assets/catalog/sub_combo_antiques.jpg',
-  miscellaneous: '/assets/catalog/sub_combo_miscellaneous.jpg'
-};
-
-const ensureMinimumTwoProductImages = (p: Product): Product => {
-  const existing = Array.isArray(p.images)
-    ? Array.from(new Set(p.images.map(u => String(u || '').trim()).filter(Boolean)))
-    : [];
-  const subKey = String(p.subCategory || '').toLowerCase().trim();
-  const mappedCategory = normalizeCategoryId(p.category, p.subCategory);
-  const subFallback = SUBCATEGORY_FALLBACK_IMAGE_MAP[subKey];
-  const catPool = CATEGORY_GALLERY_FALLBACKS[mappedCategory] || CATEGORY_GALLERY_FALLBACKS[p.category] || CATEGORY_GALLERY_FALLBACKS.business_industry;
-
-  // Keep user-uploaded / local catalog assets FIRST so thumbnails render in 0ms without failing on external CDNs
-  const localFirst = existing.filter(
-    u => u.startsWith('/assets/catalog/') || u.startsWith('data:image/') || u.startsWith('/uploads/')
-  );
-  const pool = [
-    ...localFirst,
-    ...(subFallback ? [subFallback] : []),
-    ...catPool,
-  ];
-
-  const completed: string[] = [];
-  for (const candidate of pool) {
-    if (candidate && !completed.includes(candidate)) {
-      completed.push(candidate);
-    }
-  }
+const sanitizeCanonicalProductImages = (p: Product): Product => {
+  const sanitized = sanitizeProductImageArray(p.images, {
+    category: p.category,
+    subCategory: p.subCategory,
+    adId: p.id,
+  });
   return {
     ...p,
-    images: completed.length >= 2 ? completed : [...completed, '/assets/catalog/sub_combo_miscellaneous.jpg'].slice(0, 2),
+    images: sanitized.length > 0 ? sanitized : [DEFAULT_FALLBACK_IMAGE],
   };
 };
 
@@ -997,4 +859,4 @@ const normalizedCanonicalProducts: Product[] = CANONICAL_400_PRODUCTS.map((p) =>
 export const INITIAL_PRODUCTS: Product[] = [
   ...normalizedCanonicalProducts,
   ...SUPPLEMENTAL_MARKETBD17_PRODUCTS
-].map(ensureMinimumTwoProductImages);
+].map(sanitizeCanonicalProductImages);

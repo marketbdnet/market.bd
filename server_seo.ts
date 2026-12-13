@@ -17,7 +17,7 @@ export interface PageMetadata {
 
 const SITE_URL = 'https://marketbd.net';
 const DEFAULT_BANNER = `${SITE_URL}/marketbd-og-banner.jpg`;
-const DEFAULT_LOGO = `${SITE_URL}/icon-512.png?v=12`;
+const DEFAULT_LOGO = `${SITE_URL}/icon-512.png?v=13`;
 const SITE_NAME = 'MarketBD.Net';
 
 function formatLocation(loc: any, div?: any): string {
@@ -538,8 +538,9 @@ export function injectSeoIntoHtml(html: string, metadata: PageMetadata): string 
     );
   }
 
-  // Inject JSON-LD Structured Data right before </head>
+  // Inject JSON-LD Structured Data right before </head>, replacing static placeholder blocks to avoid duplicates
   if (metadata.jsonLd && metadata.jsonLd.length > 0) {
+    result = result.replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, '');
     const jsonLdTags = metadata.jsonLd.map(schema => 
       `<script type="application/ld+json">${JSON.stringify(schema)}</script>`
     ).join('\n    ');

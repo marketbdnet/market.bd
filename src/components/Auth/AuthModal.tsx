@@ -86,7 +86,7 @@ export const AuthModal: React.FC = () => {
   // OTP Delivery Channel: 'sms' | 'email'
   const [otpChannel, setOtpChannel] = useState<'sms' | 'email'>('sms');
   const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
-  const [requireLoginOtp, setRequireLoginOtp] = useState<boolean>(true);
+  const [requireLoginOtp, setRequireLoginOtp] = useState<boolean>(false);
   const [pendingLoginProfile, setPendingLoginProfile] = useState<Partial<UserProfile> | null>(null);
   const [otpTargetPhone, setOtpTargetPhone] = useState('');
   const [otpDeliveryTarget, setOtpDeliveryTarget] = useState('');
@@ -617,15 +617,18 @@ export const AuthModal: React.FC = () => {
     });
 
     if (!data.ok || !data.token || !data.exp) {
-      if (data.code === 'NOT_CONFIGURED' && (allowAdminRecoveryFallback || adminPasswordVerified)) {
+      const canUseAdminFallback =
+        (allowAdminRecoveryFallback || adminPasswordVerified) &&
+        (data.code === 'NOT_CONFIGURED' || data.code === 'OTP_DELIVERY_FAILED' || data.code === 'NETWORK_ERROR');
+      if (canUseAdminFallback) {
         const backupOtp = Math.floor(100000 + Math.random() * 900000).toString();
         setSmsToken('');
         setSmsExp(0);
         setGeneratedOtp(backupOtp);
         setOtpFallbackNotice(
           language === 'bn'
-            ? '⚠️ লাইভ SMS বা Email OTP গেটওয়ে এখনো কনফিগার করা নেই। Gateways প্যানেল সেটআপ করতে নিচের জরুরি রিকভারি কোড ব্যবহার করুন।'
-            : '⚠️ Live SMS/Email OTP gateway is not configured yet. Use the emergency setup recovery code below to enter Gateways settings.'
+            ? `⚠️ লাইভ SMS বা Email OTP গেটওয়ে সাময়িকভাবে অকার্যকর (${data.hint || data.error || data.code})। Gateways প্যানেল থেকে প্রোভাইডার পরিবর্তন বা সেটআপ করতে নিচের জরুরি অ্যাডমিন রিকভারি কোড ব্যবহার করুন।`
+            : `⚠️ Live SMS/Email OTP gateway is temporarily unavailable (${data.hint || data.error || data.code}). Use the emergency admin recovery code below to enter Gateways settings.`
         );
         setIsSendingOtp(false);
         setAuthStep('otp');
@@ -649,6 +652,10 @@ export const AuthModal: React.FC = () => {
           ? language === 'bn'
             ? '❌ ইন্টারনেট সংযোগ সমস্যা। আবার চেষ্টা করুন।'
             : '❌ Network problem. Please try again.'
+          : isPasswordLogin2Fa
+          ? language === 'bn'
+            ? `❌ ${detail || 'SMS গেটওয়ে সাময়িকভাবে অকার্যকর।'} "মোবাইলে SMS OTP দিয়ে ২-ধাপ লগইন যাচাই" টিক চিহ্নটি আনচেক করে সরাসরি পাসওয়ার্ড দিয়ে লগইন করুন অথবা Google দিয়ে সাইন ইন করুন।`
+            : `❌ ${detail || 'SMS gateway temporarily unavailable.'} Uncheck "Verify login with 2-Step SMS OTP" to sign in directly with your password, or use Google Sign-In.`
           : `❌ ${detail || (language === 'bn' ? 'ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')}`
       );
       return false;

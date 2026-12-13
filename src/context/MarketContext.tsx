@@ -58,9 +58,11 @@ import {
   mergeAndDeduplicateProducts
 } from '../utils/productSyncCatalog';
 import {
+  DEFAULT_FALLBACK_IMAGE,
   isRenderableImageSrc,
   normalizeImageSrc
 } from '../utils/imageUtils';
+import { sanitizeProductImageArray } from '../utils/adImageValidation';
 import {
   NavHistoryEntry,
   ListingViewSnapshot,
@@ -763,22 +765,19 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const isLiveActive = canonicalStatus === 'active';
 
-        // Audit and ensure valid renderable image array (stripping empty/blob/video strings)
-        const fallbackImgSub = getSubcategoryImageUrl(p.category, p.subCategory || '');
-        const fallbackImgCat = getCategoryImageUrl(p.category);
-        const validImages = Array.isArray(p.images)
-          ? p.images
-              .filter((img): img is string => isRenderableImageSrc(img))
-              .map((img) => normalizeImageSrc(img))
-          : [];
-        const singleFallback = isRenderableImageSrc((p as any).image) ? normalizeImageSrc((p as any).image) : '';
-        const localFallbacks = [fallbackImgSub, fallbackImgCat, '/assets/catalog/sub_combo_miscellaneous.jpg'].filter(Boolean);
-        const isSeededCatalogAd = String(p.id || '').startsWith('prod-live-');
-        const nonUnsplashValid = validImages.filter(img => !img.includes('images.unsplash.com'));
-        const prioritizedImages = isSeededCatalogAd
-          ? Array.from(new Set([...nonUnsplashValid, ...(singleFallback && !singleFallback.includes('images.unsplash.com') ? [singleFallback] : []), ...localFallbacks]))
-          : Array.from(new Set([...validImages, ...(singleFallback ? [singleFallback] : []), ...localFallbacks]));
-        const guaranteedImages = prioritizedImages.length > 0 ? prioritizedImages : localFallbacks;
+        // Preserve only genuine renderable own product photos; never inject another category/subcategory or crate photo
+        const cleanedImages = sanitizeProductImageArray(p.images, {
+          category: p.category,
+          subCategory: p.subCategory,
+          adId: p.id,
+        });
+        const singleFallbackRaw = (p as any).image;
+        const singleClean = sanitizeProductImageArray(
+          singleFallbackRaw ? [singleFallbackRaw] : [],
+          { category: p.category, subCategory: p.subCategory, adId: p.id }
+        );
+        const prioritizedImages = Array.from(new Set([...cleanedImages, ...singleClean]));
+        const guaranteedImages = prioritizedImages.length > 0 ? prioritizedImages : [DEFAULT_FALLBACK_IMAGE];
 
         return {
           ...p,
@@ -5441,10 +5440,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       originalPrice: adData.originalPrice,
       isNegotiable: adData.isNegotiable ?? true,
       condition: adData.condition || 'used_good',
-      images: adData.images && adData.images.length > 0 ? adData.images : [
-        getSubcategoryImageUrl(adData.category || 'mobiles', adData.subCategory || ''),
-        getCategoryImageUrl(adData.category || 'mobiles'),
-      ],
+      images: adData.images && adData.images.length > 0 ? adData.images : [DEFAULT_FALLBACK_IMAGE],
       description: adData.description || '',
       descriptionBn: adData.descriptionBn || adData.description,
       location: adData.location || { division: 'dhaka', district: 'dhaka_d', thana: 'dhanmondi' },

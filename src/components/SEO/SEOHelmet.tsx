@@ -104,14 +104,14 @@ export const SEOHelmet: React.FC<SEOHelmetProps> = ({
       let el = document.querySelector(selector) as HTMLLinkElement | null;
       if (!el) {
         el = document.createElement('link');
-        Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
         document.head.appendChild(el);
       }
+      Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
     };
-    ensureLink('link[rel="icon"][href^="/favicon.ico"]', { rel: 'icon', href: '/favicon.ico?v=12', sizes: '48x48' });
-    ensureLink('link[rel="icon"][sizes="48x48"]', { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/favicon-48x48.png?v=12' });
-    ensureLink('link[rel="icon"][sizes="192x192"]', { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon-192x192.png?v=12' });
-    ensureLink('link[rel="icon"][sizes="32x32"]', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=12' });
+    ensureLink('link[rel="icon"][sizes="48x48"]', { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/favicon-48x48.png?v=13' });
+    ensureLink('link[rel="icon"][sizes="192x192"]', { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png?v=13' });
+    ensureLink('link[rel="icon"][href*="/favicon.ico"]', { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico?v=13', sizes: '16x16 32x32 48x48' });
+    ensureLink('link[rel="icon"][sizes="32x32"]', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=13' });
   }, [product, category, customTitle, customDescription, customImage, customUrl]);
 
   return null;

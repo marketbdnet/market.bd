@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useMarket } from '../../context/MarketContext';
-import { getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
-import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
+import { DEFAULT_FALLBACK_IMAGE, getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
 import { isProductPublicActive } from '../../utils/productStatus';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
 import { getAutoAdjustedShowcaseCardClass } from '../../utils/gridLayout';
@@ -87,17 +86,7 @@ export const FlashSale: React.FC = () => {
             ? Math.round(((prod.originalPrice - prod.price) / prod.originalPrice) * 100)
             : 15;
 
-          const localSubImg = getSubcategoryImageUrl(prod.category, prod.subCategory || '');
-          const localCatImg = getCategoryImageUrl(prod.category);
-          const categoryFallback =
-            localSubImg ||
-            localCatImg ||
-            '/assets/catalog/sub_combo_miscellaneous.jpg';
-          const thumbCandidates = getProductThumbnailCandidates(prod, [
-            localSubImg,
-            localCatImg,
-            '/assets/catalog/sub_combo_miscellaneous.jpg',
-          ]);
+          const thumbCandidates = getProductThumbnailCandidates(prod);
           const prodImg = thumbCandidates[0];
           const prodFallbacks = thumbCandidates.slice(1);
 
@@ -122,7 +111,7 @@ export const FlashSale: React.FC = () => {
               <div className="w-full h-24 sm:h-28 rounded-lg overflow-hidden mb-1.5 bg-slate-100 dark:bg-slate-900 relative">
                 <WatermarkedImage
                   src={getOptimizedImageUrl(prodImg, 300)}
-                  fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || categoryFallback, 300)}
+                  fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 300)}
                   fallbackSrcs={prodFallbacks.map(u => getOptimizedImageUrl(u, 300))}
                   alt={prod.title || 'Product'}
                   loading={idx < 3 ? 'eager' : 'lazy'}

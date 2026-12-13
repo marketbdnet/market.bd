@@ -152,7 +152,7 @@ export function getHomeSEO(): SEOData {
     'url': SITE_URL,
     'logo': {
       '@type': 'ImageObject',
-      'url': `${SITE_URL}/icon-512.png?v=12`,
+      'url': `${SITE_URL}/icon-512.png?v=13`,
       'width': 512,
       'height': 512
     },

@@ -1,6 +1,6 @@
 import { Product } from '../types/index.js';
 
-export const DEFAULT_FALLBACK_IMAGE = '/assets/catalog/sub_combo_miscellaneous.jpg';
+export const DEFAULT_FALLBACK_IMAGE = '/assets/catalog/default_product_placeholder.svg';
 
 const INVALID_IMAGE_TOKENS = new Set([
   'null',

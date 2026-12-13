@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { AdComment } from '../../types';
 import { useMarket } from '../../context/MarketContext';
 import {
+  DEFAULT_FALLBACK_IMAGE,
   getOptimizedImageUrl,
   getProductThumbnailCandidates,
   getRenderableProductImages,
 } from '../../utils/imageUtils';
 import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
 import { EMPTY_REACTION } from '../../utils/reactionUtils';
-import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
 import { ShareModal } from './ShareModal';
 import { CallOptionsModal } from './CallOptionsModal';
 import { WatermarkedImage } from './WatermarkedImage';
@@ -204,31 +204,14 @@ export const ProductDetailModal: React.FC = () => {
 
   const isBn = language === 'bn';
 
-  const dynamicFallback1 =
-    getSubcategoryImageUrl(selectedProduct.category, selectedProduct.subCategory || '') ||
-    getCategoryImageUrl(selectedProduct.category) ||
-    getSecondLevelImageUrl(selectedProduct.category, selectedProduct.subCategory || '', selectedProduct.secondLevelCategory || '', selectedProduct.model || selectedProduct.title) ||
-    '/assets/catalog/sub_combo_miscellaneous.jpg';
-  const dynamicFallback2 =
-    getCategoryImageUrl(selectedProduct.category) ||
-    dynamicFallback1;
-
   const validImgs = getRenderableProductImages(selectedProduct);
 
   const productImages = validImgs.length > 0
     ? validImgs
-    : [dynamicFallback1, dynamicFallback2].filter(Boolean) as string[];
+    : [DEFAULT_FALLBACK_IMAGE];
 
-  if (productImages.length === 0) {
-    productImages.push(dynamicFallback1 || '');
-  }
-
-  const heroFallbacks = [
-    ...productImages.filter((img, idx) => idx !== activeImageIdx),
-    dynamicFallback1,
-    dynamicFallback2,
-  ].filter((u): u is string => Boolean(u));
-  const currentImage = productImages[activeImageIdx] || productImages[0];
+  const heroFallbacks = productImages.filter((img, idx) => idx !== activeImageIdx);
+  const currentImage = productImages[activeImageIdx] || productImages[0] || DEFAULT_FALLBACK_IMAGE;
 
   const isWishlisted = wishlist.includes(selectedProduct.id);
   const isCompared = compareList.some(p => p.id === selectedProduct.id);
@@ -536,7 +519,7 @@ export const ProductDetailModal: React.FC = () => {
               <div className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden">
                 <WatermarkedImage
                   src={getOptimizedImageUrl(currentImage, 960)}
-                  fallbackSrc={getOptimizedImageUrl(heroFallbacks[0] || dynamicFallback1, 960)}
+                  fallbackSrc={getOptimizedImageUrl(heroFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 960)}
                   fallbackSrcs={heroFallbacks.map(u => getOptimizedImageUrl(u, 960))}
                   alt={selectedProduct.title || 'Product'}
                   loading="eager"
@@ -633,7 +616,7 @@ export const ProductDetailModal: React.FC = () => {
                     >
                       <WatermarkedImage
                         src={getOptimizedImageUrl(img, 200)}
-                        fallbackSrc={getOptimizedImageUrl(dynamicFallback1, 200)}
+                        fallbackSrc={getOptimizedImageUrl(DEFAULT_FALLBACK_IMAGE, 200)}
                         alt=""
                         loading="lazy"
                         watermarkSize="sm"
@@ -1337,11 +1320,7 @@ export const ProductDetailModal: React.FC = () => {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {similarProducts.map((item) => {
-                const catFallback =
-                  getSecondLevelImageUrl(item.category, item.subCategory || '', item.secondLevelCategory || '', item.model || item.title) ||
-                  getSubcategoryImageUrl(item.category, item.subCategory || '') ||
-                  getCategoryImageUrl(item.category);
-                const itemCandidates = getProductThumbnailCandidates(item, [catFallback]);
+                const itemCandidates = getProductThumbnailCandidates(item);
                 const itemImg = itemCandidates[0];
                 const itemFallbacks = itemCandidates.slice(1);
                 const itemTitle = isBn && item.titleBn ? item.titleBn : item.title;
@@ -1363,7 +1342,7 @@ export const ProductDetailModal: React.FC = () => {
                     <div className="relative aspect-[4/3] w-full bg-white/40 dark:bg-slate-800/60 overflow-hidden">
                       <WatermarkedImage
                         src={getOptimizedImageUrl(itemImg, 400)}
-                        fallbackSrc={getOptimizedImageUrl(itemFallbacks[0] || catFallback, 400)}
+                        fallbackSrc={getOptimizedImageUrl(itemFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 400)}
                         fallbackSrcs={itemFallbacks.map(u => getOptimizedImageUrl(u, 400))}
                         alt={itemTitle}
                         loading="eager"

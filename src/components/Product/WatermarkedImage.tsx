@@ -110,7 +110,7 @@ export const WatermarkedImage: React.FC<WatermarkedImageProps> = ({
   React.useEffect(() => {
     if (isLoaded) return;
     const isRemote = !isImmediateSource(activeSrc);
-    const timeoutMs = isRemote ? 1500 : 1200;
+    const timeoutMs = isRemote ? 4500 : 1200;
     const timer = setTimeout(() => {
       const img = imgRef.current;
       if (img && img.complete && img.naturalWidth > 0) {

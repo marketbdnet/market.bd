@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useMarket } from '../../context/MarketContext';
-import { getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
+import { DEFAULT_FALLBACK_IMAGE, getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
 import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
-import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../../utils/categoryImages';
 import { ShareModal } from './ShareModal';
 import { WatermarkedImage } from './WatermarkedImage';
 import {
@@ -48,19 +47,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
   const isWishlisted = wishlist?.includes(product.id) || false;
   const isCompared = compareList?.some(p => p.id === product.id) || false;
 
-  const localSubFallback = getSubcategoryImageUrl(product.category, product.subCategory || '');
-  const localCatFallback = getCategoryImageUrl(product.category);
-  const dynamicFallbackImage =
-    localSubFallback ||
-    localCatFallback ||
-    getSecondLevelImageUrl(product.category, product.subCategory || '', product.secondLevelCategory || '', product.model || product.title) ||
-    '/assets/catalog/sub_combo_miscellaneous.jpg';
-
-  const thumbCandidates = getProductThumbnailCandidates(product, [
-    localSubFallback,
-    localCatFallback,
-    '/assets/catalog/sub_combo_miscellaneous.jpg',
-  ]);
+  const thumbCandidates = getProductThumbnailCandidates(product);
   const primaryImage = thumbCandidates[0];
   const fallbackCandidates = thumbCandidates.slice(1);
 
@@ -113,7 +100,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
         >
           <WatermarkedImage
             src={getOptimizedImageUrl(primaryImage, 450)}
-            fallbackSrc={getOptimizedImageUrl(fallbackCandidates[0] || dynamicFallbackImage, 450)}
+            fallbackSrc={getOptimizedImageUrl(fallbackCandidates[0] || DEFAULT_FALLBACK_IMAGE, 450)}
             fallbackSrcs={fallbackCandidates.map(u => getOptimizedImageUrl(u, 450))}
             alt={product.title || 'Product'}
             loading={loading}
@@ -310,7 +297,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
       <div className="w-full h-28 xs:h-32 sm:h-40 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2 relative">
         <WatermarkedImage
           src={getOptimizedImageUrl(primaryImage, 380)}
-          fallbackSrc={getOptimizedImageUrl(fallbackCandidates[0] || dynamicFallbackImage, 380)}
+          fallbackSrc={getOptimizedImageUrl(fallbackCandidates[0] || DEFAULT_FALLBACK_IMAGE, 380)}
           fallbackSrcs={fallbackCandidates.map(u => getOptimizedImageUrl(u, 380))}
           alt={product.title || 'Product'}
           loading={loading}

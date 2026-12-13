@@ -1,6 +1,7 @@
 import { Product, Location, Seller, Condition } from '../types';
 import { CATEGORIES } from './categoriesData';
-import { getSecondLevelImageUrl, getSubcategoryImageUrl, getCategoryImageUrl } from '../utils/categoryImages';
+import { getSecondLevelImageUrl, getSubcategoryImageUrl } from '../utils/categoryImages';
+import { DEFAULT_FALLBACK_IMAGE } from '../utils/imageUtils';
 
 const BD_LOCATIONS: Location[] = [
   { division: 'Dhaka', district: 'Dhaka', thana: 'Dhanmondi' },
@@ -213,10 +214,8 @@ export function generateComprehensiveCatalog(existingProducts: Product[]): Produ
       const cleanTitle = p.title.replace(/\b(dummy|demo|test|sample)\b/gi, 'Official').trim();
       const cleanDesc = p.description.replace(/\b(dummy|demo|test|sample)\b/gi, 'authentic').trim();
       
-      const fallbackImg1 = getSecondLevelImageUrl(p.category, p.subCategory || '', p.secondLevelCategory || '', p.model || p.title);
-      const fallbackImg2 = getSubcategoryImageUrl(p.category, p.subCategory || '');
       const validImages = Array.isArray(p.images) ? p.images.filter(img => typeof img === 'string' && img.trim() !== '') : [];
-      const guaranteedImages = validImages.length > 0 ? validImages : [fallbackImg1, fallbackImg2].filter(Boolean);
+      const guaranteedImages = validImages.length > 0 ? validImages : [DEFAULT_FALLBACK_IMAGE];
 
       const normalizedP: Product = {
         ...p,

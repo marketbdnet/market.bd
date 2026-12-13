@@ -12,6 +12,7 @@ import { isEffectiveLoggedIn } from '../../utils/authOwnership';
 import { LiveCameraModal } from './LiveCameraModal';
 import { submitManualPayment } from '../../services/paymentService';
 import { PaymentMethod } from '../../types/payment';
+import { validateAdImagesClient } from '../../utils/adImageValidation';
 import {
   Plus,
   CheckCircle2,
@@ -230,6 +231,8 @@ export const CategoryForms: React.FC = () => {
   const [adType, setAdType] = useState<AdType>('regular');
   const [isDeliveryAvailable, setIsDeliveryAvailable] = useState(true);
   const [vehicleSubCategory, setVehicleSubCategory] = useState<'cars' | 'motorbikes' | 'bicycles' | 'others'>('cars');
+  const [subCategory, setSubCategory] = useState('');
+  const [secondLevelCategory, setSecondLevelCategory] = useState('');
   const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
   const [warranty, setWarranty] = useState('');
@@ -583,6 +586,17 @@ export const CategoryForms: React.FC = () => {
       setTitle(editingAd.title || '');
       setPrice(editingAd.price ? String(editingAd.price) : '');
       setCategory(editingAd.category || 'mobiles');
+      setSubCategory(editingAd.subCategory || '');
+      setSecondLevelCategory(editingAd.secondLevelCategory || '');
+      if (editingAd.subCategory === 'motorcycles_scooters' || editingAd.subCategory === 'scooters' || editingAd.subCategory === 'vespa') {
+        setVehicleSubCategory('motorbikes');
+      } else if (editingAd.subCategory === 'bicycles') {
+        setVehicleSubCategory('bicycles');
+      } else if (editingAd.subCategory && editingAd.subCategory !== 'cars' && editingAd.category === 'vehicles') {
+        setVehicleSubCategory('others');
+      } else if (editingAd.category === 'vehicles') {
+        setVehicleSubCategory('cars');
+      }
       setDescription(editingAd.description || '');
       setCondition(editingAd.condition || 'used_good');
       setIsNegotiable(editingAd.isNegotiable ?? true);
@@ -820,6 +834,18 @@ export const CategoryForms: React.FC = () => {
     });
   };
 
+  const effectiveSubCategory =
+    subCategory ||
+    (category === 'vehicles'
+      ? vehicleSubCategory === 'motorbikes'
+        ? 'motorcycles_scooters'
+        : vehicleSubCategory === 'bicycles'
+        ? 'bicycles'
+        : vehicleSubCategory === 'cars'
+        ? 'cars'
+        : ''
+      : '');
+
   const processImageFiles = async (filesArray: File[]) => {
     setImageError('');
     if (images.length + filesArray.length > 5) {
@@ -838,6 +864,56 @@ export const CategoryForms: React.FC = () => {
         setImageError(language === 'bn' ? 'ছবি পড়তে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : 'Could not read image files. Please try again.');
         return;
       }
+
+      const clientCheck = validateAdImagesClient({
+        title,
+        category,
+        subCategory: effectiveSubCategory,
+        secondLevelCategory,
+        brand,
+        images: validUrls,
+        existingProducts: products || [],
+        currentAdId: editingAd?.id,
+      });
+      if (!clientCheck.valid) {
+        setImageError(language === 'bn' ? (clientCheck.reasonBn || '') : (clientCheck.reasonEn || ''));
+        return;
+      }
+
+      // Optional online server/AI check for mismatching product uploads (fails open gracefully when offline/unconfigured)
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const resp = await fetch('/api/products/validate-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            title,
+            category,
+            subCategory: effectiveSubCategory,
+            secondLevelCategory,
+            brand,
+            images: [validUrls[0]],
+            currentAdId: editingAd?.id,
+          }),
+        });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const checkData = await resp.json();
+          if (checkData && checkData.valid === false) {
+            setImageError(
+              language === 'bn'
+                ? (checkData.reasonBn || '⚠️ আপলোডকৃত ছবিটি নির্বাচিত পণ্যের সাথে মিলছে না।')
+                : (checkData.reasonEn || '⚠️ Uploaded photo does not match the selected product.')
+            );
+            return;
+          }
+        }
+      } catch {
+        // Offline or server busy: client deterministic validation already passed cleanly
+      }
+
       setImages(prev => [...prev, ...validUrls]);
     } catch {
       setImageError(
@@ -931,13 +1007,24 @@ export const CategoryForms: React.FC = () => {
     }
     setPhoneError('');
 
-    // 4. Validate Images (at least 1, first photo is thumbnail)
-    if (images.length < 1) {
+    // 4. Validate Images (at least 1, first photo is thumbnail + relevance & duplicate guard)
+    const imageCheck = validateAdImagesClient({
+      title,
+      category,
+      subCategory: effectiveSubCategory,
+      secondLevelCategory,
+      brand,
+      images,
+      existingProducts: products || [],
+      currentAdId: editingAd?.id,
+    });
+    if (!imageCheck.valid) {
       setImageError(
         language === 'bn'
-          ? '⚠️ বিজ্ঞাপনে প্রোডাক্টের অন্তত ১টি ছবি আপলোড করা আবশ্যক (প্রথম ছবিটি থাম্বনেইল হবে)!'
-          : '⚠️ Please upload at least 1 photo for your ad (1st photo is main thumbnail)!'
+          ? (imageCheck.reasonBn || '⚠️ বিজ্ঞাপনে পণ্যের অন্তত ১টি সঠিক ছবি আপলোড করা আবশ্যক!')
+          : (imageCheck.reasonEn || '⚠️ Please upload at least 1 valid photo for your ad!')
       );
+      window.scrollTo({ top: 120, behavior: 'smooth' });
       return;
     }
     setImageError('');
@@ -949,6 +1036,25 @@ export const CategoryForms: React.FC = () => {
 
     if (!isEffectiveLoggedIn(isLoggedIn, currentUser)) {
       openAuthModal('post-ad');
+      return;
+    }
+
+    const submitImgCheck = validateAdImagesClient({
+      title,
+      category,
+      subCategory: effectiveSubCategory,
+      secondLevelCategory,
+      brand,
+      images,
+      existingProducts: products || [],
+      currentAdId: editingAd?.id,
+    });
+    if (!submitImgCheck.valid) {
+      setPaymentError(
+        language === 'bn'
+          ? (submitImgCheck.reasonBn || '⚠️ সঠিক পণ্যের ছবি আপলোড করুন।')
+          : (submitImgCheck.reasonEn || '⚠️ Please upload valid product photos.')
+      );
       return;
     }
 
@@ -1068,6 +1174,8 @@ export const CategoryForms: React.FC = () => {
       title: title || (language === 'bn' ? 'আকর্ষণীয় প্রোডাক্ট সেল' : 'Featured Market Deal'),
       titleBn: title,
       category,
+      ...(effectiveSubCategory ? { subCategory: effectiveSubCategory } : {}),
+      ...(secondLevelCategory ? { secondLevelCategory } : {}),
       price: Number(price) || 5000,
       isNegotiable,
       condition,

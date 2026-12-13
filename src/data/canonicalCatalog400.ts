@@ -1,5 +1,6 @@
 import { Product } from '../types/index.js';
 
+// Canonical 400 verified live products (reused cleanly across client & server without duplicate arrays)
 export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-live-iphone17pm",
@@ -23,8 +24,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Original USB-C Cable"
     ],
     "images": [
-      "/assets/catalog/flagship_iphone17_pro_max_1796574598409.jpg",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "/assets/catalog/studio_iphone_pro_1797173181542.jpg",
+      "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -97,9 +99,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "/assets/catalog/studio_iphone_pro_1797173181542.jpg",
+      "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -388,9 +390,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "/assets/catalog/studio_samsung_galaxy_1797173181534.jpg",
+      "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -464,9 +465,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Full Showroom Condition"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -537,8 +538,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Dhaka",
@@ -754,8 +754,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -1187,8 +1186,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -1408,8 +1406,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -1772,8 +1769,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -1975,7 +1971,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "slug": "samsung-galaxy-watch-6-classic-47mm-lte-dhaka",
     "category": "mobiles",
     "subCategory": "smart_watches",
-    "secondLevelCategory": "apple_watch",
+    "secondLevelCategory": "samsung_watch",
     "brand": "Samsung",
     "model": "Galaxy Watch 6 Classic",
     "price": 24500,
@@ -1990,8 +1986,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "IP68 Water Resistance"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -2065,8 +2061,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -2280,7 +2275,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Size: 40 / 42 / 44 Available"
     ],
     "images": [
-      "/assets/catalog/sub_combo_mens_clothing.jpg"
+      "/assets/catalog/sub_combo_mens_clothing.jpg",
+      "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -2354,8 +2350,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -2569,8 +2564,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Dhaka Metro Registration (Valid till 2026)"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -2644,8 +2640,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -2935,8 +2930,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -3223,8 +3217,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -3372,8 +3365,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -3520,8 +3512,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -3598,8 +3589,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3676,8 +3666,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3754,8 +3743,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3832,8 +3820,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3910,8 +3897,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3988,8 +3974,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -4066,8 +4051,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -4144,8 +4128,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -4222,8 +4205,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -4300,8 +4282,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -5308,9 +5289,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5386,9 +5366,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5464,9 +5443,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5542,9 +5520,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -5620,9 +5597,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -5698,9 +5674,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -5776,9 +5751,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_smart_watches.jpg"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -7411,7 +7385,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_laptops.jpg"
     ],
     "location": {
@@ -7723,7 +7696,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_desktop_computers.jpg"
     ],
     "location": {
@@ -7800,7 +7772,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_desktop_computers.jpg"
     ],
@@ -8113,7 +8084,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_computer_components.jpg"
     ],
     "location": {
@@ -8268,7 +8238,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_computer_components.jpg"
     ],
@@ -8425,7 +8394,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_ram_storage.jpg"
     ],
     "location": {
@@ -8580,7 +8548,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_ram_storage.jpg"
     ],
@@ -8814,7 +8781,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_monitors.jpg"
     ],
@@ -9127,7 +9093,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_routers_networking.jpg"
     ],
     "location": {
@@ -9204,7 +9169,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_routers_networking.jpg"
     ],
@@ -9439,7 +9403,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_printers_peripherals.jpg"
     ],
     "location": {
@@ -9591,7 +9554,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_printers_peripherals.jpg"
     ],
@@ -10058,8 +10020,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "24 Months Warranty"
     ],
     "images": [
-      "/assets/catalog/flagship_solar_ips_1796574667289.jpg",
-      "/assets/catalog/sub_combo_miscellaneous.jpg"
+      "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=600&q=80",
+      "/assets/catalog/sub_combo_electrical_hardware_tools.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -10133,7 +10095,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_televisions.jpg"
     ],
@@ -10446,7 +10407,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_audio_sound.jpg"
     ],
     "location": {
@@ -10524,7 +10484,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_audio_sound.jpg"
     ],
     "location": {
@@ -10601,7 +10560,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_audio_sound.jpg"
     ],
@@ -11065,7 +11023,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cameras_drones.jpg"
     ],
@@ -12147,7 +12104,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gaming_consoles.jpg"
     ],
     "location": {
@@ -12224,7 +12180,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gaming_consoles.jpg"
     ],
@@ -13003,7 +12958,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
@@ -13080,7 +13034,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
@@ -13393,7 +13346,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
@@ -13470,7 +13422,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
@@ -13549,7 +13500,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
@@ -13626,7 +13576,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
@@ -13705,7 +13654,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
@@ -13782,9 +13730,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -13860,9 +13808,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -13938,9 +13886,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -14016,9 +13964,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -14094,9 +14042,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -14172,9 +14120,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -14250,9 +14198,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -14328,9 +14276,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -14406,9 +14354,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -14484,9 +14432,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -14562,9 +14510,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -14640,9 +14588,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_scooter_vespa_1797173180430.jpg",
+      "/assets/catalog/studio_modern_scooter_1797173417939.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -14718,9 +14665,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -14796,9 +14743,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_motorcycles_scooters.jpg"
+      "/assets/catalog/studio_scooter_vespa_1797173180430.jpg",
+      "/assets/catalog/studio_modern_scooter_1797173417939.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -14874,7 +14820,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_buses_microbuses.jpg"
     ],
@@ -14953,7 +14898,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_buses_microbuses.jpg"
     ],
     "location": {
@@ -15030,7 +14974,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_buses_microbuses.jpg"
     ],
@@ -15109,7 +15052,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_buses_microbuses.jpg"
     ],
     "location": {
@@ -15186,7 +15128,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_buses_microbuses.jpg"
     ],
@@ -15342,7 +15283,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1578844251758-2f71da64c96f?auto=format&fit=crop&w=600&q=80",
-      "/assets/catalog/sub_combo_vehicle_parts_accessories.jpg"
+      "/assets/catalog/studio_auto_parts_1797173180642.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -15495,8 +15436,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80",
-      "/assets/catalog/sub_combo_vehicle_parts_accessories.jpg"
+      "/assets/catalog/studio_auto_parts_1797173180642.jpg",
+      "/assets/catalog/sub_auto_parts_1794926945153.jpg"
     ],
     "location": {
       "division": "Rajshahi",
@@ -15572,8 +15513,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
-      "/assets/catalog/sub_combo_vehicle_parts_accessories.jpg"
+      "/assets/catalog/studio_auto_parts_1797173180642.jpg",
+      "/assets/catalog/sub_auto_parts_1794926945153.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -15649,8 +15590,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80",
-      "/assets/catalog/sub_combo_vehicle_parts_accessories.jpg"
+      "/assets/catalog/studio_auto_parts_1797173180642.jpg",
+      "/assets/catalog/sub_auto_parts_1794926945153.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -15804,7 +15745,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
     ],
     "location": {
@@ -15881,7 +15821,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
     ],
@@ -15960,7 +15899,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
     ],
     "location": {
@@ -16037,7 +15975,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
     ],
@@ -16116,7 +16053,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
     ],
     "location": {
@@ -16193,9 +16129,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_bicycles.jpg"
+      "/assets/catalog/studio_mountain_bike_1797173180730.jpg",
+      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -16271,9 +16206,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_bicycles.jpg"
+      "https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -16349,9 +16283,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_bicycles.jpg"
+      "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=600&q=80",
+      "/assets/catalog/studio_mountain_bike_1797173180730.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -16427,9 +16360,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_bicycles.jpg"
+      "/assets/catalog/studio_mountain_bike_1797173180730.jpg",
+      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -16505,9 +16437,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_bicycles.jpg"
+      "https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -16583,9 +16514,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_bicycles.jpg"
+      "/assets/catalog/studio_mountain_bike_1797173180730.jpg",
+      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -16969,7 +16899,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -17045,7 +16976,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -17121,7 +17053,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -17197,7 +17130,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -17582,7 +17516,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_apartments_sale.jpg"
     ],
     "location": {
@@ -17659,7 +17592,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_apartments_sale.jpg"
     ],
@@ -17738,7 +17670,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_apartments_sale.jpg"
     ],
     "location": {
@@ -17815,7 +17746,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_apartments_rent.jpg"
     ],
@@ -17894,7 +17824,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_apartments_rent.jpg"
     ],
     "location": {
@@ -17971,7 +17900,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_apartments_rent.jpg"
     ],
@@ -18050,7 +17978,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_land.jpg"
     ],
     "location": {
@@ -18127,7 +18054,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_land.jpg"
     ],
@@ -18206,7 +18132,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_commercial.jpg"
     ],
     "location": {
@@ -18283,7 +18208,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_commercial.jpg"
     ],
@@ -18362,7 +18286,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_commercial.jpg"
     ],
     "location": {
@@ -18439,7 +18362,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_houses.jpg"
     ],
@@ -18518,7 +18440,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_houses.jpg"
     ],
     "location": {
@@ -18595,7 +18516,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_houses.jpg"
     ],
@@ -19220,7 +19140,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_dining_tables.jpg"
     ],
     "location": {
@@ -19297,7 +19216,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_dining_tables.jpg"
     ],
@@ -20229,7 +20147,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_shoes.jpg"
     ],
     "location": {
@@ -20541,7 +20458,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_skin_care.jpg"
     ],
     "location": {
@@ -20618,7 +20534,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_skin_care.jpg"
     ],
@@ -20775,7 +20690,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_perfumes.jpg"
     ],
     "location": {
@@ -20852,7 +20766,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_makeup.jpg"
     ],
@@ -21009,7 +20922,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_makeup.jpg"
     ],
     "location": {
@@ -21087,7 +20999,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_hair_care.jpg"
     ],
     "location": {
@@ -21164,7 +21075,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_hair_care.jpg"
     ],
@@ -21321,7 +21231,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_toys.jpg"
     ],
     "location": {
@@ -21398,7 +21307,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_toys.jpg"
     ],
@@ -21477,7 +21385,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_strollers.jpg"
     ],
     "location": {
@@ -21554,7 +21461,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_strollers.jpg"
     ],
@@ -21633,7 +21539,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_baby_clothing.jpg"
     ],
     "location": {
@@ -21710,7 +21615,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_baby_clothing.jpg"
     ],
@@ -21789,7 +21693,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_baby_clothing.jpg"
     ],
     "location": {
@@ -21866,7 +21769,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_books.jpg"
     ],
@@ -21945,7 +21847,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_books.jpg"
     ],
     "location": {
@@ -22022,7 +21923,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_books.jpg"
     ],
@@ -22101,7 +22001,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_sports_equipment.jpg"
     ],
     "location": {
@@ -22178,7 +22077,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_sports_equipment.jpg"
     ],
@@ -22335,7 +22233,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gym_equipment.jpg"
     ],
     "location": {
@@ -22412,7 +22309,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gym_equipment.jpg"
     ],
@@ -22569,7 +22465,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_musical_instruments.jpg"
     ],
     "location": {
@@ -22646,7 +22541,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_musical_instruments.jpg"
     ],
@@ -22725,7 +22619,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cattle.jpg"
     ],
     "location": {
@@ -22802,7 +22695,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cattle.jpg"
     ],
@@ -22959,7 +22851,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_goats.jpg"
     ],
     "location": {
@@ -23036,7 +22927,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_goats.jpg"
     ],
@@ -23115,7 +23005,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cats.jpg"
     ],
     "location": {
@@ -23192,7 +23081,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cats.jpg"
     ],
@@ -23502,7 +23390,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seeds.jpg"
     ],
     "location": {
@@ -23579,7 +23466,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seeds.jpg"
     ],
@@ -23658,7 +23544,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seeds.jpg"
     ],
     "location": {
@@ -23735,7 +23620,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_farm_machinery.jpg"
+      "/assets/catalog/sub_combo_farm_machinery.jpg",
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -23811,7 +23697,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_farm_machinery.jpg"
+      "/assets/catalog/sub_combo_farm_machinery.jpg",
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24119,7 +24006,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_industrial_machines.jpg"
     ],
     "location": {
@@ -24197,7 +24083,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_industrial_machines.jpg"
     ],
     "location": {
@@ -24274,7 +24159,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_industrial_machines.jpg"
     ],
@@ -24584,7 +24468,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_restaurant_equipment.jpg"
     ],
     "location": {
@@ -24661,7 +24544,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_restaurant_equipment.jpg"
     ],
@@ -24740,7 +24622,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_home_repair.jpg"
     ],
     "location": {
@@ -24817,7 +24698,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_home_repair.jpg"
     ],
@@ -24896,7 +24776,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_website_development.jpg"
     ],
     "location": {
@@ -24973,7 +24852,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_website_development.jpg"
     ],
@@ -25052,7 +24930,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_website_development.jpg"
     ],
     "location": {
@@ -25129,7 +25006,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_delivery_services.jpg"
     ],
@@ -25208,7 +25084,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_delivery_services.jpg"
     ],
     "location": {
@@ -25285,7 +25160,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_delivery_services.jpg"
     ],
@@ -25364,7 +25238,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_it_jobs.jpg"
     ],
     "location": {
@@ -25441,7 +25314,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_it_jobs.jpg"
     ],
@@ -25751,7 +25623,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_office_jobs.jpg"
     ],
     "location": {
@@ -25828,7 +25699,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_office_jobs.jpg"
     ],
@@ -25907,7 +25777,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_office_jobs.jpg"
     ],
     "location": {
@@ -25984,7 +25853,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gift_items.jpg"
     ],
@@ -26063,7 +25931,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gift_items.jpg"
     ],
     "location": {
@@ -26140,7 +26007,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gift_items.jpg"
     ],
@@ -26527,7 +26393,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_online_courses.jpg"
     ],
     "location": {
@@ -26604,7 +26469,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_online_courses.jpg"
     ],
@@ -26683,7 +26547,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_language_learning.jpg"
     ],
     "location": {
@@ -26760,7 +26623,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_language_learning.jpg"
     ],
@@ -26839,7 +26701,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_language_learning.jpg"
     ],
     "location": {
@@ -26916,7 +26777,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_admission_coaching.jpg"
     ],
@@ -26995,7 +26855,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_admission_coaching.jpg"
     ],
     "location": {
@@ -27072,7 +26931,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_admission_coaching.jpg"
     ],
@@ -27305,7 +27163,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_international_tours.jpg"
     ],
     "location": {
@@ -27383,7 +27240,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_international_tours.jpg"
     ],
     "location": {
@@ -27460,7 +27316,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_international_tours.jpg"
     ],
@@ -28004,7 +27859,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_fast_food.jpg"
     ],
     "location": {
@@ -28081,7 +27935,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_fast_food.jpg"
     ],
@@ -28315,7 +28168,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_concert_tickets.jpg"
     ],
     "location": {
@@ -28392,7 +28244,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_concert_tickets.jpg"
     ],
@@ -28471,7 +28322,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_wedding_services.jpg"
     ],
     "location": {
@@ -28548,7 +28398,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_wedding_services.jpg"
     ],
@@ -28627,7 +28476,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_wedding_services.jpg"
     ],
     "location": {
@@ -28705,7 +28553,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seminars_workshops.jpg"
     ],
     "location": {
@@ -28782,8 +28629,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_gift_items.jpg",
-      "/assets/catalog/sub_combo_cakes_bakery.jpg"
+      "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -29115,8 +28962,9 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "isNegotiable": true,
     "images": [
-      "/assets/catalog/flagship_iphone17_pro_max_1796574598409.jpg",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "/assets/catalog/studio_iphone_pro_1797173181542.jpg",
+      "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80"
     ],
     "brand": "Apple",
     "specifications": {
@@ -29635,7 +29483,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_smartphones.jpg"
+      "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=600&q=80"
     ],
     "originalPrice": 39999,
     "description": "Xiaomi Redmi Note 15 Pro 5G with 200MP OIS Camera, 1.5K 120Hz Curved AMOLED Display, Dimensity 7200 Ultra Processor, 5000mAh Battery with 120W HyperCharge. 1 Year Official Warranty.",

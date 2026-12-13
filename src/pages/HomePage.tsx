@@ -6,8 +6,8 @@ import { CategoryGrid, MobileCategoryGrid } from '../components/Home/CategoryGri
 import { FlashSale } from '../components/Home/FlashSale';
 import { ProductCard } from '../components/Product/ProductCard';
 import { isCategoryMatched } from '../utils/categoryMapping';
-import { getCategoryImageUrl, getSubcategoryImageUrl, getSecondLevelImageUrl } from '../utils/categoryImages';
-import { getOptimizedImageUrl, getProductThumbnailCandidates } from '../utils/imageUtils';
+import { getCategoryImageUrl } from '../utils/categoryImages';
+import { DEFAULT_FALLBACK_IMAGE, getOptimizedImageUrl, getProductThumbnailCandidates } from '../utils/imageUtils';
 import { formatPostDateTime } from '../utils/dateUtils';
 import { WatermarkedImage } from '../components/Product/WatermarkedImage';
 import { getAutoAdjustedShowcaseCardClass, getAutoAdjustedRecentCardClass } from '../utils/gridLayout';
@@ -275,17 +275,7 @@ export const HomePage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
                 {displayedFeatured.map((prod, idx) => {
                   if (!prod) return null;
-                  const localSubImg = getSubcategoryImageUrl(prod.category, prod.subCategory || '');
-                  const localCatImg = getCategoryImageUrl(prod.category);
-                  const fallbackImg =
-                    localSubImg ||
-                    localCatImg ||
-                    '/assets/catalog/sub_combo_miscellaneous.jpg';
-                  const thumbCandidates = getProductThumbnailCandidates(prod, [
-                    localSubImg,
-                    localCatImg,
-                    '/assets/catalog/sub_combo_miscellaneous.jpg',
-                  ]);
+                  const thumbCandidates = getProductThumbnailCandidates(prod);
                   const prodImg = thumbCandidates[0];
                   const prodFallbacks = thumbCandidates.slice(1);
                   const prodPrice = typeof prod.price === 'number' ? prod.price.toLocaleString() : (prod.price || '0');
@@ -320,7 +310,7 @@ export const HomePage: React.FC = () => {
                       <div className="w-full h-24 sm:h-28 rounded-lg overflow-hidden mb-1.5 bg-slate-100 dark:bg-slate-900 relative">
                         <WatermarkedImage
                           src={getOptimizedImageUrl(prodImg, 300)}
-                          fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || fallbackImg, 300)}
+                          fallbackSrc={getOptimizedImageUrl(prodFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 300)}
                           fallbackSrcs={prodFallbacks.map(u => getOptimizedImageUrl(u, 300))}
                           alt={prod.title || 'Product'}
                           loading={idx < 4 ? 'eager' : 'lazy'}

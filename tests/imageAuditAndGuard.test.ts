@@ -1,0 +1,197 @@
+import { describe, it, expect } from 'vitest';
+import { INITIAL_PRODUCTS } from '../src/data/mockProducts';
+import { LIVE_SYNCED_ADS } from '../src/data/liveSyncedAds';
+import { DEFAULT_FALLBACK_IMAGE, getProductThumbnailCandidates } from '../src/utils/imageUtils';
+import { validateAdImagesClient, sanitizeProductImageArray } from '../src/utils/adImageValidation';
+import { mergeAndDeduplicateProducts } from '../src/utils/productSyncCatalog';
+
+const SAMPLE_TINY_WEBP =
+  'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+
+describe('MarketBD.Net Complete Advertisement Image Audit & Upload Guards', () => {
+  it('uses neutral default_product_placeholder.svg instead of plastic crate fallback', () => {
+    expect(DEFAULT_FALLBACK_IMAGE).toBe('/assets/catalog/default_product_placeholder.svg');
+    expect(DEFAULT_FALLBACK_IMAGE).not.toContain('sub_combo_miscellaneous');
+  });
+
+  it('never injects plastic crate fallback onto unrelated canonical or user ads', () => {
+    const allAds = [...INITIAL_PRODUCTS, ...LIVE_SYNCED_ADS];
+    const flagged = allAds.filter((p) => {
+      const id = String(p.id || '').toLowerCase();
+      const sub = String(p.subCategory || '').toLowerCase();
+      const isGenuineMisc =
+        sub === 'miscellaneous' ||
+        id.includes('general_surplus_goods') ||
+        id.includes('community_giveaways');
+      if (isGenuineMisc) return false;
+      return (p.images || []).some((img) =>
+        String(img).toLowerCase().includes('sub_combo_miscellaneous.jpg')
+      );
+    });
+    expect(flagged).toEqual([]);
+  });
+
+  it('ensures motorcycles use motorcycle images (never scooty) and scooters/vespa use scooter images', () => {
+    const motoAds = INITIAL_PRODUCTS.filter(
+      (p) => p.subCategory === 'motorcycles_scooters'
+    );
+    expect(motoAds.length).toBeGreaterThanOrEqual(16);
+
+    for (const ad of motoAds) {
+      const isScooter =
+        ad.secondLevelCategory === 'vespa' ||
+        ad.secondLevelCategory === 'scooters';
+      const joined = (ad.images || []).join(' ').toLowerCase();
+      expect(joined).not.toContain('sub_combo_motorcycles_scooters.jpg');
+      expect(joined).not.toContain('sub_combo_miscellaneous.jpg');
+      if (isScooter) {
+        expect(joined).toContain('scooter');
+        expect(joined).not.toContain('commuter_bike');
+      } else {
+        expect(joined).not.toContain('scooter');
+        expect(joined).not.toContain('vespa');
+      }
+    }
+  });
+
+  it('ensures Apple/iPhone ads have genuine iPhone photos with zero Samsung or S-logo backs', () => {
+    const appleAds = INITIAL_PRODUCTS.filter(
+      (p) =>
+        p.category === 'mobiles' &&
+        (p.secondLevelCategory === 'apple' ||
+          /\biphone\b/i.test(`${p.title} ${p.brand}`))
+    );
+    expect(appleAds.length).toBeGreaterThan(0);
+
+    for (const ad of appleAds) {
+      const joined = (ad.images || []).join(' ').toLowerCase();
+      expect(joined).toContain('studio_iphone_pro');
+      expect(joined).not.toContain('sub_combo_smartphones.jpg');
+      expect(joined).not.toContain('samsung');
+      expect(joined).not.toContain('flagship_iphone17_pro_max_1796574598409.jpg');
+    }
+  });
+
+  it('ensures Bicycle ads have genuine bicycle photos with zero motorcycles, cars, watches, or crates', () => {
+    const cycleAds = INITIAL_PRODUCTS.filter(
+      (p) => p.subCategory === 'bicycles'
+    );
+    expect(cycleAds.length).toBeGreaterThanOrEqual(6);
+
+    for (const ad of cycleAds) {
+      const joined = (ad.images || []).join(' ').toLowerCase();
+      expect(joined).not.toContain('commuter_bike');
+      expect(joined).not.toContain('scooter');
+      expect(joined).not.toContain('sub_combo_cars');
+      expect(joined).not.toContain('watch');
+      expect(joined).not.toContain('sub_combo_miscellaneous');
+    }
+  });
+
+  it('scrubbed the 8 flagged user-submitted ads while preserving seller/title metadata and keeping placeholder fallback', () => {
+    const emptyIds = [
+      'prod-1795141308403',
+      'prod-1794065948794',
+      'prod-1794065684667',
+      'prod-1788891148288',
+      'prod-1789233898609',
+      'prod-1789201676931',
+      'prod-1789153292744',
+    ];
+    for (const id of emptyIds) {
+      const ad = LIVE_SYNCED_ADS.find((p) => p.id === id);
+      expect(ad).toBeDefined();
+      expect(ad!.images).toEqual([]);
+      expect(getProductThumbnailCandidates(ad!)).toEqual([DEFAULT_FALLBACK_IMAGE]);
+    }
+
+    const bikeAd = LIVE_SYNCED_ADS.find((p) => p.id === 'prod-1788890509450');
+    expect(bikeAd).toBeDefined();
+    expect(bikeAd!.images.length).toBe(3);
+  });
+
+  it('blocks mismatched/generic uploads and duplicate cross-category images in validateAdImagesClient', () => {
+    // Reject Samsung photo on iPhone ad
+    expect(
+      validateAdImagesClient({
+        title: 'iPhone 15 Pro Max 256GB',
+        category: 'mobiles',
+        subCategory: 'smartphones',
+        secondLevelCategory: 'apple',
+        brand: 'Apple',
+        images: ['/assets/catalog/studio_samsung_galaxy_1797173181534.jpg'],
+      }).valid
+    ).toBe(false);
+
+    // Reject scooty on motorcycle ad
+    expect(
+      validateAdImagesClient({
+        title: 'Yamaha R15 V4 ABS Motorcycle',
+        category: 'vehicles',
+        subCategory: 'motorcycles_scooters',
+        brand: 'Yamaha',
+        images: ['/assets/catalog/studio_modern_scooter_1797173417939.jpg'],
+      }).valid
+    ).toBe(false);
+
+    // Reject crate fallback upload
+    expect(
+      validateAdImagesClient({
+        title: 'Hero Splendor Bike',
+        category: 'vehicles',
+        subCategory: 'motorcycles_scooters',
+        images: ['/assets/catalog/sub_combo_miscellaneous.jpg'],
+      }).valid
+    ).toBe(false);
+
+    // Reject duplicate uploaded image across unrelated categories
+    expect(
+      validateAdImagesClient({
+        title: 'Wooden Dining Table',
+        category: 'home_furniture',
+        images: [SAMPLE_TINY_WEBP],
+        existingProducts: [
+          {
+            id: 'usr-other-ad-1',
+            title: 'Honda Civic Car',
+            category: 'vehicles',
+            images: [SAMPLE_TINY_WEBP],
+          } as any,
+        ],
+      }).valid
+    ).toBe(false);
+
+    // Allow legitimate product upload
+    expect(
+      validateAdImagesClient({
+        title: 'Yamaha R15 V4',
+        category: 'vehicles',
+        subCategory: 'motorcycles_scooters',
+        images: [SAMPLE_TINY_WEBP],
+      }).valid
+    ).toBe(true);
+  });
+
+  it('prevents mergeAndDeduplicateProducts from re-injecting legacy combo/crate fallbacks onto cleaned ads', () => {
+    const merged = mergeAndDeduplicateProducts({
+      canonicalProducts: INITIAL_PRODUCTS.slice(0, 5),
+      supplementalProducts: LIVE_SYNCED_ADS,
+      syncProducts: [
+        {
+          ...LIVE_SYNCED_ADS.find((p) => p.id === 'prod-1788891148288')!,
+          images: ['/assets/catalog/sub_combo_miscellaneous.jpg'],
+        },
+      ],
+    });
+    const scrubbedUserAd = merged.find((p) => p.id === 'prod-1788891148288');
+    expect(scrubbedUserAd).toBeDefined();
+    expect(scrubbedUserAd!.images).toEqual([]);
+    expect(
+      sanitizeProductImageArray(['/assets/catalog/sub_combo_miscellaneous.jpg'], {
+        category: 'vehicles',
+        subCategory: 'motorcycles_scooters',
+        adId: 'test-moto',
+      })
+    ).toEqual([]);
+  });
+});

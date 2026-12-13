@@ -1,6 +1,7 @@
 import { Product } from '../types/index.js';
 import { isProductPublicActive } from './productStatus.js';
 import { KNOWN_JUNK_PRODUCT_IDS } from './knownJunkProductIds.js';
+import { sanitizeProductImageArray } from './adImageValidation.js';
 
 export interface MergeCatalogParams {
   canonicalProducts?: Product[];
@@ -54,9 +55,20 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
   ].filter(Boolean));
   const byId = new Map<string, Product>();
 
-  const hasCustomUploadedImage = (imgs: unknown): boolean =>
-    Array.isArray(imgs) &&
-    imgs.some(img => typeof img === 'string' && (img.startsWith('data:image') || img.startsWith('/uploads/')));
+  const hasCustomUploadedImage = (imgs: string[]): boolean =>
+    imgs.some(img => img.startsWith('data:image') || img.startsWith('/uploads/'));
+
+  const isLegacyForcedFallback = (img: string): boolean => {
+    const lower = img.toLowerCase();
+    return (
+      lower.includes('/cat_combo_') ||
+      lower.includes('/sub_combo_miscellaneous.jpg') ||
+      lower.includes('/sub_combo_smartphones.jpg') ||
+      lower.includes('/sub_combo_motorcycles_scooters.jpg') ||
+      lower.includes('/sub_combo_cars.jpg') ||
+      lower.includes('flagship_iphone17_pro_max_1796574598409.jpg')
+    );
+  };
 
   const applyLayer = (list: Product[] | undefined, preserveBaseDefaults: boolean) => {
     if (!Array.isArray(list)) return;
@@ -64,10 +76,17 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
       if (!isValidCandidate(raw, deletedSet, junkSet)) continue;
       const id = String(raw.id).trim();
       const existing = byId.get(id);
+      const rawSanitizedImages = sanitizeProductImageArray(raw.images, {
+        category: raw.category,
+        subCategory: raw.subCategory,
+        adId: id,
+      });
+
       if (preserveBaseDefaults) {
         const normalized: Product = {
           ...raw,
           id,
+          images: rawSanitizedImages,
           status: raw.status || 'active',
           isApproved: raw.isApproved ?? true,
           isActive: raw.isActive ?? true,
@@ -75,29 +94,32 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
         };
         byId.set(id, existing ? { ...existing, ...normalized } : normalized);
       } else if (existing) {
-        const rawHasValidImages =
-          Array.isArray(raw.images) && raw.images.some(img => typeof img === 'string' && img.trim() !== '');
+        const rawCleanedNoLegacyFallback = rawSanitizedImages.filter(img => !isLegacyForcedFallback(img));
+        const rawHasValidImages = rawCleanedNoLegacyFallback.length > 0;
         const keepCanonicalImages =
           canonicalIdSet.has(id) &&
-          !hasCustomUploadedImage(raw.images) &&
-          Array.isArray(existing.images) &&
-          existing.images.length > 0;
+          !hasCustomUploadedImage(rawCleanedNoLegacyFallback);
+
+        // If a canonical/supplemental user ad explicitly scrubbed its invalid photos (images: []),
+        // never re-attach stale scrubbed base64/fallback images from older sync layers.
+        const resolvedImages = keepCanonicalImages
+          ? (Array.isArray(existing.images) ? existing.images : [])
+          : rawHasValidImages
+          ? rawCleanedNoLegacyFallback
+          : (Array.isArray(existing.images) ? existing.images : []);
+
         byId.set(id, {
           ...existing,
           ...raw,
           id,
-          images: keepCanonicalImages
-            ? existing.images
-            : rawHasValidImages
-            ? raw.images
-            : existing.images,
+          images: resolvedImages,
           views: Math.max(Number(existing.views || 0), Number(raw.views || 0)),
           commentsCount: typeof raw.commentsCount === 'number'
             ? raw.commentsCount
             : (typeof existing.commentsCount === 'number' ? existing.commentsCount : 0),
         });
       } else {
-        byId.set(id, { ...raw, id });
+        byId.set(id, { ...raw, id, images: rawSanitizedImages });
       }
     }
   };
