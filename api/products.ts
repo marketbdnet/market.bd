@@ -307,7 +307,7 @@ function offloadVercelProductImages(product: any) {
 }
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  applySafeCors(req, res, 'GET, POST, DELETE, OPTIONS');
+  applySafeCors(req, res, 'GET, HEAD, POST, DELETE, OPTIONS');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
@@ -359,7 +359,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
 
     const canonicalValid = await fetchFirestoreProducts();
 
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       const { category, sellerId, status, query, id, mediaId, mediaIdx, compact } = req.query || {};
 
       if (mediaId && typeof mediaId === 'string') {
@@ -376,10 +376,21 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         if (!cached) {
           return res.status(404).json({ success: false, message: 'Media not found' });
         }
+        if (req.headers?.['if-none-match'] === cached.etag) {
+          return res.status(304).end();
+        }
         res.setHeader('Content-Type', cached.mime);
+        res.setHeader('Content-Length', String(cached.buffer.length));
         res.setHeader('ETag', cached.etag);
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        if (req.method === 'HEAD') {
+          return res.status(200).end();
+        }
         return res.status(200).send(cached.buffer);
+      }
+
+      if (req.method === 'HEAD') {
+        return res.status(200).end();
       }
 
       let productList = [...canonicalValid];

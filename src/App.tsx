@@ -14,28 +14,30 @@ import { MasterLockdownScreen } from './components/Maintenance/MasterLockdownScr
 import { WelcomeIntroSplash } from './components/Common/WelcomeIntroSplash';
 import { isEffectiveAdmin } from './utils/authOwnership';
 import { parseAppRoute } from './utils/appRouteResolver';
+import { isAndroidAppEnvironment } from './utils/platformDetection';
 import { ArrowLeft, ArrowRight, Home, Wrench, ShieldAlert, CheckCircle2, Zap } from 'lucide-react';
 
-// Resilient dynamic chunk loader that retries once and gracefully falls back without crashing
+// Resilient dynamic chunk loader with multi-attempt backoff so transient server restarts or proxy hiccups recover smoothly
 function resilientLazy<T extends React.ComponentType<any>>(
   factory: () => Promise<{ [key: string]: any }>,
   namedExport: string
 ) {
   return React.lazy(async () => {
-    try {
-      const mod = await factory();
-      return { default: mod[namedExport] || mod.default };
-    } catch (err) {
-      console.warn(`Initial chunk fetch failed for ${namedExport}, retrying...`, err);
+    const delays = [500, 1200, 2200, 3500];
+    let lastErr: unknown;
+    for (let attempt = 0; attempt <= delays.length; attempt++) {
       try {
-        await new Promise(r => setTimeout(r, 400));
-        const retryMod = await factory();
-        return { default: retryMod[namedExport] || retryMod.default };
-      } catch (retryErr) {
-        console.error(`Chunk fetch failed for ${namedExport}:`, retryErr);
-        return { default: (() => null) as unknown as T };
+        const mod = await factory();
+        return { default: mod[namedExport] || mod.default };
+      } catch (err) {
+        lastErr = err;
+        if (attempt < delays.length) {
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
       }
     }
+    console.warn(`Chunk fetch unavailable for ${namedExport} after retries:`, lastErr);
+    return { default: (() => null) as unknown as T };
   });
 }
 
@@ -58,7 +60,6 @@ const CustomerCareChat = resilientLazy(() => import('./components/Chat/CustomerC
 const AdDeleteModal = resilientLazy(() => import('./components/Forms/AdDeleteModal'), 'AdDeleteModal');
 const InstallAppModal = resilientLazy(() => import('./components/InstallApp/InstallAppModal'), 'InstallAppModal');
 const AppUpdateModal = resilientLazy(() => import('./components/AppUpdate/AppUpdateModal'), 'AppUpdateModal');
-const GamesZoneRoot = resilientLazy(() => import('./games/GamesZoneRoot'), 'GamesZoneRoot');
 
 const MainContent: React.FC = () => {
   const {
@@ -81,8 +82,15 @@ const MainContent: React.FC = () => {
     isAuthModalOpen,
     isLocationModalOpen,
     adToDelete,
-    isInstallAppModalOpen
+    isInstallAppModalOpen,
+    isCustomerCareOpen,
+    isUpdateDismissed
   } = useMarket();
+
+  const shouldRenderAppUpdateModal = React.useMemo(() => {
+    if (isUpdateDismissed) return false;
+    return isAndroidAppEnvironment();
+  }, [isUpdateDismissed]);
 
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
   const isEnterpriseAdminShell = activeTab === 'admin' && isAdmin;
@@ -164,26 +172,6 @@ const MainContent: React.FC = () => {
     };
   }, []);
 
-  const prevActiveTabRef = React.useRef(activeTab);
-  React.useEffect(() => {
-    const prev = prevActiveTabRef.current;
-    prevActiveTabRef.current = activeTab;
-    if (
-      prev === 'games' &&
-      activeTab !== 'games' &&
-      typeof window !== 'undefined' &&
-      window.location.pathname.toLowerCase().startsWith('/games')
-    ) {
-      try {
-        window.history.replaceState(
-          { ...(window.history.state || {}), marketbdNav: true, tab: activeTab },
-          '',
-          '/'
-        );
-      } catch {}
-    }
-  }, [activeTab]);
-
   // Smart Scroll Restoration: restore previous scrollY on Back, scroll to top on Forward
   React.useEffect(() => {
     const restoreScrollY = consumePendingRestoreScroll();
@@ -262,8 +250,6 @@ const MainContent: React.FC = () => {
         return language === 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy';
       case 'terms':
         return language === 'bn' ? 'ব্যবহারের শর্তাবলী' : 'Terms of Service';
-      case 'games':
-        return 'Games';
       default:
         return language === 'bn' ? 'হোম' : 'Home';
     }
@@ -297,8 +283,6 @@ const MainContent: React.FC = () => {
         return <PrivacyPolicyPage />;
       case 'terms':
         return <TermsOfServicePage />;
-      case 'games':
-        return <GamesZoneRoot />;
       default:
         return <HomePage />;
     }
@@ -413,9 +397,9 @@ const MainContent: React.FC = () => {
       <Suspense fallback={null}>
         {isLocationModalOpen && <LocationModal />}
         {isAuthModalOpen && <AuthModal />}
-        <AppUpdateModal />
+        {shouldRenderAppUpdateModal && <AppUpdateModal />}
         {isAISearchOpen && <AISearchModal />}
-        <CustomerCareChat />
+        {isCustomerCareOpen && <CustomerCareChat />}
         {adToDelete && <AdDeleteModal />}
         {isInstallAppModalOpen && <InstallAppModal />}
       </Suspense>

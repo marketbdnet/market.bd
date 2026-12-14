@@ -192,16 +192,25 @@ export const AdminPage: React.FC = () => {
 
   React.useEffect(() => {
     if (!showOtpStep) return;
-    try {
-      (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
-    } catch {}
-    const prevHook = (window as any).__onMarketBdAndroidOtp;
-    (window as any).__onMarketBdAndroidOtp = (otp: string) => {
+    const applyOtp = (otp: string) => {
       const cleaned = String(otp || '').replace(/\D/g, '').slice(0, 6);
       if (cleaned.length === 6) {
         setEnteredOtp(cleaned);
         setOtpErrorMsg('');
       }
+    };
+    try {
+      const bridge = (window as any).MarketBDSmsRetriever;
+      const buffered = bridge?.consumePendingOtp?.();
+      if (buffered) {
+        applyOtp(buffered);
+      } else {
+        bridge?.startSmsRetriever?.();
+      }
+    } catch {}
+    const prevHook = (window as any).__onMarketBdAndroidOtp;
+    (window as any).__onMarketBdAndroidOtp = (otp: string) => {
+      applyOtp(otp);
       if (typeof prevHook === 'function') prevHook(otp);
     };
     return () => {
@@ -213,12 +222,21 @@ export const AdminPage: React.FC = () => {
 
   const dispatchAdminRealOtp = async (targetEmailOverride?: string) => {
     const targetEmail = targetEmailOverride || resolvedAdminEmail || 'official.marketsbd@gmail.com';
+    const isAndroidApp =
+      typeof window !== 'undefined' &&
+      (Boolean((window as any).MarketBDSmsRetriever) ||
+        (typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '')));
+    if (isAndroidApp) {
+      try {
+        (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
+      } catch {}
+    }
     setIsSendingAdminOtp(true);
     setOtpErrorMsg('');
     const res = await sendUnifiedSmsOtp({
       phone: ADMIN_SUPPORT_PHONE,
       email: targetEmail,
-      androidRetriever: true,
+      androidRetriever: isAndroidApp,
     });
     setIsSendingAdminOtp(false);
 

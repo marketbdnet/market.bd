@@ -34,7 +34,6 @@ export interface ParsedNotificationRoute {
     | 'chat'
     | 'dashboard'
     | 'search'
-    | 'games'
     | 'about'
     | 'privacy'
     | 'terms'
@@ -86,9 +85,6 @@ export function parseNotificationRoute(rawUrl?: string | null): ParsedNotificati
       ...(params.get('category') ? { category: params.get('category') || '' } : {}),
       ...(params.get('q') ? { query: params.get('q') || '' } : {}),
     };
-  }
-  if (pathLower === 'games' || pathLower.startsWith('games/')) {
-    return { tab: 'games' };
   }
   if (pathLower === 'post-ad') return { tab: 'post-ad' };
   if (pathLower === 'compare') return { tab: 'compare' };

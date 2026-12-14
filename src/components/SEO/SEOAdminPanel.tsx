@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useMarket } from '../../context/MarketContext';
 import { getProductSEO, getHomeSEO, getCategorySEO, formatPrice, SITE_URL } from '../../utils/seo';
+import { getRenderableProductImages } from '../../utils/imageUtils';
 import { Share2, Check, Copy, ExternalLink, RefreshCw, FileText, Globe, Search, ShieldCheck, Sparkles, Download } from 'lucide-react';
 
 export const SEOAdminPanel: React.FC = () => {
@@ -56,9 +57,13 @@ export const SEOAdminPanel: React.FC = () => {
       xml += `    <lastmod>${today}</lastmod>\n`;
       xml += `    <changefreq>weekly</changefreq>\n`;
       xml += `    <priority>0.9</priority>\n`;
-      if (p.images && p.images[0]) {
+      const firstRenderable = getRenderableProductImages(p)[0];
+      if (firstRenderable) {
+        const sitemapImgLoc = firstRenderable.startsWith('data:image/')
+          ? `${SITE_URL}/api/products?mediaId=${encodeURIComponent(p.id)}&mediaIdx=0`
+          : firstRenderable;
         xml += `    <image:image>\n`;
-        xml += `      <image:loc>${p.images[0].replace(/&/g, '&amp;')}</image:loc>\n`;
+        xml += `      <image:loc>${sitemapImgLoc.replace(/&/g, '&amp;')}</image:loc>\n`;
         xml += `      <image:title>${p.title.replace(/&/g, '&amp;')}</image:title>\n`;
         xml += `    </image:image>\n`;
       }

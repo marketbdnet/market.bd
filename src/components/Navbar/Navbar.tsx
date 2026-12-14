@@ -8,6 +8,7 @@ const UserProfileModal = React.lazy(() =>
 );
 import { FestivalGreetingDisplay } from './FestivalGreetingDisplay';
 import { isEffectiveLoggedIn, isEffectiveAdmin } from '../../utils/authOwnership';
+import { isAndroidAppEnvironment } from '../../utils/platformDetection';
 import officialMarketLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 import {
   MapPin,
@@ -45,8 +46,7 @@ import {
   PhoneCall,
   Settings,
   Grid,
-  Package,
-  Gamepad2
+  Package
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -122,6 +122,7 @@ export const Navbar: React.FC = () => {
   const unreadChats = isAuthenticated ? chatThreads.reduce((acc, t) => acc + Number(t?.unreadCount || 0), 0) : 0;
   const visibleWishlistCount = isAuthenticated ? wishlist.length : 0;
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
+  const isAndroidApp = React.useMemo(() => isAndroidAppEnvironment(), []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -408,28 +409,16 @@ export const Navbar: React.FC = () => {
               )}
             </button>
 
-            <button
-              onClick={() => {
-                if (typeof window !== 'undefined' && window.history?.replaceState) {
-                  try {
-                    window.history.replaceState(
-                      { ...(window.history.state || {}), marketbdNav: true, tab: 'games', gameSlug: null },
-                      '',
-                      '/games'
-                    );
-                    window.dispatchEvent(new CustomEvent('marketbd-games-lobby'));
-                  } catch {}
-                }
-                setActiveTab('games');
-              }}
-              className={`liquid-btn flex items-center justify-center gap-1 h-6 sm:h-6.5 px-2 cursor-pointer text-[10px] sm:text-[11px] font-black shrink-0 whitespace-nowrap ${
-                activeTab === 'games' ? 'liquid-btn-active' : ''
-              }`}
-              title="Games"
-            >
-              <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Games</span>
-            </button>
+            {isAndroidApp && (
+              <button
+                type="button"
+                onClick={openInstallAppModal}
+                className="liquid-btn flex items-center justify-center h-6 sm:h-6.5 px-2.5 cursor-pointer text-[10px] sm:text-[11px] font-black shrink-0 whitespace-nowrap"
+                title="APK/iOS Download"
+              >
+                APK/iOS Download
+              </button>
+            )}
 
             {isAdmin && (
               <>
@@ -617,7 +606,7 @@ export const Navbar: React.FC = () => {
           </form>
         </div>
 
-        {/* MOBILE NAVIGATION BUTTONS: 3 Rows of 3 Equal-Width Columns (9 Buttons matching Desktop Strip without APK) */}
+        {/* MOBILE NAVIGATION BUTTONS: Clean Equal-Width Grid */}
         <div className="grid grid-cols-3 gap-1.5 w-full items-center pt-0.5">
           {/* 1. Home */}
           <button
@@ -720,31 +709,19 @@ export const Navbar: React.FC = () => {
             )}
           </button>
 
-          {/* 6B. Games */}
-          <button
-            onClick={() => {
-              if (typeof window !== 'undefined' && window.history?.replaceState) {
-                try {
-                  window.history.replaceState(
-                    { ...(window.history.state || {}), marketbdNav: true, tab: 'games', gameSlug: null },
-                    '',
-                    '/games'
-                  );
-                  window.dispatchEvent(new CustomEvent('marketbd-games-lobby'));
-                } catch {}
-              }
-              setActiveTab('games');
-            }}
-            className={`liquid-btn flex items-center justify-center gap-1 h-8 cursor-pointer text-[11px] font-black shrink-0 whitespace-nowrap px-1.5 ${
-              activeTab === 'games'
-                ? 'liquid-btn-active'
-                : ''
-            }`}
-            title="Games"
-          >
-            <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 drop-shadow-xs" />
-            <span>Games</span>
-          </button>
+          {/* 6B. Android App Upper Menu APK/iOS Download (Plain Text Only — Zero Icon/Symbol/Logo) */}
+          {isAndroidApp && (
+            <button
+              type="button"
+              onClick={openInstallAppModal}
+              className={`liquid-btn flex items-center justify-center h-8 cursor-pointer font-black shrink-0 whitespace-nowrap px-2 ${
+                isAdmin ? 'text-[10.5px] sm:text-[11px]' : 'col-span-3 text-[11px]'
+              }`}
+              title="APK/iOS Download"
+            >
+              APK/iOS Download
+            </button>
+          )}
 
           {/* 7. Site Switches (Master & Maintenance Switch) - ONLY for Admin */}
           {isAdmin && (
@@ -898,28 +875,30 @@ export const Navbar: React.FC = () => {
                 </span>
               </button>
 
-              {/* 2B. Mobile App Download Chooser (Android APK / iOS) */}
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  openInstallAppModal();
-                }}
-                className="w-full flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs border border-emerald-400/70 shadow-md transition cursor-pointer active:scale-98"
-              >
-                <span className="flex items-center gap-2">
-                  <Download className="w-4 h-4 text-white shrink-0" />
-                  <span className="inline-flex items-center gap-1">
-                    <span>APK</span>
-                    <span className="inline-flex items-center">(<svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-lime-200 inline-block" fill="currentColor" aria-label="Android"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 00-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.05 10.95 2.5 13.5 2.2 16.5h19.6c-.3-3-1.85-5.55-4.2-7.02zM8.5 14c-.69 0-1.25-.56-1.25-1.25S7.81 11.5 8.5 11.5s1.25.56 1.25 1.25S9.19 14 8.5 14zm7 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25S16.19 14 15.5 14z" /></svg>)</span>
-                    <span>/IOS</span>
-                    <span className="inline-flex items-center">(<svg viewBox="0 0 24 24" className="w-3 h-3 text-white inline-block" fill="currentColor" aria-label="iOS"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z" /></svg>)</span>
-                    <span>Download</span>
+              {/* 2B. Mobile App Download Chooser (Website Drawer Only; Android App moves this to Upper Menu) */}
+              {!isAndroidApp && (
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    openInstallAppModal();
+                  }}
+                  className="w-full flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs border border-emerald-400/70 shadow-md transition cursor-pointer active:scale-98"
+                >
+                  <span className="flex items-center gap-2">
+                    <Download className="w-4 h-4 text-white shrink-0" />
+                    <span className="inline-flex items-center gap-1">
+                      <span>APK</span>
+                      <span className="inline-flex items-center">(<svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-lime-200 inline-block" fill="currentColor" aria-label="Android"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 00-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.05 10.95 2.5 13.5 2.2 16.5h19.6c-.3-3-1.85-5.55-4.2-7.02zM8.5 14c-.69 0-1.25-.56-1.25-1.25S7.81 11.5 8.5 11.5s1.25.56 1.25 1.25S9.19 14 8.5 14zm7 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25S16.19 14 15.5 14z" /></svg>)</span>
+                      <span>/IOS</span>
+                      <span className="inline-flex items-center">(<svg viewBox="0 0 24 24" className="w-3 h-3 text-white inline-block" fill="currentColor" aria-label="iOS"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z" /></svg>)</span>
+                      <span>Download</span>
+                    </span>
                   </span>
-                </span>
-                <span className="bg-slate-950/35 text-emerald-100 text-[10px] font-black px-2 py-0.5 rounded-full">
-                  App
-                </span>
-              </button>
+                  <span className="bg-slate-950/35 text-emerald-100 text-[10px] font-black px-2 py-0.5 rounded-full">
+                    App
+                  </span>
+                </button>
+              )}
 
               {/* 3. Primary Menu Navigation Links */}
               <div className="space-y-1">
@@ -1055,29 +1034,6 @@ export const Navbar: React.FC = () => {
                   )}
                 </button>
 
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    if (typeof window !== 'undefined' && window.history?.replaceState) {
-                      try {
-                        window.history.replaceState(
-                          { ...(window.history.state || {}), marketbdNav: true, tab: 'games', gameSlug: null },
-                          '',
-                          '/games'
-                        );
-                        window.dispatchEvent(new CustomEvent('marketbd-games-lobby'));
-                      } catch {}
-                    }
-                    setActiveTab('games');
-                  }}
-                  className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-800 text-slate-200 transition cursor-pointer group border border-emerald-500/25 bg-emerald-950/30"
-                >
-                  <span className="flex items-center gap-2.5 text-xs font-black text-emerald-300">
-                    <Gamepad2 className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition" />
-                    <span>Games</span>
-                  </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-emerald-400" />
-                </button>
               </div>
 
               {/* 4. Popular Category Quick Jump Grid */}

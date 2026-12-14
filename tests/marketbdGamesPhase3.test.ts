@@ -251,7 +251,7 @@ describe('Gaming Zone Complete 5-Game Architecture & Engines', () => {
     expect(updated.bestScoresByGame.chess).toBe(410);
   });
 
-  it('preserves Navbar Games naming, isolates MarketContext.tsx, and avoids ComingSoon stubs', () => {
+  it('removes Games from Navbar UI, isolates MarketContext.tsx, and places plain-text APK/iOS Download in Android upper menu', () => {
     const root = process.cwd();
     const marketContextSrc = fs.readFileSync(
       path.join(root, 'src/context/MarketContext.tsx'),
@@ -267,11 +267,21 @@ describe('Gaming Zone Complete 5-Game Architecture & Engines', () => {
       'utf8'
     );
     expect(navbarSrc).toContain("setActiveTab('home')");
-    expect(navbarSrc).toContain("setActiveTab('games')");
+    expect(navbarSrc).not.toContain("setActiveTab('games')");
+    expect(navbarSrc).not.toContain('Gamepad2');
     expect(navbarSrc).not.toContain('গেমস');
+    expect(navbarSrc).toContain('isAndroidApp');
+    expect(navbarSrc).toMatch(/>\s*APK\/iOS Download\s*</);
+
+    const tickerSrc = fs.readFileSync(
+      path.join(root, 'src/components/Navbar/Live3DTickerBar.tsx'),
+      'utf8'
+    );
+    expect(tickerSrc).toContain('!isAndroidApp');
 
     const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
     expect(appSrc).not.toContain('}, [setActiveTab]);');
+    expect(appSrc).not.toContain('GamesZoneRoot');
     expect(appSrc).toContain("setActiveTabRef.current(target)");
 
     const brandIconsSrc = fs.readFileSync(

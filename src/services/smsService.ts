@@ -291,7 +291,8 @@ export async function sendUnifiedSmsOtp(input: string | UnifiedOtpSendParams): P
   try {
     const params: UnifiedOtpSendParams = typeof input === 'string' ? { phone: input } : (input || {});
     const isAndroidApp =
-      typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '');
+      (typeof window !== 'undefined' && Boolean((window as any).MarketBDSmsRetriever)) ||
+      (typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || ''));
     const { ok, data } = await postUnifiedSmsApi({
       action: 'send_otp',
       ...(params.phone ? { phone: params.phone.trim() } : {}),

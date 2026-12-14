@@ -13,6 +13,7 @@ import { LiveCameraModal } from './LiveCameraModal';
 import { submitManualPayment } from '../../services/paymentService';
 import { PaymentMethod } from '../../types/payment';
 import { validateAdImagesClient } from '../../utils/adImageValidation';
+import { isRenderableImageSrc } from '../../utils/imageUtils';
 import {
   Plus,
   CheckCircle2,
@@ -2850,13 +2851,16 @@ export const CategoryForms: React.FC = () => {
 
           <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700 flex items-center gap-3.5 text-left">
             <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700">
-              {images.length > 0 ? (
-                <WatermarkedImage src={images[0]} alt="" watermarkSize="sm" className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-slate-400">
-                  <ImageIcon className="w-5 h-5" />
-                </div>
-              )}
+              {(() => {
+                const previewImg = images.find((img) => isRenderableImageSrc(img));
+                return previewImg ? (
+                  <WatermarkedImage src={previewImg} alt="" watermarkSize="sm" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-400">
+                    <ImageIcon className="w-5 h-5" />
+                  </div>
+                );
+              })()}
             </div>
             <div className="flex-1 min-w-0">
               <h4 className="font-semibold text-sm text-slate-900 dark:text-white truncate">

@@ -131,6 +131,9 @@ public class MainActivity extends AppCompatActivity {
     private long activeApkDownloadId = -1L;
     private long nativeSplashStartedAtMs = 0L;
     private String pendingPushRoute = null;
+    private String pendingRetrievedOtp = "";
+    private long pendingRetrievedOtpAtMs = 0L;
+    private static final long PENDING_OTP_TTL_MS = 3 * 60 * 1000L;
     private AlertDialog exitConfirmDialog = null;
 
     private final BroadcastReceiver apkDownloadReceiver = new BroadcastReceiver() {
@@ -196,10 +199,12 @@ public class MainActivity extends AppCompatActivity {
             if (status.getStatusCode() == CommonStatusCodes.SUCCESS) {
                 String message = extras.getString(SmsRetriever.EXTRA_SMS_MESSAGE);
                 if (message != null) {
-                    Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(message);
+                    Matcher matcher = Pattern.compile("(?<!\\d)(\\d{6})(?!\\d)").matcher(message);
                     if (matcher.find()) {
                         final String otp = matcher.group(1);
-                        if (otp != null) {
+                        if (otp != null && otp.length() == 6) {
+                            pendingRetrievedOtp = otp;
+                            pendingRetrievedOtpAtMs = System.currentTimeMillis();
                             mainHandler.post(() -> {
                                 if (webView != null) {
                                     webView.evaluateJavascript(
@@ -218,10 +223,34 @@ public class MainActivity extends AppCompatActivity {
     private class SmsRetrieverBridge {
         @JavascriptInterface
         public void startSmsRetriever() {
-            try {
-                SmsRetriever.getClient(MainActivity.this).startSmsRetriever();
-            } catch (Exception ignored) {
+            mainHandler.post(() -> {
+                try {
+                    if (System.currentTimeMillis() - pendingRetrievedOtpAtMs > PENDING_OTP_TTL_MS) {
+                        pendingRetrievedOtp = "";
+                        pendingRetrievedOtpAtMs = 0L;
+                    }
+                    SmsRetriever.getClient(MainActivity.this)
+                            .startSmsRetriever()
+                            .addOnFailureListener(e -> {
+                            });
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String consumePendingOtp() {
+            if (pendingRetrievedOtp != null && !pendingRetrievedOtp.isEmpty()) {
+                if (System.currentTimeMillis() - pendingRetrievedOtpAtMs <= PENDING_OTP_TTL_MS) {
+                    String otp = pendingRetrievedOtp;
+                    pendingRetrievedOtp = "";
+                    pendingRetrievedOtpAtMs = 0L;
+                    return otp;
+                }
+                pendingRetrievedOtp = "";
+                pendingRetrievedOtpAtMs = 0L;
             }
+            return "";
         }
 
         @JavascriptInterface
@@ -1956,6 +1985,8 @@ public class MainActivity extends AppCompatActivity {
             unregisterReceiver(smsRetrieverReceiver);
         } catch (Exception ignored) {
         }
+        pendingRetrievedOtp = "";
+        pendingRetrievedOtpAtMs = 0L;
         if (webView != null) {
             webView.destroy();
         }

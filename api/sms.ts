@@ -865,6 +865,7 @@ export async function dispatchSmsByProvider(params: {
   isOtp: boolean;
   otpCode?: string;
   noReplyMode?: boolean;
+  androidRetriever?: boolean;
   fetcher?: (url: string, init?: RequestInit) => Promise<{ httpStatus: number; json: any; raw: string }>;
 }) {
   const {
@@ -878,6 +879,7 @@ export async function dispatchSmsByProvider(params: {
     isOtp,
     otpCode,
     noReplyMode = true,
+    androidRetriever = false,
     fetcher = fetchGatewayUrl,
   } = params;
   const cleanBase = apiUrl.replace(/\/+$/, '');
@@ -904,9 +906,12 @@ export async function dispatchSmsByProvider(params: {
     }
 
     const cleanOtpCode = otpCode || (multilineCustom.match(/\b(\d{4,8})\b/)?.[1] ?? '');
-    const cleanSingleLineOtp = cleanOtpCode
+    const baseSingleLineOtp = cleanOtpCode
       ? (noReplyMode ? `Your MarketBD.Net OTP is ${cleanOtpCode}. Do not reply.` : `Your MarketBD.Net OTP is ${cleanOtpCode}`)
       : singleLineCustom;
+    const cleanSingleLineOtp = androidRetriever
+      ? appendAndroidRetrieverHashIfConfigured(baseSingleLineOtp)
+      : baseSingleLineOtp;
 
     // 2) If BulkSMS Dhaka otpsend rejects a custom template, try sendtext WITH EXACT CUSTOM MESSAGE
     if (
@@ -1617,6 +1622,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
             isOtp: true,
             otpCode: code,
             noReplyMode: cfg.noReplyMode,
+            androidRetriever: Boolean(body.androidRetriever),
           });
           const g = dispatched.g;
           usedCaller = dispatched.usedCaller;
@@ -1624,7 +1630,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           lastGateway = g.json || g.raw;
 
           if (isOk(g.json, g.raw, g.httpStatus)) {
-            await recordDeliveryLog({
+            void recordDeliveryLog({
               purpose: 'otp',
               channel: 'sms',
               recipient: phone,
@@ -1632,7 +1638,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
               provider: cfg.providerName,
               balanceChecked,
               smsBalance,
-            });
+            }).catch(() => {});
             // SMS succeeded -> NEVER send Email OTP!
             return res.status(200).json({
               ok: true,
@@ -1652,7 +1658,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           lastHint = hintFor(g);
           smsFailureReason = isBalanceExhaustedResponse(g) ? 'INSUFFICIENT_BALANCE' : 'SMS_GATEWAY_FAILED';
           console.error('SMS gateway failure (checking email fallback):', lastHint, g.raw);
-          await recordDeliveryLog({
+          void recordDeliveryLog({
             purpose: 'otp',
             channel: 'sms',
             recipient: phone,
@@ -1661,7 +1667,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
             balanceChecked,
             smsBalance,
             error: lastHint,
-          });
+          }).catch(() => {});
         } else {
           smsFailureReason = availability.reason || 'SMS_UNAVAILABLE';
           lastHint =

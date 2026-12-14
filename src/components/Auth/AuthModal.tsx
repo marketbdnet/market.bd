@@ -101,6 +101,7 @@ export const AuthModal: React.FC = () => {
   const [smsExp, setSmsExp] = useState(0);
   const [enteredOtp, setEnteredOtp] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [infoBannerMsg, setInfoBannerMsg] = useState('');
   const [otpError, setOtpError] = useState('');
   const [isOtpSentBannerVisible, setIsOtpSentBannerVisible] = useState(false);
   const [resendTimer, setResendTimer] = useState(120); // 2 Minutes timer
@@ -354,6 +355,7 @@ export const AuthModal: React.FC = () => {
     if (isAuthModalOpen) {
       setAuthStep('form');
       setErrorMsg('');
+      setInfoBannerMsg('');
       setOtpError('');
       setEnteredOtp('');
       setOtpTargetPhone('');
@@ -375,12 +377,7 @@ export const AuthModal: React.FC = () => {
     if (!isAuthModalOpen || authStep !== 'otp') return;
     let active = true;
 
-    try {
-      (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
-    } catch {}
-
-    const prevHandler = (window as any).__onMarketBdAndroidOtp;
-    (window as any).__onMarketBdAndroidOtp = (otpCode: string) => {
+    const applyAutoOtp = (otpCode: string) => {
       if (!active) return;
       const digits = String(otpCode || '').replace(/\D/g, '').slice(0, 6);
       if (digits.length === 6) {
@@ -388,6 +385,21 @@ export const AuthModal: React.FC = () => {
         setOtpError('');
         setAndroidAutoFilled(true);
       }
+    };
+
+    try {
+      const bridge = (window as any).MarketBDSmsRetriever;
+      const bufferedOtp = bridge?.consumePendingOtp?.();
+      if (bufferedOtp) {
+        applyAutoOtp(bufferedOtp);
+      } else {
+        bridge?.startSmsRetriever?.();
+      }
+    } catch {}
+
+    const prevHandler = (window as any).__onMarketBdAndroidOtp;
+    (window as any).__onMarketBdAndroidOtp = (otpCode: string) => {
+      applyAutoOtp(otpCode);
       if (typeof prevHandler === 'function') prevHandler(otpCode);
     };
 
@@ -456,21 +468,28 @@ export const AuthModal: React.FC = () => {
   const lookupCrossDeviceAccount = async (rawInput: string) => {
     const canonicalPhone = toCanonicalBDPhone(rawInput);
     const cleanedEmail = normalizeEmail(rawInput);
+    const timeoutGuard = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
     const [registrySnapRes, apiRes] = await Promise.allSettled([
-      (async () => {
-        if (!canonicalPhone) return null;
-        const hash = await computePhoneRegistryHash(canonicalPhone);
-        if (!hash) return null;
-        const snap = await getDoc(doc(db, 'phone_registry', hash));
-        if (!snap.exists()) return null;
-        const d = snap.data() as any;
-        return d?.registered ? d : null;
-      })(),
-      lookupRegisteredAccount({
-        phoneOrEmail: canonicalPhone || rawInput,
-        ...(canonicalPhone ? { phone: canonicalPhone } : {}),
-        ...(isValidEmail(cleanedEmail) ? { email: cleanedEmail } : {}),
-      }),
+      Promise.race([
+        (async () => {
+          if (!canonicalPhone) return null;
+          const hash = await computePhoneRegistryHash(canonicalPhone);
+          if (!hash) return null;
+          const snap = await getDoc(doc(db, 'phone_registry', hash));
+          if (!snap.exists()) return null;
+          const d = snap.data() as any;
+          return d?.registered ? d : null;
+        })().catch(() => null),
+        timeoutGuard,
+      ]),
+      Promise.race([
+        lookupRegisteredAccount({
+          phoneOrEmail: canonicalPhone || rawInput,
+          ...(canonicalPhone ? { phone: canonicalPhone } : {}),
+          ...(isValidEmail(cleanedEmail) ? { email: cleanedEmail } : {}),
+        }).catch(() => null),
+        timeoutGuard,
+      ]),
     ]);
 
     const regData = registrySnapRes.status === 'fulfilled' ? registrySnapRes.value : null;
@@ -609,11 +628,21 @@ export const AuthModal: React.FC = () => {
       return false;
     }
 
+    const isAndroidApp =
+      typeof window !== 'undefined' &&
+      (Boolean((window as any).MarketBDSmsRetriever) ||
+        (typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '')));
+    if (isAndroidApp && selectedChannel === 'sms') {
+      try {
+        (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
+      } catch {}
+    }
+
     const data = await sendUnifiedSmsOtp({
       phone: validPhoneForSms || undefined,
       email: resolvedEmail || undefined,
       preferredChannel: selectedChannel,
-      androidRetriever: true,
+      androidRetriever: isAndroidApp,
     });
 
     if (!data.ok || !data.token || !data.exp) {
@@ -1348,7 +1377,8 @@ export const AuthModal: React.FC = () => {
         }).catch(() => {});
       }
 
-      alert(
+      setErrorMsg('');
+      setInfoBannerMsg(
         language === 'bn'
           ? '✅ পাসওয়ার্ড সফলভাবে রিসেট করা হয়েছে! এবার আপনার নতুন পাসওয়ার্ড দিয়ে লগইন করুন।'
           : '✅ Password successfully reset! Please log in with your new password.'
@@ -1596,6 +1626,14 @@ export const AuthModal: React.FC = () => {
                     : (language === 'bn' ? 'ওটিপি কোড পেতে তথ্য প্রদান করুন' : 'Enter your details to receive OTP')}
                 </p>
               </div>
+
+              {/* Form Success / Info Banner */}
+              {infoBannerMsg && (
+                <div className="mb-4 p-3 bg-emerald-950/70 border border-emerald-500/50 rounded-2xl text-xs text-emerald-200 font-medium flex items-start gap-2 animate-in fade-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="leading-relaxed">{infoBannerMsg}</div>
+                </div>
+              )}
 
               {/* Form Error Banner */}
               {errorMsg && (

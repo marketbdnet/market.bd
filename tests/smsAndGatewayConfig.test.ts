@@ -699,5 +699,75 @@ describe('Unified SMS Provider & Payment Gateway Config APIs', () => {
       if (prevSecrets !== null) fs.writeFileSync(SECRETS_FILE, prevSecrets, 'utf-8');
     }
   });
+
+  it('preserves ANDROID_SMS_APP_HASH on Android Retriever fallback and does not stall OTP response on Firestore log latency', async () => {
+    const prevFetch = globalThis.fetch;
+    const prevKey = process.env.SMS_API_KEY;
+    const prevHash = process.env.ANDROID_SMS_APP_HASH;
+    const prevSecrets = fs.existsSync(SECRETS_FILE) ? fs.readFileSync(SECRETS_FILE, 'utf-8') : null;
+    if (fs.existsSync(SECRETS_FILE)) fs.unlinkSync(SECRETS_FILE);
+
+    process.env.SMS_API_KEY = 'android-retriever-test-key';
+    process.env.ANDROID_SMS_APP_HASH = 'Fa+9qCX9VSu';
+
+    const sentUrls: string[] = [];
+    (globalThis as any).fetch = async (url: string) => {
+      const s = String(url);
+      if (s.includes('settings/sms_config')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            fields: {
+              maskingEnabled: { booleanValue: false },
+              senderId: { stringValue: '1234' },
+              otpTemplate: { stringValue: 'Custom\nMultiline\nOTP {otp}' },
+            },
+          }),
+          text: async () => '{}',
+        };
+      }
+      if (s.includes('notification_logs')) {
+        // Simulate slow/denied Firestore write — must NOT delay OTP HTTP response
+        await new Promise((r) => setTimeout(r, 1500));
+        return { ok: false, status: 403, text: async () => 'PERMISSION_DENIED' };
+      }
+      sentUrls.push(s);
+      if (s.includes('Custom')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ Status: '1006', Success: 'false' }) };
+      }
+      return { ok: true, status: 200, text: async () => JSON.stringify({ Status: '1000', Success: 'true', Message: 'OK' }) };
+    };
+
+    try {
+      const t0 = Date.now();
+      const otpRes = createMockRes();
+      await smsHandler(
+        {
+          method: 'POST',
+          headers: {},
+          body: { action: 'send_otp', phone: '01711223344', androidRetriever: true },
+        },
+        otpRes.res
+      );
+      const elapsedMs = Date.now() - t0;
+
+      expect(otpRes.statusCode).toBe(200);
+      expect(otpRes.body.ok).toBe(true);
+      expect(otpRes.body.smsSent).toBe(true);
+      expect(elapsedMs).toBeLessThan(1000);
+      const lastDispatch = decodeURIComponent(sentUrls[sentUrls.length - 1] || '');
+      expect(lastDispatch).toContain('<#>');
+      expect(lastDispatch).toContain('Fa+9qCX9VSu');
+    } finally {
+      (globalThis as any).fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.SMS_API_KEY;
+      else process.env.SMS_API_KEY = prevKey;
+      if (prevHash === undefined) delete process.env.ANDROID_SMS_APP_HASH;
+      else process.env.ANDROID_SMS_APP_HASH = prevHash;
+      if (prevSecrets !== null) fs.writeFileSync(SECRETS_FILE, prevSecrets, 'utf-8');
+    }
+  });
 });
+
 

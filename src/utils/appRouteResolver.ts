@@ -1,5 +1,4 @@
 import { normalizeCategoryId } from './categoryMapping';
-import { isValidGameSlug } from '../games/config/gamesCatalog';
 
 export type AppRouteTab =
   | 'home'
@@ -13,8 +12,7 @@ export type AppRouteTab =
   | 'help'
   | 'about'
   | 'privacy'
-  | 'terms'
-  | 'games';
+  | 'terms';
 
 export interface ParsedAppRoute {
   tab: AppRouteTab;
@@ -22,7 +20,6 @@ export interface ParsedAppRoute {
   category?: string;
   subCategory?: string;
   query?: string;
-  gameSlug?: string | null;
   threadId?: string;
   dashboardSubTab?: 'ads' | 'payments' | 'notifications' | 'profile';
 }
@@ -34,7 +31,7 @@ function normalizeRouteSegments(rawPath: string): { path: string; search: string
   const [pathPart, queryPart = ''] = withoutOrigin.split('?');
   let clean = pathPart.replace(/\/+$/, '') || '/';
   if (!clean.startsWith('/')) clean = `/${clean}`;
-  clean = clean.replace(/\/(index|about|contact|privacy|privacy-policy|terms|terms-of-service|help|games|search|all-ads|admin|post-ad|chat|compare|dashboard)\.html$/i, '/$1');
+  clean = clean.replace(/\/(index|about|contact|privacy|privacy-policy|terms|terms-of-service|help|search|all-ads|admin|post-ad|chat|compare|dashboard)\.html$/i, '/$1');
   if (clean === '/index') clean = '/';
   return { path: clean, search: queryPart ? `?${queryPart}` : '' };
 }
@@ -78,12 +75,6 @@ export function parseAppRoute(
 
   if (pathLower === '/help') {
     return { tab: 'help' };
-  }
-
-  if (pathLower === '/games' || pathLower.startsWith('/games/')) {
-    const candidate = pathLower.startsWith('/games/') ? pathLower.slice('/games/'.length).split('/')[0] : '';
-    const gameSlug = candidate && isValidGameSlug(candidate) ? candidate : null;
-    return { tab: 'games', gameSlug };
   }
 
   if (pathLower === '/post-ad' || pathLower === '/post') {

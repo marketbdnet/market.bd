@@ -538,7 +538,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -754,7 +754,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1186,7 +1186,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1405,8 +1405,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -1768,8 +1768,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -2060,8 +2060,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -2349,8 +2349,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -2639,8 +2639,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -2785,7 +2785,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85",
       "/assets/catalog/sub_combo_land.jpg"
     ],
     "location": {
@@ -2930,7 +2929,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -3217,7 +3216,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -3364,8 +3363,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -3511,8 +3510,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -3589,7 +3588,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -3666,7 +3665,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -3742,8 +3741,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3819,8 +3818,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3896,8 +3895,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3974,7 +3973,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -4050,8 +4049,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -4128,7 +4127,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -4204,8 +4203,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1585060544812-6b45742d762f?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -4282,7 +4281,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=500&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Rajshahi",
@@ -19758,7 +19757,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80",
+      "/assets/catalog/flagship_silk_saree_1796574669003.jpg",
       "/assets/catalog/sub_combo_womens_clothing.jpg"
     ],
     "location": {
@@ -19912,8 +19911,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80",
+      "/assets/catalog/studio_abaya_hijab_1797200002.jpg",
       "/assets/catalog/sub_combo_womens_clothing.jpg"
     ],
     "location": {
@@ -19991,7 +19989,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_womens_clothing.jpg"
     ],
     "location": {
@@ -20069,7 +20066,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1533867617858-e7b97e060509?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_shoes.jpg"
     ],
     "location": {
@@ -20146,7 +20142,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80",
+      "/assets/catalog/studio_ladies_heels_1797200003.jpg",
       "/assets/catalog/sub_combo_shoes.jpg"
     ],
     "location": {
@@ -23389,7 +23385,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seeds.jpg"
     ],
     "location": {
@@ -23466,7 +23461,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seeds.jpg"
     ],
     "location": {
@@ -23543,7 +23537,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_seeds.jpg"
     ],
     "location": {
@@ -25853,7 +25846,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gift_items.jpg"
     ],
     "location": {
@@ -25930,7 +25922,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gift_items.jpg"
     ],
     "location": {
@@ -26007,7 +25998,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gift_items.jpg"
     ],
     "location": {
@@ -29483,7 +29473,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "originalPrice": 39999,
     "description": "Xiaomi Redmi Note 15 Pro 5G with 200MP OIS Camera, 1.5K 120Hz Curved AMOLED Display, Dimensity 7200 Ultra Processor, 5000mAh Battery with 120W HyperCharge. 1 Year Official Warranty.",

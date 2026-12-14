@@ -800,8 +800,8 @@ const SUPPLEMENTAL_MARKETBD17_PRODUCTS: Product[] = [
     descriptionBn: 'ইনজেকশন মোল্ডিং ও প্যাকেজিং ফ্যাক্টরির জন্য ইমপোর্টেড ভার্জিন পিপি ও এইচডিপিই প্লাস্টিক দানা।',
     features: ['100% Virgin Grade', '25kg Sealed Sacks', 'Per Ton Wholesale Available'],
     images: [
-      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
-      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80'
+      '/assets/catalog/studio_plastic_granules_1797200004.jpg',
+      'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80'
     ],
     location: { division: 'Dhaka', district: 'Dhaka', thana: 'Motijheel' },
     seller: {

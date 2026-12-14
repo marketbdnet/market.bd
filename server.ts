@@ -1116,6 +1116,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         res.setHeader('ETag', cached.etag);
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         res.setHeader('Content-Length', String(cached.buffer.length));
+        if (req.method === 'HEAD') {
+          return res.status(200).end();
+        }
         return res.send(cached.buffer);
       }
 
@@ -1508,7 +1511,13 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         });
       }
 
-      const firstImg = Array.isArray(images) && typeof images[0] === 'string' ? images[0].trim() : '';
+      const firstDataImg = Array.isArray(images)
+        ? images.find((item: unknown) => typeof item === 'string' && item.trim().startsWith('data:image/'))
+        : undefined;
+      const firstImg =
+        typeof firstDataImg === 'string'
+          ? firstDataImg.trim()
+          : (Array.isArray(images) && typeof images[0] === 'string' ? images[0].trim() : '');
       const genAI = getAI();
       const dataUrlMatch = firstImg.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
 
@@ -2689,10 +2698,12 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
     allProducts.forEach((p: any) => {
       if (!p || !p.id) return;
       const cleanSlug = p.slug || p.id;
-      const rawImgUrl = (Array.isArray(p.images) && p.images[0]) || p.image;
+      const candidateImgs = Array.isArray(p.images) ? p.images : [];
+      const firstValidIdx = candidateImgs.findIndex((u: unknown) => typeof u === 'string' && u.trim() !== '');
+      const rawImgUrl = firstValidIdx >= 0 ? candidateImgs[firstValidIdx].trim() : (typeof p.image === 'string' ? p.image.trim() : '');
       const imgUrl =
         typeof rawImgUrl === 'string' && rawImgUrl.startsWith('data:image/')
-          ? `${SITE_URL}/api/products?mediaId=${encodeURIComponent(p.id)}&mediaIdx=0`
+          ? `${SITE_URL}/api/products?mediaId=${encodeURIComponent(p.id)}&mediaIdx=${firstValidIdx >= 0 ? firstValidIdx : 0}`
           : rawImgUrl;
       xml += `  <url>\n`;
       xml += `    <loc>${SITE_URL}/ad/${cleanSlug}</loc>\n`;

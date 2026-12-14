@@ -142,9 +142,9 @@ describe('Client SPA route resolution', () => {
     expect(parseAppRoute('/post-ad')).toEqual({ tab: 'post-ad' });
     expect(parseAppRoute('/compare')).toEqual({ tab: 'compare' });
     expect(parseAppRoute('/admin')).toEqual({ tab: 'admin' });
-    expect(parseAppRoute('/games')).toEqual({ tab: 'games', gameSlug: null });
-    expect(parseAppRoute('/games/snake')).toEqual({ tab: 'games', gameSlug: 'snake' });
-    expect(parseAppRoute('/', '', '#/games/ludo')).toEqual({ tab: 'games', gameSlug: 'ludo' });
+    expect(parseAppRoute('/games')).toEqual({ tab: 'home' });
+    expect(parseAppRoute('/games/snake')).toEqual({ tab: 'home' });
+    expect(parseAppRoute('/', '', '#/games/ludo')).toEqual({ tab: 'home' });
     expect(parseAppRoute('/all-ads')).toEqual({ tab: 'search' });
     expect(parseAppRoute('/search', '?q=iphone&category=mobiles')).toEqual({
       tab: 'search',
@@ -177,7 +177,7 @@ describe('Client SPA route resolution', () => {
       dashboardSubTab: 'payments',
     });
 
-    expect(resolveInitialActiveTab(null, null, '/games/ludo', '')).toBe('games');
+    expect(resolveInitialActiveTab(null, null, '/games/ludo', '')).toBe('home');
     expect(resolveInitialActiveTab(null, null, '/category/mobiles', '')).toBe('search');
     expect(resolveInitialActiveTab(null, null, '/privacy', '')).toBe('privacy');
     expect(parseGameSlugFromPath('/', '#/games/ludo')).toBe('ludo');

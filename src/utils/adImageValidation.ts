@@ -67,6 +67,17 @@ export function isScrubbedOrBlockedAdImage(
     if (!isGenuineMisc) return true;
   }
 
+  // Block confirmed off-topic Unsplash stock IDs if they leak via stale sync/Firestore layers
+  if (
+    lower.includes('photo-1530595467537') || // brown bear previously mapped to seeds
+    lower.includes('photo-1518709268805') || // medieval castle previously mapped to plastic granules
+    lower.includes('photo-1507525428034') || // beach ocean waves previously mapped to residential plot
+    lower.includes('photo-1515886657613') || // basketball court tracksuit previously mapped to sharee/abaya
+    lower.includes('photo-1567401893414')    // western coat rack previously mapped to abayas/hijabs
+  ) {
+    return true;
+  }
+
   return false;
 }
 
@@ -226,15 +237,29 @@ export function validateAdImagesClient(params: {
 
     const lowerUrl = normalized.toLowerCase();
     // Semantic URL / filename brand & vehicle type conflict checks
-    if (isIphone && (lowerUrl.includes('samsung') || lowerUrl.includes('sub_combo_smartphones'))) {
+    if (
+      isIphone &&
+      (lowerUrl.includes('samsung') ||
+        lowerUrl.includes('sub_combo_smartphones') ||
+        lowerUrl.includes('studio_android_modern') ||
+        lowerUrl.includes('photo-1598327105666') ||
+        lowerUrl.includes('photo-1610945265064'))
+    ) {
       return {
         valid: false,
         flaggedIndex: i,
-        reasonBn: '⚠️ iPhone বিজ্ঞাপনে Samsung বা অন্য ব্র্যান্ডের ছবি ব্যবহার করা যাবে না।',
-        reasonEn: '⚠️ Samsung or generic smartphone photos cannot be attached to an iPhone ad.',
+        reasonBn: '⚠️ iPhone বিজ্ঞাপনে Samsung বা অন্য Android ব্র্যান্ডের ছবি ব্যবহার করা যাবে না।',
+        reasonEn: '⚠️ Samsung or Android smartphone photos cannot be attached to an iPhone ad.',
       };
     }
-    if (isSamsung && lowerUrl.includes('iphone')) {
+    if (
+      isSamsung &&
+      (lowerUrl.includes('iphone') ||
+        lowerUrl.includes('photo-1565849904461') ||
+        lowerUrl.includes('photo-1580910051074') ||
+        lowerUrl.includes('photo-1585060544812') ||
+        lowerUrl.includes('photo-1511707171634'))
+    ) {
       return {
         valid: false,
         flaggedIndex: i,

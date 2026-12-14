@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMarket } from '../../context/MarketContext';
+import { isAndroidAppEnvironment } from '../../utils/platformDetection';
 import {
   Megaphone,
   ShieldAlert,
@@ -13,6 +14,7 @@ import {
 export const Live3DTickerBar: React.FC = () => {
   const { systemNotice, language, openInstallAppModal } = useMarket();
   const [isPaused, setIsPaused] = useState(false);
+  const isAndroidApp = React.useMemo(() => isAndroidAppEnvironment(), []);
 
   if (!systemNotice || systemNotice.isEnabled === false) {
     return null;
@@ -180,8 +182,8 @@ export const Live3DTickerBar: React.FC = () => {
           </div>
         </div>
 
-        {/* Sticky Single APK / iOS Download Button on Right Edge of Running Banner */}
-        {systemNotice.showAppPromo !== false && (
+        {/* Sticky Single APK / iOS Download Button on Right Edge of Running Banner (Website only; moved to upper Menu in Android App) */}
+        {!isAndroidApp && systemNotice.showAppPromo !== false && (
           <button
             type="button"
             onClick={openInstallAppModal}

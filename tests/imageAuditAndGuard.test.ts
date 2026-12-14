@@ -194,4 +194,75 @@ describe('MarketBD.Net Complete Advertisement Image Audit & Upload Guards', () =
       })
     ).toEqual([]);
   });
+
+  it('ensures zero off-topic catalog photos (iPhone on Android, bear on seeds, castle on plastic, beach on land, tracksuit/coat-rack on modest fashion, red sneaker on heels, confetti on gifts)', () => {
+    const bannedGlobalIds = [
+      '1530595467537', // bear
+      '1518709268805', // castle
+      '1507525428034', // ocean beach waves
+      '1515886657613', // basketball tracksuit
+      '1567401893414', // western coat rack
+    ];
+    const iphoneIdsOnAndroid = [
+      '1565849904461',
+      '1580910051074',
+      '1585060544812',
+      '1574944985070',
+      '1511707171634',
+    ];
+
+    for (const p of INITIAL_PRODUCTS) {
+      const joined = (p.images || []).join(' ');
+      for (const bad of bannedGlobalIds) {
+        expect(joined).not.toContain(bad);
+      }
+
+      const isIphone =
+        p.secondLevelCategory === 'apple' ||
+        /\biphone\b/i.test(`${p.title} ${p.brand}`);
+      if (p.category === 'mobiles' && p.subCategory === 'smartphones' && !isIphone) {
+        for (const badPhone of iphoneIdsOnAndroid) {
+          expect(joined).not.toContain(badPhone);
+        }
+      }
+
+      if (p.id === 'prod-live-fashion-shoes-ladies_heels_flats' || p.id === 'prod-live-fashion-shoes-formal_leather_shoes') {
+        expect(joined).not.toContain('1542291026');
+      }
+      if (p.subCategory === 'gift_items') {
+        expect(joined).not.toContain('1513151233558');
+      }
+    }
+  });
+
+  it('supports HEAD method without body on api/products media handler', async () => {
+    const productsHandler = (await import('../api/products')).default;
+    const headRes: any = {
+      statusCode: 200,
+      headers: {} as Record<string, string>,
+      ended: false,
+      setHeader(k: string, v: string) {
+        this.headers[k.toLowerCase()] = String(v);
+      },
+      status(code: number) {
+        this.statusCode = code;
+        return this;
+      },
+      end() {
+        this.ended = true;
+        return this;
+      },
+      json() {
+        return this;
+      },
+      send() {
+        return this;
+      },
+    };
+    await productsHandler({ method: 'HEAD', headers: {}, query: {}, url: '/api/products' }, headRes);
+    expect(headRes.statusCode).toBe(200);
+    expect(headRes.ended).toBe(true);
+    expect(headRes.headers['access-control-allow-methods']).toContain('HEAD');
+  });
 });
+
