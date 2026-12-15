@@ -45,12 +45,14 @@ describe('Android App vs Website Menu & Games Removal Verification', () => {
     const navbarSrc = fs.readFileSync(path.join(root, 'src/components/Navbar/Navbar.tsx'), 'utf8');
     const tickerSrc = fs.readFileSync(path.join(root, 'src/components/Navbar/Live3DTickerBar.tsx'), 'utf8');
     const footerSrc = fs.readFileSync(path.join(root, 'src/components/Footer/Footer.tsx'), 'utf8');
+    const sitemapSrc = fs.readFileSync(path.join(root, 'public/sitemap.xml'), 'utf8');
 
-    // Games must be completely absent from UI navigation
+    // Games must be completely absent from UI navigation & sitemap
     expect(navbarSrc).not.toContain('Gamepad2');
     expect(navbarSrc).not.toContain("setActiveTab('games')");
     expect(navbarSrc).not.toContain('>Games<');
     expect(footerSrc).not.toContain('Games');
+    expect(sitemapSrc).not.toContain('/games');
 
     // Android App upper Menu APK/iOS Download must be plain text only (zero icon/symbol/logo)
     const androidUpperMatches = navbarSrc.match(/\{isAndroidApp && \([\s\S]*?<\/button>\s*\)\}/g) || [];

@@ -88,21 +88,26 @@ describe('MarketBD.Net Complete Advertisement Image Audit & Upload Guards', () =
     }
   });
 
-  it('scrubbed the 8 flagged user-submitted ads while preserving seller/title metadata and keeping placeholder fallback', () => {
-    const emptyIds = [
-      'prod-1795141308403',
-      'prod-1794065948794',
-      'prod-1794065684667',
-      'prod-1788891148288',
-      'prod-1789233898609',
-      'prod-1789201676931',
-      'prod-1789153292744',
+  it('restores dedicated, product-matched photos on all 7 previously empty user ads without reusing images or falling back to placeholder', () => {
+    const restoredAds: Array<{ id: string; expectedImage: string }> = [
+      { id: 'prod-1795141308403', expectedImage: '/assets/catalog/samsung_a06_phone_1797342204079.jpg' },
+      { id: 'prod-1794065948794', expectedImage: '/assets/catalog/samsung_galaxy_5g_1797342203840.jpg' },
+      { id: 'prod-1794065684667', expectedImage: '/assets/catalog/samsung_flagship_5g_1797342204578.jpg' },
+      { id: 'prod-1788891148288', expectedImage: '/assets/catalog/asus_vivobook_i3_1797342205653.jpg' },
+      { id: 'prod-1789233898609', expectedImage: '/assets/catalog/service_worker_bd_1797342203990.jpg' },
+      { id: 'prod-1789201676931', expectedImage: '/assets/catalog/general_task_bd_1797342206850.jpg' },
+      { id: 'prod-1789153292744', expectedImage: '/assets/catalog/cat_toolbox_isolated_1785511040837.jpg' },
     ];
-    for (const id of emptyIds) {
+    const seenImages = new Set<string>();
+    for (const { id, expectedImage } of restoredAds) {
       const ad = LIVE_SYNCED_ADS.find((p) => p.id === id);
       expect(ad).toBeDefined();
-      expect(ad!.images).toEqual([]);
-      expect(getProductThumbnailCandidates(ad!)).toEqual([DEFAULT_FALLBACK_IMAGE]);
+      expect(ad!.images).toEqual([expectedImage]);
+      const candidates = getProductThumbnailCandidates(ad!);
+      expect(candidates[0]).toBe(expectedImage);
+      expect(candidates[0]).not.toBe(DEFAULT_FALLBACK_IMAGE);
+      expect(seenImages.has(expectedImage)).toBe(false);
+      seenImages.add(expectedImage);
     }
 
     const bikeAd = LIVE_SYNCED_ADS.find((p) => p.id === 'prod-1788890509450');
@@ -183,9 +188,9 @@ describe('MarketBD.Net Complete Advertisement Image Audit & Upload Guards', () =
         },
       ],
     });
-    const scrubbedUserAd = merged.find((p) => p.id === 'prod-1788891148288');
-    expect(scrubbedUserAd).toBeDefined();
-    expect(scrubbedUserAd!.images).toEqual([]);
+    const repairedLaptopAd = merged.find((p) => p.id === 'prod-1788891148288');
+    expect(repairedLaptopAd).toBeDefined();
+    expect(repairedLaptopAd!.images).toEqual(['/assets/catalog/asus_vivobook_i3_1797342205653.jpg']);
     expect(
       sanitizeProductImageArray(['/assets/catalog/sub_combo_miscellaneous.jpg'], {
         category: 'vehicles',

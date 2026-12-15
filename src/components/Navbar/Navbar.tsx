@@ -714,8 +714,8 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={openInstallAppModal}
-              className={`liquid-btn flex items-center justify-center h-8 cursor-pointer font-black shrink-0 whitespace-nowrap px-2 ${
-                isAdmin ? 'text-[10.5px] sm:text-[11px]' : 'col-span-3 text-[11px]'
+              className={`liquid-btn flex items-center justify-center h-8 cursor-pointer font-black shrink-0 whitespace-nowrap ${
+                isAdmin ? 'text-[9.5px] sm:text-[11px] px-1 truncate' : 'col-span-3 text-[11px] px-2'
               }`}
               title="APK/iOS Download"
             >

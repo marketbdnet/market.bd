@@ -131,7 +131,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "titleBn": "Samsung",
     "price": 15000,
     "showPhoneNumber": false,
-    "images": [],
+    "images": [
+      "/assets/catalog/samsung_a06_phone_1797342204079.jpg"
+    ],
     "createdAt": "2026-11-20T02:21:48.403Z",
     "warranty": "",
     "description": "Nice phone ",
@@ -174,7 +176,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
       "phone": "01723230230"
     },
     "model": "",
-    "images": [],
+    "images": [
+      "/assets/catalog/samsung_galaxy_5g_1797342203840.jpg"
+    ],
     "publishedAt": "2026-11-07T16:10:07.139Z",
     "features": [
       "5G Supported",
@@ -216,7 +220,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "updatedAt": "2026-11-07T15:35:41.866Z",
     "status": "active",
     "isApproved": true,
-    "images": [],
+    "images": [
+      "/assets/catalog/samsung_flagship_5g_1797342204578.jpg"
+    ],
     "isDeliveryAvailable": true,
     "approvedBy": "official.marketsbd@gmail.com",
     "approvedAt": "2026-11-07T15:35:41.866Z",
@@ -423,7 +429,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "isApproved": true,
     "status": "active",
     "expiresAt": "2026-10-12T17:24:58.609Z",
-    "images": [],
+    "images": [
+      "/assets/catalog/service_worker_bd_1797342203990.jpg"
+    ],
     "brand": "",
     "seller": {
       "hidePhone": true,
@@ -599,7 +607,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "approvedBy": "official.marketbd@gmail.com",
     "approvedAt": "2026-09-12T08:27:56.932Z",
     "category": "services",
-    "images": [],
+    "images": [
+      "/assets/catalog/general_task_bd_1797342206850.jpg"
+    ],
     "postedAt": "2026-09-12T08:27:56.932Z",
     "isNegotiable": true,
     "title": "যে কোন কাজ করে দিতে পারি"
@@ -663,7 +673,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "status": "active",
     "id": "prod-1789153292744",
     "likes": 0,
-    "images": [],
+    "images": [
+      "/assets/catalog/cat_toolbox_isolated_1785511040837.jpg"
+    ],
     "views": 1,
     "warranty": "",
     "model": ""
@@ -1167,7 +1179,9 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "brand": "",
     "status": "active",
     "publishedAt": "2026-09-08T18:12:37.716Z",
-    "images": [],
+    "images": [
+      "/assets/catalog/asus_vivobook_i3_1797342205653.jpg"
+    ],
     "isActive": true,
     "titleBn": "Asus",
     "approvedAt": "2026-09-08T18:12:37.716Z",
