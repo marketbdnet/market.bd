@@ -49,6 +49,7 @@ export const AnalyticsReportsAdminPanel: React.FC = () => {
     activityLogs,
     chatReports,
     dailyAnalytics,
+    refreshSiteTrafficSummary,
     onlineSessionTelemetry,
     siteMaintenance,
   } = useMarket();
@@ -89,6 +90,7 @@ export const AnalyticsReportsAdminPanel: React.FC = () => {
           .then(r => r.json())
           .catch(() => ({ tickets: [] })),
         fetchAllBannerAnalytics().catch(() => [] as BannerDailyStat[]),
+        refreshSiteTrafficSummary().catch(() => {}),
       ]);
 
       setPayments(Array.isArray(payRes) ? payRes : []);
@@ -364,8 +366,18 @@ export const AnalyticsReportsAdminPanel: React.FC = () => {
         </div>
 
         {/* 1. Executive Summary KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
+            {
+              label: bn ? 'ওয়েবসাইট ভিজিটর' : 'Website Visitors',
+              val: report.trafficReport.totalVisitorsInPeriod.toLocaleString(),
+              sub: `${report.trafficReport.webVisitorsInPeriod} Web • ${report.trafficReport.androidAppVisitorsInPeriod} App`,
+            },
+            {
+              label: bn ? 'অ্যাপ ডাউনলোড' : 'App Downloads',
+              val: report.trafficReport.totalAppDownloadsInPeriod.toLocaleString(),
+              sub: `APK: ${report.trafficReport.apkDownloadsInPeriod} • iOS: ${report.trafficReport.iosDownloadsInPeriod}`,
+            },
             {
               label: bn ? 'সময়সীমায় মোট বিজ্ঞাপন' : 'Ads Posted (Period)',
               val: report.executive.totalAdsInPeriod.toLocaleString(),
@@ -398,6 +410,69 @@ export const AnalyticsReportsAdminPanel: React.FC = () => {
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{k.sub}</p>
             </div>
           ))}
+        </div>
+
+        {/* 1B. Daily Website Visits & App Downloads Log Table */}
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Download className="w-4 h-4 text-emerald-600" />
+              <span>
+                {bn
+                  ? '১. ওয়েবসাইট ভিজিট ও অ্যাপ ডাউনলোড রিপোর্ট (তারিখ অনুযায়ী)'
+                  : '1. Website Visits & App Downloads (By Date)'}
+              </span>
+            </h4>
+            <div className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+              {bn
+                ? `মোট পেইজ হিট: ${report.trafficReport.totalPageHitsInPeriod.toLocaleString()}`
+                : `Total Page Hits: ${report.trafficReport.totalPageHitsInPeriod.toLocaleString()}`}
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px]">
+                  <th className="py-2 pr-3">Date (Dhaka)</th>
+                  <th className="py-2 px-3">Visitors</th>
+                  <th className="py-2 px-3">Web / App</th>
+                  <th className="py-2 px-3">Page Hits</th>
+                  <th className="py-2 px-3">Android APK</th>
+                  <th className="py-2 px-3">iPhone / iOS</th>
+                  <th className="py-2 pl-3">Ad Views</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {report.trafficReport.dailyRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-4 text-center text-slate-400">
+                      {bn
+                        ? 'এই সময়সীমায় এখনো কোনো ভিজিট বা অ্যাপ ডাউনলোড রেকর্ড হয়নি।'
+                        : 'No website visits or app downloads recorded in selected period.'}
+                    </td>
+                  </tr>
+                ) : (
+                  report.trafficReport.dailyRows.map(row => (
+                    <tr key={row.date}>
+                      <td className="py-2 pr-3 font-bold text-slate-900 dark:text-white tabular-nums">{row.date}</td>
+                      <td className="py-2 px-3 font-black tabular-nums">{row.visitors.toLocaleString()}</td>
+                      <td className="py-2 px-3 tabular-nums">
+                        {row.webVisitors.toLocaleString()} / {row.androidAppVisitors.toLocaleString()}
+                      </td>
+                      <td className="py-2 px-3 tabular-nums">{row.pageHits.toLocaleString()}</td>
+                      <td className="py-2 px-3 font-bold text-emerald-600 tabular-nums">
+                        {row.apkDownloads.toLocaleString()}
+                      </td>
+                      <td className="py-2 px-3 font-bold text-sky-600 tabular-nums">
+                        {row.iosDownloads.toLocaleString()}
+                      </td>
+                      <td className="py-2 pl-3 tabular-nums">{row.productViews.toLocaleString()}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {/* 2. Ads & Category Breakdown */}
@@ -571,8 +646,8 @@ export const AnalyticsReportsAdminPanel: React.FC = () => {
               </strong>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-              <span>Historical Daily Web vs Android Split</span>
-              {naBadge}
+              <span>Period Web vs Android App Visits</span>
+              <strong>{report.usersReport.historicalDailyWebVsAndroidTraffic}</strong>
             </div>
             <div className="flex justify-between py-1">
               <span>Shop Membership Packages Ledger</span>

@@ -7,6 +7,8 @@ import {
   Clock,
   CreditCard,
   DollarSign,
+  Download,
+  Globe,
   Grid,
   KeyRound,
   MessageSquare,
@@ -25,6 +27,8 @@ import {
 } from 'lucide-react';
 import { Product, ActivityLog, UserProfile } from '../../types';
 import { DailyAnalytics } from '../../context/MarketContext';
+import { SiteTrafficSummary } from '../../services/trafficService';
+import { getDhakaDateKey } from '../../services/bannerAdService';
 import { PaymentRecord } from '../../types/payment';
 import { AdminEnterpriseTelemetry } from '../../hooks/useAdminEnterpriseTelemetry';
 import { AdminNavItem, AdminTabType, ADMIN_LOGICAL_GROUPS } from './adminNavigationConfig';
@@ -44,6 +48,9 @@ interface AdminOverviewHomeProps {
   activityLogs: ActivityLog[];
   chatReportsCount: number;
   dailyAnalytics: DailyAnalytics[];
+  siteTrafficSummary?: SiteTrafficSummary | null;
+  adminApiUnlocked?: boolean;
+  onRefreshTraffic?: () => void | Promise<void>;
   onlineSessionTelemetry: {
     status: 'connected' | 'unavailable';
     customerOnlineCount: number;
@@ -117,6 +124,9 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
   activityLogs,
   chatReportsCount,
   dailyAnalytics,
+  siteTrafficSummary = null,
+  adminApiUnlocked = true,
+  onRefreshTraffic,
   onlineSessionTelemetry,
   siteMaintenance,
   telemetry,
@@ -262,6 +272,65 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
     () => chartDays.reduce((sum, d) => sum + d.productViews, 0),
     [chartDays]
   );
+
+  const todayTrafficOverview = useMemo(() => {
+    const todayKey = siteTrafficSummary?.todayDateDhaka || getDhakaDateKey(nowTick);
+    const matchedDay =
+      siteTrafficSummary?.today && siteTrafficSummary.today.date === todayKey
+        ? siteTrafficSummary.today
+        : dailyAnalytics.find(d => d.date === todayKey);
+
+    const todayVisitors = Number(matchedDay?.visitors) || 0;
+    const todayPageHits = Number(matchedDay?.pageHits) || 0;
+    const todayWebVisitors = Number(matchedDay?.webVisitors) || 0;
+    const todayAndroidAppVisitors = Number(matchedDay?.androidAppVisitors) || 0;
+    const todayApkDownloads = Number(matchedDay?.apkDownloads) || 0;
+    const todayIosDownloads = Number(matchedDay?.iosDownloads) || 0;
+    const todayTotalDownloads = todayApkDownloads + todayIosDownloads;
+
+    const allTimeApkDownloads =
+      siteTrafficSummary?.totals?.totalApkDownloads ??
+      dailyAnalytics.reduce((sum, d) => sum + (Number(d.apkDownloads) || 0), 0);
+    const allTimeIosDownloads =
+      siteTrafficSummary?.totals?.totalIosDownloads ??
+      dailyAnalytics.reduce((sum, d) => sum + (Number(d.iosDownloads) || 0), 0);
+
+    return {
+      todayKey,
+      todayVisitors,
+      todayPageHits,
+      todayWebVisitors,
+      todayAndroidAppVisitors,
+      todayApkDownloads,
+      todayIosDownloads,
+      todayTotalDownloads,
+      allTimeApkDownloads,
+      allTimeIosDownloads,
+      allTimeDownloads: allTimeApkDownloads + allTimeIosDownloads,
+      lastVisitAt: matchedDay?.lastVisitAt || null,
+      lastDownloadAt: matchedDay?.lastDownloadAt || null,
+      lastDownloadPlatform: matchedDay?.lastDownloadPlatform || null,
+      recentEvents: siteTrafficSummary?.recentEvents || [],
+    };
+  }, [siteTrafficSummary, dailyAnalytics, nowTick]);
+
+  const formatDhakaTimestamp = (iso: string | null | undefined) => {
+    if (!iso) return null;
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return null;
+    try {
+      return new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', {
+        timeZone: 'Asia/Dhaka',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }).format(dt);
+    } catch {
+      return dt.toISOString();
+    }
+  };
 
   const renderSmsBalanceValue = () => {
     const { sms } = telemetry;
@@ -483,7 +552,10 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
 
           <button
             type="button"
-            onClick={() => telemetry.refreshTelemetry()}
+            onClick={() => {
+              telemetry.refreshTelemetry();
+              void onRefreshTraffic?.();
+            }}
             disabled={telemetry.isRefreshing}
             className="p-2 rounded-xl mbd-glass-subcard hover:border-red-400/60 text-slate-700 dark:text-slate-200 transition cursor-pointer"
             title={bn ? 'লাইভ API রিফ্রেশ' : 'Refresh Live APIs'}
@@ -704,6 +776,215 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
               <Wallet className="w-4 h-4" />
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* 3B. Today's Website Visits & App Downloads Monitor (Real Centralized Telemetry) */}
+      <div className="mbd-admin-surface rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/60 dark:border-white/10">
+          <div>
+            <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Globe className="w-4 h-4 text-red-600 shrink-0" />
+              <span>
+                {bn
+                  ? `আজকের ওয়েবসাইট ভিজিট ও অ্যাপ ডাউনলোড (${todayTrafficOverview.todayKey})`
+                  : `Today's Website Visits & App Downloads (${todayTrafficOverview.todayKey})`}
+              </span>
+            </h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              {bn
+                ? 'সকল ডিভাইস ও ব্রাউজার থেকে আজকের আসল ভিজিট এবং Android/iOS অ্যাপ ডাউনলোডের রিয়েল-টাইম হিসাব'
+                : 'Real-time cross-device today counts for website visitors and Android APK / iOS downloads'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('analytics-reports')}
+            className="px-3 py-1.5 rounded-lg mbd-btn-crimson text-white text-[11px] font-bold transition cursor-pointer self-start sm:self-auto whitespace-nowrap"
+          >
+            {bn ? 'পুরো রিপোর্ট দেখুন' : 'Full Traffic Report'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Today's Website Visitors */}
+          <div className="rounded-xl p-4 mbd-glass-subcard border border-sky-200/60 dark:border-sky-500/20 flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1.5">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                {bn ? 'আজকের ওয়েবসাইট ভিজিটর' : "Today's Website Visitors"}
+              </div>
+              <div className="flex items-baseline gap-2.5 tabular-nums">
+                <span className="text-2xl font-black text-slate-900 dark:text-white">
+                  {todayTrafficOverview.todayVisitors.toLocaleString(locale)}
+                </span>
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                    onlineSessionTelemetry.status === 'connected' && onlineSessionTelemetry.customerOnlineCount > 0
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {onlineSessionTelemetry.status === 'connected'
+                    ? bn
+                      ? `এখন অনলাইন: ${onlineSessionTelemetry.customerOnlineCount}`
+                      : `Live Now: ${onlineSessionTelemetry.customerOnlineCount}`
+                    : bn
+                    ? 'সার্ভার ট্র্যাকড'
+                    : 'Server Tracked'}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                <span>
+                  {bn
+                    ? `ওয়েব ব্রাউজার: ${todayTrafficOverview.todayWebVisitors.toLocaleString(locale)}`
+                    : `Web: ${todayTrafficOverview.todayWebVisitors.toLocaleString(locale)}`}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>
+                  {bn
+                    ? `অ্যান্ড্রয়েড অ্যাপ: ${todayTrafficOverview.todayAndroidAppVisitors.toLocaleString(locale)}`
+                    : `Android App: ${todayTrafficOverview.todayAndroidAppVisitors.toLocaleString(locale)}`}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>
+                  {bn
+                    ? `পেইজ হিট: ${todayTrafficOverview.todayPageHits.toLocaleString(locale)}`
+                    : `Hits: ${todayTrafficOverview.todayPageHits.toLocaleString(locale)}`}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                {todayTrafficOverview.lastVisitAt
+                  ? bn
+                    ? `সর্বশেষ ভিজিট: ${formatDhakaTimestamp(todayTrafficOverview.lastVisitAt)}`
+                    : `Last visit: ${formatDhakaTimestamp(todayTrafficOverview.lastVisitAt)}`
+                  : bn
+                  ? 'আজ এখনো কোনো নতুন ভিজিট রেকর্ড হয়নি'
+                  : 'No visits recorded yet today'}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-full border border-sky-300/60 dark:border-sky-500/40 bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Globe className="w-4 h-4" />
+            </div>
+          </div>
+
+          {/* Today's App Downloads (Android APK & iOS) */}
+          <div className="rounded-xl p-4 mbd-glass-subcard border border-emerald-200/60 dark:border-emerald-500/20 flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1.5">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                {bn ? 'আজকের অ্যাপ ডাউনলোড (APK + iOS)' : "Today's App Downloads (APK + iOS)"}
+              </div>
+              <div className="flex items-baseline gap-2.5 tabular-nums">
+                <span className="text-2xl font-black text-slate-900 dark:text-white">
+                  {todayTrafficOverview.todayTotalDownloads.toLocaleString(locale)}
+                </span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  {bn
+                    ? `মোট সর্বকালের: ${todayTrafficOverview.allTimeDownloads.toLocaleString(locale)}`
+                    : `All-time: ${todayTrafficOverview.allTimeDownloads.toLocaleString(locale)}`}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                  {bn
+                    ? `Android APK: ${todayTrafficOverview.todayApkDownloads.toLocaleString(locale)} (${todayTrafficOverview.allTimeApkDownloads.toLocaleString(locale)} মোট)`
+                    : `Android APK: ${todayTrafficOverview.todayApkDownloads.toLocaleString(locale)} (${todayTrafficOverview.allTimeApkDownloads.toLocaleString(locale)} total)`}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span className="text-sky-700 dark:text-sky-400 font-bold">
+                  {bn
+                    ? `iPhone / iOS: ${todayTrafficOverview.todayIosDownloads.toLocaleString(locale)} (${todayTrafficOverview.allTimeIosDownloads.toLocaleString(locale)} মোট)`
+                    : `iPhone / iOS: ${todayTrafficOverview.todayIosDownloads.toLocaleString(locale)} (${todayTrafficOverview.allTimeIosDownloads.toLocaleString(locale)} total)`}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                {todayTrafficOverview.lastDownloadAt
+                  ? bn
+                    ? `সর্বশেষ ডাউনলোড: ${formatDhakaTimestamp(todayTrafficOverview.lastDownloadAt)} (${
+                        todayTrafficOverview.lastDownloadPlatform === 'ios' ? 'iPhone/iOS' : 'Android APK'
+                      })`
+                    : `Last download: ${formatDhakaTimestamp(todayTrafficOverview.lastDownloadAt)} (${
+                        todayTrafficOverview.lastDownloadPlatform === 'ios' ? 'iPhone/iOS' : 'Android APK'
+                      })`
+                  : bn
+                  ? 'আজ এখনো কেউ অ্যাপ ডাউনলোড করেনি'
+                  : 'No app downloads recorded yet today'}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-full border border-emerald-300/60 dark:border-emerald-500/40 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Download className="w-4 h-4" />
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Non-PII Visit & Download Event Feed */}
+        <div className="pt-2 border-t border-slate-200/60 dark:border-white/10">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              {bn ? 'সাম্প্রতিক ভিজিট ও ডাউনলোডের তালিকা' : 'Recent Visits & App Downloads'}
+            </span>
+            <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+              {todayTrafficOverview.recentEvents.length > 0
+                ? bn
+                  ? `সর্বশেষ ${Math.min(8, todayTrafficOverview.recentEvents.length)}টি ইভেন্ট`
+                  : `Latest ${Math.min(8, todayTrafficOverview.recentEvents.length)} events`
+                : ''}
+            </span>
+          </div>
+
+          {!adminApiUnlocked ? (
+            <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              {bn
+                ? 'সর্বশেষ ভিজিট ও ডাউনলোডের সময় এবং ডিভাইসের বিস্তারিত তালিকা দেখতে উপরের এডমিন পাসকোড দিয়ে আনলক করুন।'
+                : 'Unlock the Admin passcode bar above to view recent individual visit & download timestamps.'}
+            </p>
+          ) : todayTrafficOverview.recentEvents.length === 0 ? (
+            <p className="text-xs text-slate-400 font-semibold">
+              {bn
+                ? 'এখনো কোনো রিয়েল-টাইম ভিজিট বা অ্যাপ ডাউনলোড ইভেন্ট রেকর্ড হয়নি।'
+                : 'No real-time visit or app download events recorded yet.'}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {todayTrafficOverview.recentEvents.slice(0, 8).map(ev => {
+                const isApk = ev.type === 'download_apk';
+                const isIos = ev.type === 'download_ios';
+                const badgeClass = isApk
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : isIos
+                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                  : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+                const badgeLabel = isApk
+                  ? bn
+                    ? 'APK ডাউনলোড'
+                    : 'APK Download'
+                  : isIos
+                  ? bn
+                    ? 'iOS ডাউনলোড'
+                    : 'iOS Download'
+                  : bn
+                  ? 'সাইট ভিজিট'
+                  : 'Site Visit';
+                return (
+                  <div
+                    key={ev.id}
+                    className="px-3 py-2 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 text-[11px] space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={`px-1.5 py-0.5 rounded font-black text-[10px] ${badgeClass}`}>
+                        {badgeLabel}
+                      </span>
+                      <span className="text-[10px] text-slate-400 tabular-nums truncate">
+                        {formatDhakaTimestamp(ev.timestamp) || ev.dateDhaka}
+                      </span>
+                    </div>
+                    <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      {ev.deviceLabel}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

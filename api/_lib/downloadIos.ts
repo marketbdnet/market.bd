@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
 import { fetchWithTimeout } from './http.js';
+import { isProbeDownloadRequest, recordAppDownload } from './trafficStore.js';
 
 const FIRESTORE_APP_RELEASE_URL =
   'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents/settings/app_release';
@@ -188,11 +189,24 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     return res.status(405).json({ ok: false, error: 'METHOD_NOT_ALLOWED' });
   }
 
+  const recordRealIosDownload = (sourceTag: string) => {
+    if (isProbeDownloadRequest(req)) return;
+    const ua = String(req?.headers?.['user-agent'] || '');
+    const ipHint = String(req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || '').split(',')[0].trim();
+    recordAppDownload({
+      platform: 'ios',
+      source: sourceTag,
+      ua,
+      dedupeKey: ipHint ? `${ipHint}|${ua.slice(0, 60)}` : undefined,
+    });
+  };
+
   const queryMode = String(req?.query?.mode || '').toLowerCase();
   if (queryMode === 'store' || req?.query?.redirect === '1') {
     const { storeUrl, customDownloadUrl } = await getConfiguredIosUrls();
     const redirectTarget = queryMode === 'store' ? storeUrl : customDownloadUrl;
     if (redirectTarget) {
+      recordRealIosDownload(queryMode === 'store' ? 'ios_store_redirect' : 'ios_custom_redirect');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Location', redirectTarget);
       return res.status(302).end();
@@ -213,5 +227,6 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     return res.status(200).end();
   }
 
+  recordRealIosDownload('ios_mobileconfig');
   return res.status(200).send(profileXml);
 }

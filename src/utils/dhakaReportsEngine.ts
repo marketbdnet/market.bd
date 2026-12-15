@@ -132,6 +132,8 @@ export interface GeneratedDhakaReport {
     abuseReportsCount: number;
     liveOnlineWebUsers: number | null;
     liveOnlineAndroidUsers: number | null;
+    visitorsInPeriod: number;
+    appDownloadsInPeriod: number;
   };
   adsReport: {
     totalMatchedAllTime: number;
@@ -222,6 +224,25 @@ export interface GeneratedDhakaReport {
     configuredGateways: string[];
     maintenanceMode: boolean;
     masterLockdown: boolean;
+  };
+  trafficReport: {
+    totalVisitorsInPeriod: number;
+    totalPageHitsInPeriod: number;
+    webVisitorsInPeriod: number;
+    androidAppVisitorsInPeriod: number;
+    apkDownloadsInPeriod: number;
+    iosDownloadsInPeriod: number;
+    totalAppDownloadsInPeriod: number;
+    dailyRows: {
+      date: string;
+      visitors: number;
+      pageHits: number;
+      webVisitors: number;
+      androidAppVisitors: number;
+      apkDownloads: number;
+      iosDownloads: number;
+      productViews: number;
+    }[];
   };
 }
 
@@ -530,6 +551,53 @@ export function generateDhakaReport(input: ReportGenerationInput): GeneratedDhak
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
 
+  // 8. Daily Website Traffic & App Downloads in Period
+  const periodTrafficDays = (input.dailyAnalytics || [])
+    .filter(d => d && typeof d.date === 'string' && d.date >= startDate && d.date <= endDate)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  let totalVisitorsInPeriod = 0;
+  let totalPageHitsInPeriod = 0;
+  let webVisitorsInPeriod = 0;
+  let androidAppVisitorsInPeriod = 0;
+  let apkDownloadsInPeriod = 0;
+  let iosDownloadsInPeriod = 0;
+
+  const trafficDailyRows = periodTrafficDays.map(d => {
+    const visitors = Number(d.visitors) || 0;
+    const pageHits = Number(d.pageHits) || 0;
+    const webVisitors = Number(d.webVisitors) || 0;
+    const androidAppVisitors = Number(d.androidAppVisitors) || 0;
+    const apkDownloads = Number(d.apkDownloads) || 0;
+    const iosDownloads = Number(d.iosDownloads) || 0;
+    const productViews = Number(d.productViews) || 0;
+
+    totalVisitorsInPeriod += visitors;
+    totalPageHitsInPeriod += pageHits;
+    webVisitorsInPeriod += webVisitors;
+    androidAppVisitorsInPeriod += androidAppVisitors;
+    apkDownloadsInPeriod += apkDownloads;
+    iosDownloadsInPeriod += iosDownloads;
+
+    return {
+      date: d.date,
+      visitors,
+      pageHits,
+      webVisitors,
+      androidAppVisitors,
+      apkDownloads,
+      iosDownloads,
+      productViews,
+    };
+  });
+  const totalAppDownloadsInPeriod = apkDownloadsInPeriod + iosDownloadsInPeriod;
+  const webVsAndroidTrafficText =
+    webVisitorsInPeriod + androidAppVisitorsInPeriod > 0
+      ? `${webVisitorsInPeriod} Web / ${androidAppVisitorsInPeriod} Android App`
+      : totalVisitorsInPeriod > 0
+      ? `${totalVisitorsInPeriod} Tracked Visitors`
+      : '0 Web / 0 Android App';
+
   return {
     generatedAtIso: new Date().toISOString(),
     generatedAtDhakaLabel: nowParts.formatted,
@@ -562,6 +630,8 @@ export function generateDhakaReport(input: ReportGenerationInput): GeneratedDhak
         input.onlineSessionTelemetry.status === 'connected'
           ? input.onlineSessionTelemetry.androidOnlineCount
           : null,
+      visitorsInPeriod: totalVisitorsInPeriod,
+      appDownloadsInPeriod: totalAppDownloadsInPeriod,
     },
     adsReport: {
       totalMatchedAllTime: matchingCatalogScope.length,
@@ -606,7 +676,7 @@ export function generateDhakaReport(input: ReportGenerationInput): GeneratedDhak
       verifiedUsersCount,
       blockedUsersCount,
       providers,
-      historicalDailyWebVsAndroidTraffic: 'Data Not Available',
+      historicalDailyWebVsAndroidTraffic: webVsAndroidTrafficText,
       businessMembershipLedgerStatus: 'Data Not Available',
     },
     supportAiReport: {
@@ -648,6 +718,16 @@ export function generateDhakaReport(input: ReportGenerationInput): GeneratedDhak
       configuredGateways: input.telemetry.paymentGateway.configuredGateways,
       maintenanceMode: Boolean(input.siteMaintenance?.isMaintenance),
       masterLockdown: Boolean(input.siteMaintenance?.isMasterLockdown),
+    },
+    trafficReport: {
+      totalVisitorsInPeriod,
+      totalPageHitsInPeriod,
+      webVisitorsInPeriod,
+      androidAppVisitorsInPeriod,
+      apkDownloadsInPeriod,
+      iosDownloadsInPeriod,
+      totalAppDownloadsInPeriod,
+      dailyRows: trafficDailyRows,
     },
   };
 }

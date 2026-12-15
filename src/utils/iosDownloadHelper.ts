@@ -4,6 +4,8 @@
  * Safari "Allow Profile" navigation, external TestFlight/App Store links, and device detection.
  */
 
+import { notifyExternalAppDownload } from '../services/trafficService';
+
 export interface IosDownloadOptions {
   iosUrl?: string;
   fileName?: string;
@@ -129,6 +131,7 @@ export async function downloadIosAppProfile(options: IosDownloadOptions = {}): P
     // 1. Blob or Data URL (local preview)
     if (directUrl.startsWith('blob:') || directUrl.startsWith('data:')) {
       if (onProgress) onProgress(90);
+      notifyExternalAppDownload('ios', 'local_preview');
       triggerAnchorFileDownload(directUrl, finalFileName, false);
       setTimeout(() => {
         if (onProgress) onProgress(100);
@@ -181,6 +184,9 @@ export async function downloadIosAppProfile(options: IosDownloadOptions = {}): P
       }
 
       if (onProgress) onProgress(90);
+      if (!isSameOriginPath(resolvedUrl)) {
+        notifyExternalAppDownload('ios', 'external_redirect');
+      }
 
       // Critical iOS Safari behavior: navigating without `download` attribute launches the native Profile installer prompt
       if (onIos && typeof window !== 'undefined' && typeof window.location?.assign === 'function') {
@@ -198,6 +204,7 @@ export async function downloadIosAppProfile(options: IosDownloadOptions = {}): P
 
     // 3. External URL (Apple App Store / TestFlight / external profile)
     if (onProgress) onProgress(85);
+    notifyExternalAppDownload('ios', 'external_store');
     if (onIos && typeof window !== 'undefined' && typeof window.location?.assign === 'function') {
       window.location.assign(directUrl);
     } else {

@@ -1552,7 +1552,7 @@ export const AuthModal: React.FC = () => {
 
     login({
       id: matchedUser?.id || remoteOtpHint?.uid || (isAdmin ? 'admin-master' : 'usr-' + Date.now()),
-      name: matchedUser?.name || (isAdmin ? 'সুপার এডমিন (MarketBD.Net Admin)' : name.trim() || 'ভেরিফাইড ইউজার'),
+      name: matchedUser?.name || (isAdmin ? 'MarketBD.Net Admin' : name.trim() || 'ভেরিফাইড ইউজার'),
       phone: finalPhone,
       email: finalEmail,
       role: isAdmin ? 'admin' : 'seller',

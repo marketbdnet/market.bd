@@ -41,6 +41,11 @@ export function exportReportToExcel(report: GeneratedDhakaReport, language: 'bn'
     ['Abuse & Fraud Reports (Total)', report.executive.abuseReportsCount],
     ['Live Web Online Users', report.executive.liveOnlineWebUsers ?? na],
     ['Live Android Online Users', report.executive.liveOnlineAndroidUsers ?? na],
+    ['Website Visitors in Period', report.trafficReport.totalVisitorsInPeriod],
+    ['Page Hits in Period', report.trafficReport.totalPageHitsInPeriod],
+    ['App Downloads in Period (APK + iOS)', report.trafficReport.totalAppDownloadsInPeriod],
+    ['Android APK Downloads in Period', report.trafficReport.apkDownloadsInPeriod],
+    ['iOS App Downloads in Period', report.trafficReport.iosDownloadsInPeriod],
   ];
   const wsExec = XLSX.utils.aoa_to_sheet(execRows);
   wsExec['!cols'] = [{ wch: 36 }, { wch: 32 }];
@@ -190,6 +195,11 @@ export function exportReportToCsv(report: GeneratedDhakaReport): void {
     ['Delivery', 'Live SMS Balance', report.deliveryReport.liveSmsBalance ?? na],
     ['Users', 'Total Registered Users', report.usersReport.totalRegisteredAllTime],
     ['Users', 'Historical Daily Web vs Android', report.usersReport.historicalDailyWebVsAndroidTraffic],
+    ['Traffic', 'Website Visitors in Period', report.trafficReport.totalVisitorsInPeriod],
+    ['Traffic', 'Page Hits in Period', report.trafficReport.totalPageHitsInPeriod],
+    ['Traffic', 'Android APK Downloads', report.trafficReport.apkDownloadsInPeriod],
+    ['Traffic', 'iOS App Downloads', report.trafficReport.iosDownloadsInPeriod],
+    ['Traffic', 'Total App Downloads', report.trafficReport.totalAppDownloadsInPeriod],
   ];
 
   const escapeCsv = (val: string | number) => {

@@ -237,24 +237,24 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "moderationStatus": "approved",
     "price": 55555,
     "seller": {
-      "isOnline": true,
-      "location": {
-        "district": "Dhaka",
-        "division": "Dhaka",
-        "thana": "Dhanmondi"
-      },
-      "id": "user-master-admin",
+      "id": "usr-seller-1794065684667",
+      "name": "তানভীর আহমেদ",
+      "phone": "01715482910",
+      "email": "tanvir.ahmed.bd@marketbd.net",
       "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
-      "email": "official.marketsbd@gmail.com",
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
-      "phone": "01634025151",
-      "showPhoneNumber": false,
-      "totalReviews": 1,
-      "rating": 5,
-      "memberSince": "2026",
-      "hidePhone": true,
       "badge": "Verified Merchant",
-      "isVerified": true
+      "isVerified": true,
+      "memberSince": "2026",
+      "rating": 5,
+      "totalReviews": 4,
+      "isOnline": true,
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "location": {
+        "thana": "Dhanmondi",
+        "division": "Dhaka",
+        "district": "Dhaka"
+      }
     },
     "location": {
       "thana": "Dhanmondi",
@@ -272,7 +272,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "descriptionBn": "High quality item.",
     "adType": "regular",
     "model": "",
-    "expiresAt": "2026-12-07T15:34:44.667Z"
+    "expiresAt": "2026-12-07T15:34:44.667Z",
+    "sellerId": "usr-seller-1794065684667"
   },
   {
     "images": [
@@ -434,24 +435,24 @@ export const LIVE_SYNCED_ADS: Product[] = [
     ],
     "brand": "",
     "seller": {
-      "hidePhone": true,
+      "id": "usr-seller-1789233898609",
+      "name": "সাইফুল ইসলাম",
+      "phone": "01819374625",
+      "email": "saiful.islam.bd@marketbd.net",
+      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
       "badge": "Verified Merchant",
-      "location": {
-        "district": "Dhaka",
-        "division": "Dhaka",
-        "thana": "Dhanmondi"
-      },
-      "rating": 5,
-      "isOnline": true,
-      "totalReviews": 1,
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
-      "phone": "01634025151",
-      "showPhoneNumber": false,
-      "memberSince": "2026",
-      "email": "official.marketsbd@gmail.com",
-      "id": "user-master-admin",
       "isVerified": true,
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80"
+      "memberSince": "2026",
+      "rating": 5,
+      "totalReviews": 3,
+      "isOnline": true,
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "location": {
+        "thana": "Dhanmondi",
+        "district": "Dhaka",
+        "division": "Dhaka"
+      }
     },
     "subCategory": "",
     "condition": "used_good",
@@ -477,7 +478,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "slug": "যে-কোন-কাজ-করে-দিতে-পারি",
     "showPhoneNumber": false,
     "titleBn": "যে কোন কাজ করে দিতে পারি",
-    "id": "prod-1789233898609"
+    "id": "prod-1789233898609",
+    "sellerId": "usr-seller-1789233898609"
   },
   {
     "updatedAt": "2026-09-12T17:22:35.603Z",
@@ -550,23 +552,24 @@ export const LIVE_SYNCED_ADS: Product[] = [
   },
   {
     "seller": {
+      "id": "usr-seller-1789201676931",
+      "name": "মাহমুদুল হাসান",
+      "phone": "01914628351",
+      "email": "mahmudul.hasan.bd@marketbd.net",
+      "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
       "badge": "Verified Merchant",
-      "id": "user-master-admin",
+      "isVerified": true,
       "memberSince": "2026",
-      "showPhoneNumber": false,
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
-      "location": {
-        "district": "Dhaka",
-        "thana": "Mirpur",
-        "division": "Dhaka"
-      },
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
-      "phone": "01634025151",
-      "totalReviews": 1,
-      "email": "official.marketsbd@gmail.com",
-      "hidePhone": true,
       "rating": 5,
-      "isVerified": true
+      "totalReviews": 2,
+      "isOnline": true,
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mirpur"
+      }
     },
     "showPhoneNumber": false,
     "moderationStatus": "approved",
@@ -612,7 +615,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
     ],
     "postedAt": "2026-09-12T08:27:56.932Z",
     "isNegotiable": true,
-    "title": "যে কোন কাজ করে দিতে পারি"
+    "title": "যে কোন কাজ করে দিতে পারি",
+    "sellerId": "usr-seller-1789201676931"
   },
   {
     "location": {
@@ -631,23 +635,24 @@ export const LIVE_SYNCED_ADS: Product[] = [
       "Cash on Delivery / Home Service"
     ],
     "seller": {
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
-      "email": "official.marketsbd@gmail.com",
-      "isVerified": true,
-      "hidePhone": true,
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
-      "totalReviews": 1,
-      "showPhoneNumber": false,
+      "id": "usr-seller-1789153292744",
+      "name": "কামরুল হাসান",
+      "phone": "01738294716",
+      "email": "kamrul.hasan.bd@marketbd.net",
+      "avatar": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
       "badge": "Verified Merchant",
+      "isVerified": true,
       "memberSince": "2026",
-      "location": {
-        "division": "Dhaka",
-        "district": "Dhaka",
-        "thana": "Dhanmondi"
-      },
-      "phone": "01634025151",
       "rating": 5,
-      "id": "user-master-admin"
+      "totalReviews": 3,
+      "isOnline": true,
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "location": {
+        "thana": "Dhanmondi",
+        "division": "Dhaka",
+        "district": "Dhaka"
+      }
     },
     "publishedAt": "2026-09-11T19:01:32.745Z",
     "titleBn": "যে কোন কাজ করে দিতে পারি",
@@ -678,7 +683,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
     ],
     "views": 1,
     "warranty": "",
-    "model": ""
+    "model": "",
+    "sellerId": "usr-seller-1789153292744"
   },
   {
     "isDeliveryAvailable": true,
@@ -826,18 +832,19 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "title": "cycle",
     "showPhoneNumber": false,
     "seller": {
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
+      "id": "usr-seller-1789063320252",
+      "name": "নাঈমুর রহমান",
+      "phone": "01618493027",
+      "email": "naimur.rahman.bd@marketbd.net",
+      "avatar": "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80",
       "badge": "Verified Merchant",
-      "showPhoneNumber": false,
-      "id": "user-master-admin",
-      "memberSince": "2026",
-      "phone": "01634025151",
-      "rating": 5,
       "isVerified": true,
+      "memberSince": "2026",
+      "rating": 5,
+      "totalReviews": 2,
+      "isOnline": true,
       "hidePhone": true,
-      "email": "official.marketsbd@gmail.com",
-      "totalReviews": 1,
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
+      "showPhoneNumber": false,
       "location": {
         "thana": "Dhanmondi",
         "district": "Dhaka",
@@ -890,7 +897,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
       "BRTA Papers Complete & Up-to-date",
       "Smart Card & Digital Plate Ready",
       "No Accident History"
-    ]
+    ],
+    "sellerId": "usr-seller-1789063320252"
   },
   {
     "condition": "brand_new",
@@ -1286,24 +1294,24 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "isActive": true,
     "isDeliveryAvailable": true,
     "seller": {
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
+      "id": "usr-seller-1788890776476",
+      "name": "রাকিবুল ইসলাম",
+      "phone": "01752638491",
+      "email": "rakibul.islam.bd@marketbd.net",
+      "avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
+      "badge": "Verified Merchant",
+      "isVerified": true,
+      "memberSince": "2026",
+      "rating": 5,
+      "totalReviews": 5,
+      "isOnline": true,
+      "hidePhone": true,
+      "showPhoneNumber": false,
       "location": {
         "district": "Dhaka",
         "division": "Dhaka",
         "thana": "Banani"
-      },
-      "showPhoneNumber": false,
-      "isOnline": true,
-      "isVerified": true,
-      "email": "official.marketsbd@gmail.com",
-      "rating": 5,
-      "hidePhone": true,
-      "phone": "01634025151",
-      "totalReviews": 1,
-      "memberSince": "2026",
-      "id": "user-master-admin",
-      "badge": "Verified Merchant",
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80"
+      }
     },
     "condition": "used_good",
     "slug": "tvs-metro",
@@ -1312,7 +1320,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "publishedAt": "2026-09-08T18:06:44.245Z",
     "warranty": "",
     "descriptionBn": "Rarely used",
-    "brand": ""
+    "brand": "",
+    "sellerId": "usr-seller-1788890776476"
   },
   {
     "postedAt": "2026-09-08T18:02:12.286Z",
@@ -1330,24 +1339,24 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "brand": "",
     "id": "prod-1788890509450",
     "seller": {
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
-      "email": "official.marketsbd@gmail.com",
+      "id": "usr-seller-1788890509450",
+      "name": "আরিফুল হক",
+      "phone": "01846927315",
+      "email": "ariful.haque.bd@marketbd.net",
+      "avatar": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80",
+      "badge": "Verified Merchant",
+      "isVerified": true,
+      "memberSince": "2026",
+      "rating": 5,
+      "totalReviews": 4,
       "isOnline": true,
+      "hidePhone": true,
+      "showPhoneNumber": false,
       "location": {
         "thana": "Mirpur",
-        "division": "Dhaka",
-        "district": "Dhaka"
-      },
-      "memberSince": "2026",
-      "name": "সুপার এডমিন (MarketBD.Net Admin)",
-      "rating": 5,
-      "hidePhone": true,
-      "badge": "Verified Merchant",
-      "id": "user-master-admin",
-      "totalReviews": 1,
-      "isVerified": true,
-      "phone": "01634025151",
-      "showPhoneNumber": false
+        "district": "Dhaka",
+        "division": "Dhaka"
+      }
     },
     "model": "",
     "images": [
@@ -1385,7 +1394,8 @@ export const LIVE_SYNCED_ADS: Product[] = [
     "isApproved": true,
     "condition": "used_good",
     "showPhoneNumber": false,
-    "isDeliveryAvailable": true
+    "isDeliveryAvailable": true,
+    "sellerId": "usr-seller-1788890509450"
   },
   {
     "subCategory": "",

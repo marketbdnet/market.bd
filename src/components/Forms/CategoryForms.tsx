@@ -14,6 +14,7 @@ import { submitManualPayment } from '../../services/paymentService';
 import { PaymentMethod } from '../../types/payment';
 import { validateAdImagesClient } from '../../utils/adImageValidation';
 import { isRenderableImageSrc } from '../../utils/imageUtils';
+import { sanitizePublicSeller, isAdminOrSuperAdminSeller } from '../../utils/sellerSanitizer';
 import {
   Plus,
   CheckCircle2,
@@ -1196,21 +1197,38 @@ export const CategoryForms: React.FC = () => {
       } : undefined,
       specifications: specs,
       showPhoneNumber: showPhoneToBuyers,
-      seller: {
-        id: currentUser.id,
-        name: currentUser.name || 'MarketBD Seller',
-        avatar: currentUser.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-        phone: finalPhone,
-        hidePhone: !showPhoneToBuyers,
-        showPhoneNumber: showPhoneToBuyers,
-        email: currentUser.email || '',
-        memberSince: currentUser.memberSince || '2026',
-        location: { division, district, thana },
-        isVerified: currentUser.isVerified ?? true,
-        rating: 5.0,
-        totalReviews: 1,
-        badge: 'Verified Merchant'
-      }
+      seller: (() => {
+        const baseSeller =
+          editingAd && editingAd.seller && !isAdminOrSuperAdminSeller(editingAd.seller, editingAd.sellerId)
+            ? {
+                ...editingAd.seller,
+                phone: finalPhone || editingAd.seller.phone,
+                hidePhone: !showPhoneToBuyers,
+                showPhoneNumber: showPhoneToBuyers,
+                location: { division, district, thana },
+              }
+            : {
+                id: currentUser.id,
+                name: currentUser.name || 'MarketBD Seller',
+                avatar: currentUser.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+                phone: finalPhone,
+                hidePhone: !showPhoneToBuyers,
+                showPhoneNumber: showPhoneToBuyers,
+                email: currentUser.email || '',
+                memberSince: currentUser.memberSince || '2026',
+                location: { division, district, thana },
+                isVerified: currentUser.isVerified ?? true,
+                rating: 5.0,
+                totalReviews: 1,
+                badge: 'Verified Merchant',
+              };
+        return sanitizePublicSeller(baseSeller, {
+          adId: editingAd?.id,
+          sellerId: baseSeller.id,
+          location: { division, district, thana },
+          showPhoneNumber: showPhoneToBuyers,
+        });
+      })(),
     };
 
     if (editingAd) {

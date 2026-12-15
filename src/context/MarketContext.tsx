@@ -64,6 +64,12 @@ import {
 } from '../utils/imageUtils';
 import { sanitizeProductImageArray } from '../utils/adImageValidation';
 import {
+  sanitizeProductSellerForPublic,
+  isAdminOrSuperAdminSeller,
+  getSafeCustomerDisplaySellerName,
+  DEDICATED_REPLACEMENT_SELLERS,
+} from '../utils/sellerSanitizer';
+import {
   NavHistoryEntry,
   ListingViewSnapshot,
   DEFAULT_LISTING_SNAPSHOT,
@@ -78,6 +84,14 @@ import {
   shouldPreserveStoredAdminOverFirebase
 } from '../utils/adminSessionPersistence';
 import { parseAppRoute } from '../utils/appRouteResolver';
+import {
+  fetchSiteTrafficSummary,
+  mergeSiteTrafficDays,
+  SiteTrafficSummary,
+  trackServerEngagement,
+  trackSiteVisitOncePerDay,
+} from '../services/trafficService';
+import { getDhakaDateKey } from '../services/bannerAdService';
 
 const CATEGORY_STORAGE_KEY = 'marketbd_categories_v6_signature16';
 const CURRENT_CATEGORY_VERSION = 5;
@@ -334,7 +348,7 @@ export interface UserProfile {
 export const INITIAL_REGISTERED_USERS: UserProfile[] = [
   {
     id: 'user-master-admin',
-    name: 'সুপার এডমিন (MarketBD.Net Admin)',
+    name: 'MarketBD.Net Admin',
     phone: '01634025151',
     email: 'official.marketsbd@gmail.com',
     role: 'admin',
@@ -400,6 +414,14 @@ export interface DailyAnalytics {
   productViews: number;
   phoneReveals: number;
   chatsStarted: number;
+  pageHits?: number;
+  webVisitors?: number;
+  androidAppVisitors?: number;
+  apkDownloads?: number;
+  iosDownloads?: number;
+  lastVisitAt?: string | null;
+  lastDownloadAt?: string | null;
+  lastDownloadPlatform?: 'android' | 'ios' | null;
 }
 
 interface MarketContextType {
@@ -541,6 +563,8 @@ interface MarketContextType {
     lastSyncedAt: string | null;
   };
   dailyAnalytics: DailyAnalytics[];
+  siteTrafficSummary: SiteTrafficSummary | null;
+  refreshSiteTrafficSummary: () => Promise<void>;
 
   // Custom Logo & Watermark Options for Admin
   customLogoUrl: string;
@@ -779,7 +803,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const prioritizedImages = Array.from(new Set([...cleanedImages, ...singleClean]));
         const guaranteedImages = prioritizedImages.length > 0 ? prioritizedImages : [DEFAULT_FALLBACK_IMAGE];
 
-        return {
+        return sanitizeProductSellerForPublic({
           ...p,
           images: guaranteedImages,
           postedAt: p.postedAt || '2026-09-01T12:00:00.000Z',
@@ -798,7 +822,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             showPhoneNumber: isExplicitlyVisible,
             isOnline: p.seller?.isOnline ?? true,
           }
-        };
+        });
       });
   };
 
@@ -1548,16 +1572,43 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const unsubProductsCol = onSnapshot(collection(db, 'products'), (snapshot) => {
         const cloudAds: Product[] = [];
         const softDeletedInCloud: string[] = [];
+        const docsNeedingSellerRepair: Product[] = [];
         snapshot.forEach(docSnap => {
           const data = docSnap.data() as Product & { isDeleted?: boolean };
           if (data && docSnap.id) {
             if (data.isDeleted === true || (data.status as string) === 'deleted') {
               softDeletedInCloud.push(docSnap.id);
             } else {
-              cloudAds.push({ ...data, id: docSnap.id });
+              const rawDoc: Product = { ...data, id: docSnap.id };
+              const cleanedDoc = sanitizeProductSellerForPublic(rawDoc);
+              if (
+                isAdminOrSuperAdminSeller(rawDoc.seller, rawDoc.sellerId) ||
+                Boolean(DEDICATED_REPLACEMENT_SELLERS[docSnap.id] && rawDoc.seller?.id !== cleanedDoc.seller?.id)
+              ) {
+                docsNeedingSellerRepair.push(cleanedDoc);
+              }
+              cloudAds.push(cleanedDoc);
             }
           }
         });
+        if (
+          docsNeedingSellerRepair.length > 0 &&
+          isFirebaseAdminUser(auth.currentUser) &&
+          !(window as any).__marketbdSuperAdminAdsRepaired
+        ) {
+          (window as any).__marketbdSuperAdminAdsRepaired = true;
+          docsNeedingSellerRepair.slice(0, 25).forEach((repaired) => {
+            safeFirestoreSetDoc(
+              doc(db, 'products', repaired.id),
+              {
+                seller: repaired.seller,
+                sellerId: repaired.seller.id,
+                updatedAt: new Date().toISOString(),
+              },
+              { merge: true }
+            ).catch(() => {});
+          });
+        }
         if (softDeletedInCloud.length > 0) {
           recordDeletedIds(softDeletedInCloud);
         }
@@ -3340,25 +3391,20 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Daily Date-Wise Real Traffic Analytics (zero fake visitor numbers)
-  const getTodayISO = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  // Daily Date-Wise Real Traffic Analytics (Asia/Dhaka, centralized server + Firestore — zero fake visitor numbers)
+  const getTodayISO = () => getDhakaDateKey(new Date());
 
   const formatRealDateLabels = (dateObj = new Date()) => {
+    const dateKey = getDhakaDateKey(dateObj);
     const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthsBn = ['জানু', 'ফেব', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
     const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
     const toBn = (s: string | number) => String(s).replace(/\d/g, d => bnDigits[Number(d)]);
-    const dd = String(dateObj.getDate()).padStart(2, '0');
-    const yyyy = String(dateObj.getFullYear());
+    const [yyyy, moStr, dd] = dateKey.split('-');
+    const moIdx = Math.max(0, Math.min(11, (Number(moStr) || 1) - 1));
     return {
-      dateFormattedEn: `${dd} ${monthsEn[dateObj.getMonth()]} ${yyyy}`,
-      dateFormattedBn: `${toBn(dd)} ${monthsBn[dateObj.getMonth()]} ${toBn(yyyy)}`
+      dateFormattedEn: `${dd} ${monthsEn[moIdx]} ${yyyy}`,
+      dateFormattedBn: `${toBn(dd)} ${monthsBn[moIdx]} ${toBn(yyyy)}`
     };
   };
 
@@ -3371,6 +3417,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     '2026-08-03'
   ]);
 
+  const [siteTrafficSummary, setSiteTrafficSummary] = useState<SiteTrafficSummary | null>(null);
   const [dailyAnalytics, setDailyAnalytics] = useState<DailyAnalytics[]>(() => {
     const today = getTodayISO();
     const labels = formatRealDateLabels(new Date());
@@ -3380,22 +3427,24 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const parsed: DailyAnalytics[] = JSON.parse(saved).filter(
           (d: DailyAnalytics) => d && !LEGACY_DUMMY_ANALYTICS_DATES.has(d.date)
         );
-        if (!parsed.some(d => d.date === today)) {
-          return [
-            {
-              date: today,
-              ...labels,
-              visitors: 1,
-              productViews: 0,
-              phoneReveals: 0,
-              chatsStarted: 0
-            },
-            ...parsed
-          ];
+        if (parsed.length > 0) {
+          if (!parsed.some(d => d.date === today)) {
+            return [
+              {
+                date: today,
+                ...labels,
+                visitors: 0,
+                productViews: 0,
+                phoneReveals: 0,
+                chatsStarted: 0,
+                apkDownloads: 0,
+                iosDownloads: 0,
+              },
+              ...parsed
+            ];
+          }
+          return parsed;
         }
-        return parsed.map(d =>
-          d.date === today ? { ...d, ...labels, visitors: d.visitors + 1 } : d
-        );
       } catch {
         // Fallback below
       }
@@ -3404,13 +3453,56 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       {
         date: today,
         ...labels,
-        visitors: 1,
+        visitors: 0,
         productViews: 0,
         phoneReveals: 0,
-        chatsStarted: 0
+        chatsStarted: 0,
+        apkDownloads: 0,
+        iosDownloads: 0,
       }
     ];
   });
+
+  const refreshSiteTrafficSummary = async () => {
+    const summary = await fetchSiteTrafficSummary(90);
+    if (!summary) return;
+    setSiteTrafficSummary(summary);
+    if (summary.dailyAnalytics.length > 0) {
+      setDailyAnalytics(prev => {
+        const merged = mergeSiteTrafficDays(summary.dailyAnalytics, prev as any);
+        return merged.length > 0 ? merged : prev;
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isAndroidApp =
+      typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '');
+
+    trackSiteVisitOncePerDay({
+      sessionId: THIS_DEVICE_SESSION_ID,
+      platform: isAndroidApp ? 'android' : 'web',
+      source: window.location.pathname || '/',
+    }).then(summary => {
+      if (summary) {
+        setSiteTrafficSummary(summary);
+        if (summary.dailyAnalytics.length > 0) {
+          setDailyAnalytics(summary.dailyAnalytics);
+        }
+      } else {
+        void refreshSiteTrafficSummary();
+      }
+    });
+
+    const onAdminUnlocked = () => {
+      void refreshSiteTrafficSummary();
+    };
+    window.addEventListener('marketbd:admin_session_unlocked', onAdminUnlocked);
+    return () => {
+      window.removeEventListener('marketbd:admin_session_unlocked', onAdminUnlocked);
+    };
+  }, []);
 
   useEffect(() => {
     storage.setItem('marketbd_daily_analytics', JSON.stringify(dailyAnalytics));
@@ -3418,6 +3510,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const incrementDailyMetric = (type: 'productViews' | 'phoneReveals' | 'chatsStarted') => {
     const today = getTodayISO();
+    trackServerEngagement(type);
     setDailyAnalytics(prev =>
       prev.map(item => {
         if (item.date === today) {
@@ -3572,7 +3665,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const setSelectedProduct = (product: Product | null) => {
+  const setSelectedProduct = (rawProduct: Product | null) => {
+    const product = rawProduct ? sanitizeProductSellerForPublic(rawProduct) : null;
     if (product) {
       const isSameOpenProduct =
         activeTabRef.current === 'product-details' &&
@@ -5200,15 +5294,16 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return normalized.id;
     }
 
-    const threadId = makeSafeFirestoreId(`thread-${product.id}-${buyerId}`, 'thread');
+    const safeProduct = sanitizeProductSellerForPublic(product);
+    const threadId = makeSafeFirestoreId(`thread-${safeProduct.id}-${buyerId}`, 'thread');
     const nowIso = new Date().toISOString();
     const newThread: ChatThread = {
       id: threadId,
-      productId: String(product.id).slice(0, 128),
-      productTitle: language === 'bn' && product.titleBn ? product.titleBn : product.title,
-      productImage: product.images?.[0] || customLogoUrl || '/logo.jpg',
-      productPrice: product.price || 0,
-      seller: product.seller,
+      productId: String(safeProduct.id).slice(0, 128),
+      productTitle: language === 'bn' && safeProduct.titleBn ? safeProduct.titleBn : safeProduct.title,
+      productImage: safeProduct.images?.[0] || customLogoUrl || '/logo.jpg',
+      productPrice: safeProduct.price || 0,
+      seller: safeProduct.seller,
       buyerId: String(buyerId).slice(0, 128),
       buyerName: String(currentUser.name || (language === 'bn' ? 'ক্রেতা' : 'Buyer')).slice(0, 120),
       buyerPhone: currentUser.phone,
@@ -5307,10 +5402,14 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const nowIso = new Date().toISOString();
+    const safeSupportName = getSafeCustomerDisplaySellerName(currentUser?.name, {
+      isSupportThread: true,
+      language,
+    });
     const senderSeller = isAdminInitiator
       ? {
           id: currentUser?.id || 'admin-master',
-          name: currentUser?.name || (language === 'bn' ? 'MarketBD সাপোর্ট ও এডমিন' : 'MarketBD Support & Admin'),
+          name: safeSupportName,
           avatar: currentUser?.avatar || customLogoUrl || '/logo.jpg',
           phone: currentUser?.phone || systemNotice.contactPhone || '01533830784',
           hidePhone: false,
@@ -5324,7 +5423,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       : {
           id: 'admin-master',
-          name: language === 'bn' ? 'MarketBD সাপোর্ট ও এডমিন' : 'MarketBD Support & Admin',
+          name: language === 'bn' ? 'MarketBD সাপোর্ট' : 'MarketBD Support',
           avatar: customLogoUrl || '/logo.jpg',
           phone: systemNotice.contactPhone || '01533830784',
           hidePhone: false,
@@ -5427,7 +5526,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const cleanPhone = phoneValidation.isValid ? phoneValidation.normalized : rawPhone;
 
     const effectiveSellerId = auth.currentUser?.uid || currentUser?.id || adData.seller?.id || 'user-' + Date.now();
-    const rawProduct = {
+    const rawProduct = sanitizeProductSellerForPublic({
       id: 'prod-' + Date.now(),
       title: adData.title || 'Untitled Ad',
       titleBn: adData.titleBn || adData.title,
@@ -5445,21 +5544,21 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       descriptionBn: adData.descriptionBn || adData.description,
       location: adData.location || { division: 'dhaka', district: 'dhaka_d', thana: 'dhanmondi' },
       showPhoneNumber: isExplicitlyVisible,
-      sellerId: effectiveSellerId,
+      sellerId: adData.seller?.id || effectiveSellerId,
       seller: {
-        id: effectiveSellerId,
-        name: currentUser?.name || adData.seller?.name || 'MarketBD Seller',
-        avatar: currentUser?.avatar || adData.seller?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+        id: adData.seller?.id || effectiveSellerId,
+        name: adData.seller?.name || currentUser?.name || 'MarketBD Seller',
+        avatar: adData.seller?.avatar || currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
         phone: cleanPhone,
         hidePhone: !isExplicitlyVisible,
         showPhoneNumber: isExplicitlyVisible,
-        email: currentUser?.email || adData.seller?.email || '',
-        memberSince: currentUser?.memberSince || '2026',
+        email: adData.seller?.email || currentUser?.email || '',
+        memberSince: adData.seller?.memberSince || currentUser?.memberSince || '2026',
         location: adData.location || { division: 'dhaka', district: 'dhaka_d', thana: 'dhanmondi' },
         isVerified: true,
         rating: 5.0,
         totalReviews: 1,
-        badge: 'Verified Merchant'
+        badge: adData.seller?.badge || 'Verified Merchant'
       },
       postedAt: new Date().toISOString(),
       views: 1,
@@ -5474,7 +5573,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isApproved: false,
       isActive: false,
       moderationStatus: 'pending'
-    };
+    });
 
     // New ads start in pending status until admin approval or auto-approval timer completes.
     const newProduct: Product = makePendingProduct(rawProduct as Product);
@@ -5998,19 +6097,21 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const phoneValidation = rawPhone ? validateBangladeshiPhone(rawPhone) : null;
           const cleanPhone = phoneValidation?.isValid ? phoneValidation.normalized : rawPhone;
 
-          const merged: Product = makePendingProduct({
-            ...p,
-            ...adData,
-            showPhoneNumber: isExplicitlyVisible,
-            seller: {
-              ...p.seller,
-              ...(adData.seller || {}),
-              id: p.seller?.id || currentUser?.id || '',
-              phone: cleanPhone,
-              hidePhone: !isExplicitlyVisible,
-              showPhoneNumber: isExplicitlyVisible
-            }
-          });
+          const merged: Product = makePendingProduct(
+            sanitizeProductSellerForPublic({
+              ...p,
+              ...adData,
+              showPhoneNumber: isExplicitlyVisible,
+              seller: {
+                ...p.seller,
+                ...(adData.seller || {}),
+                id: p.seller?.id || currentUser?.id || '',
+                phone: cleanPhone,
+                hidePhone: !isExplicitlyVisible,
+                showPhoneNumber: isExplicitlyVisible
+              }
+            })
+          );
           mergedTargetAd = merged;
           return merged;
         }
@@ -6659,6 +6760,8 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         onlineUsersCount,
         onlineSessionTelemetry,
         dailyAnalytics,
+        siteTrafficSummary,
+        refreshSiteTrafficSummary,
 
         // Custom Logo & Watermark Options for Admin
         customLogoUrl,

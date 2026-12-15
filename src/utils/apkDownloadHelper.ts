@@ -5,6 +5,7 @@
  */
 
 import { getAdminAuthToken } from './adminAuth';
+import { notifyExternalAppDownload } from '../services/trafficService';
 
 export interface ApkDownloadOptions {
   apkUrl?: string;
@@ -358,6 +359,7 @@ export async function downloadApkFile(options: ApkDownloadOptions = {}): Promise
       }
 
       if (onProgress) onProgress(85);
+      notifyExternalAppDownload('android', 'local_preview');
       triggerAnchorDownload(directUrl, finalFileName, false);
       setTimeout(() => {
         if (onProgress) onProgress(100);
@@ -416,6 +418,9 @@ export async function downloadApkFile(options: ApkDownloadOptions = {}): Promise
       }
 
       if (onProgress) onProgress(90);
+      if (!isSameOriginPath(resolvedUrl)) {
+        notifyExternalAppDownload('android', 'external_status_fallback');
+      }
       triggerAnchorDownload(resolvedUrl, finalFileName, shouldOpenInNewTab);
       setTimeout(() => {
         if (onProgress) onProgress(100);
@@ -426,6 +431,7 @@ export async function downloadApkFile(options: ApkDownloadOptions = {}): Promise
 
     // 3. External Cloud URL (Google Drive, GitHub Releases, Dropbox, OneDrive, CDN)
     if (onProgress) onProgress(85);
+    notifyExternalAppDownload('android', 'external_cloud');
     triggerAnchorDownload(directUrl, finalFileName, !inAndroidApp);
     setTimeout(() => {
       if (onProgress) onProgress(100);

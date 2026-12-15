@@ -127,6 +127,8 @@ export const AdminPage: React.FC = () => {
     onlineUsersCount,
     onlineSessionTelemetry,
     dailyAnalytics,
+    siteTrafficSummary,
+    refreshSiteTrafficSummary,
     goBack,
     currentUser,
     userRole,
@@ -168,6 +170,12 @@ export const AdminPage: React.FC = () => {
   React.useEffect(() => {
     if (isAdmin && adminApiUnlocked) {
       void fetchAdminAdComments();
+    }
+  }, [isAdmin, adminApiUnlocked]);
+
+  React.useEffect(() => {
+    if (isAdmin) {
+      void refreshSiteTrafficSummary();
     }
   }, [isAdmin, adminApiUnlocked]);
 
@@ -1462,6 +1470,9 @@ export const AdminPage: React.FC = () => {
               activityLogs={activityLogs}
               chatReportsCount={chatReports.length}
               dailyAnalytics={dailyAnalytics}
+              siteTrafficSummary={siteTrafficSummary}
+              adminApiUnlocked={adminApiUnlocked}
+              onRefreshTraffic={refreshSiteTrafficSummary}
               onlineSessionTelemetry={onlineSessionTelemetry}
               siteMaintenance={siteMaintenance}
               telemetry={telemetry}

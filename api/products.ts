@@ -4,6 +4,7 @@ import { fetchWithTimeout, safeParseJsonBody } from './_lib/http.js';
 import { INITIAL_PRODUCTS } from '../src/data/mockProducts.js';
 import { LIVE_SYNCED_ADS } from '../src/data/liveSyncedAds.js';
 import { mergeAndDeduplicateProducts, filterPublicActiveProducts } from '../src/utils/productSyncCatalog.js';
+import { sanitizeProductSellerForPublic } from '../src/utils/sellerSanitizer.js';
 
 const FIRESTORE_BASE_URL =
   'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents';
@@ -204,11 +205,13 @@ export async function fetchFirestoreProducts(): Promise<any[]> {
 
 export function sanitizeProductForPublic(product: any, caller: { userId: string; email: string; phone: string }, isAdmin: boolean) {
   if (!product) return product;
-  const { comments: _strippedComments, ...baseProduct } = product;
+  const { comments: _strippedComments, approvedBy: rawApprovedBy, ...restProduct } = product;
+  const sellerCleaned = sanitizeProductSellerForPublic(restProduct);
   const enrichedProduct = {
-    ...baseProduct,
-    views: typeof baseProduct.views === 'number' && Number.isFinite(baseProduct.views) ? baseProduct.views : 0,
-    commentsCount: typeof baseProduct.commentsCount === 'number' && Number.isFinite(baseProduct.commentsCount) ? baseProduct.commentsCount : 0,
+    ...sellerCleaned,
+    ...(isAdmin && rawApprovedBy ? { approvedBy: rawApprovedBy } : {}),
+    views: typeof sellerCleaned.views === 'number' && Number.isFinite(sellerCleaned.views) ? sellerCleaned.views : 0,
+    commentsCount: typeof sellerCleaned.commentsCount === 'number' && Number.isFinite(sellerCleaned.commentsCount) ? sellerCleaned.commentsCount : 0,
   };
 
   const isOwner = isProductOwner(enrichedProduct, caller);
@@ -494,11 +497,12 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         newAd.sellerId = caller.userId;
         newAd.seller = { ...(newAd.seller || {}), id: caller.userId };
       }
-      upsertProductInCache(newAd);
+      const sanitizedAd = sanitizeProductSellerForPublic(newAd);
+      upsertProductInCache(sanitizedAd);
       return res.status(201).json({
         success: true,
         message: 'Product received and queued for persistence',
-        data: newAd
+        data: sanitizedAd
       });
     }
 

@@ -182,6 +182,10 @@
       "destination": "/api/presence?__route=health"
     },
     {
+      "source": "/api/traffic",
+      "destination": "/api/presence?__route=traffic"
+    },
+    {
       "source": "/api/games/health",
       "destination": "/api/presence?__route=games-health"
     },

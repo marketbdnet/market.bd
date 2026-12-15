@@ -376,5 +376,74 @@ service cloud.firestore {
         && isValidAdComment(request.resource.data);
       allow delete: if isValidId(commentId) && isAdmin();
     }
+
+    function isValidSiteTraffic(data) {
+      return data.keys().hasAll([
+          'date', 'visitors', 'pageHits', 'webVisitors', 'androidAppVisitors',
+          'apkDownloads', 'iosDownloads', 'productViews', 'phoneReveals', 'chatsStarted', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'date', 'dateFormattedEn', 'dateFormattedBn', 'visitors', 'pageHits',
+          'webVisitors', 'androidAppVisitors', 'apkDownloads', 'iosDownloads',
+          'productViews', 'phoneReveals', 'chatsStarted',
+          'lastVisitAt', 'lastDownloadAt', 'lastDownloadPlatform', 'updatedAt'
+        ])
+        && data.date is string && data.date.size() <= 16 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.visitors is number && data.visitors >= 0 && data.visitors <= 100000000
+        && data.pageHits is number && data.pageHits >= 0 && data.pageHits <= 100000000
+        && data.webVisitors is number && data.webVisitors >= 0 && data.webVisitors <= 100000000
+        && data.androidAppVisitors is number && data.androidAppVisitors >= 0 && data.androidAppVisitors <= 100000000
+        && data.apkDownloads is number && data.apkDownloads >= 0 && data.apkDownloads <= 100000000
+        && data.iosDownloads is number && data.iosDownloads >= 0 && data.iosDownloads <= 100000000
+        && data.productViews is number && data.productViews >= 0 && data.productViews <= 100000000
+        && data.phoneReveals is number && data.phoneReveals >= 0 && data.phoneReveals <= 100000000
+        && data.chatsStarted is number && data.chatsStarted >= 0 && data.chatsStarted <= 100000000
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('dateFormattedEn' in data) || (data.dateFormattedEn is string && data.dateFormattedEn.size() <= 32))
+        && (!('dateFormattedBn' in data) || (data.dateFormattedBn is string && data.dateFormattedBn.size() <= 32))
+        && (!('lastVisitAt' in data) || (data.lastVisitAt is string && data.lastVisitAt.size() <= 64))
+        && (!('lastDownloadAt' in data) || (data.lastDownloadAt is string && data.lastDownloadAt.size() <= 64))
+        && (!('lastDownloadPlatform' in data) || data.lastDownloadPlatform in ['android', 'ios']);
+    }
+
+    // Daily Website Visitors & App Downloads Telemetry (Admin read, controlled bounded increments)
+    match /site_traffic/{dateKey} {
+      allow list: if isAdmin();
+      allow get: if isValidId(dateKey) && isAdmin();
+      allow create: if isValidId(dateKey)
+        && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidSiteTraffic(request.resource.data)
+        && request.resource.data.date == dateKey
+        && (isAdmin() || (
+          request.resource.data.visitors <= 5
+          && request.resource.data.pageHits <= 5
+          && request.resource.data.apkDownloads <= 5
+          && request.resource.data.iosDownloads <= 5
+          && request.resource.data.productViews <= 5
+          && request.resource.data.phoneReveals <= 5
+          && request.resource.data.chatsStarted <= 5
+        ));
+      allow update: if isValidId(dateKey)
+        && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidSiteTraffic(request.resource.data)
+        && (isAdmin() || (
+          request.resource.data.date == resource.data.date
+          && request.resource.data.visitors >= resource.data.visitors
+          && (request.resource.data.visitors - resource.data.visitors) <= 5
+          && request.resource.data.pageHits >= resource.data.pageHits
+          && (request.resource.data.pageHits - resource.data.pageHits) <= 5
+          && request.resource.data.apkDownloads >= resource.data.apkDownloads
+          && (request.resource.data.apkDownloads - resource.data.apkDownloads) <= 5
+          && request.resource.data.iosDownloads >= resource.data.iosDownloads
+          && (request.resource.data.iosDownloads - resource.data.iosDownloads) <= 5
+          && request.resource.data.productViews >= resource.data.productViews
+          && (request.resource.data.productViews - resource.data.productViews) <= 5
+          && request.resource.data.phoneReveals >= resource.data.phoneReveals
+          && (request.resource.data.phoneReveals - resource.data.phoneReveals) <= 5
+          && request.resource.data.chatsStarted >= resource.data.chatsStarted
+          && (request.resource.data.chatsStarted - resource.data.chatsStarted) <= 5
+        ));
+      allow delete: if isValidId(dateKey) && isAdmin();
+    }
   }
 }

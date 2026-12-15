@@ -1,6 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { safeParseJsonBody } from './_lib/http.js';
 import { handleChatsRoute } from './_lib/chatsHandler.js';
+import { verifyAdminRequest } from './admin-auth.js';
+import {
+  getTrafficSummary,
+  recordAppDownload,
+  recordSiteEngagement,
+  recordSiteVisit,
+} from './_lib/trafficStore.js';
 
 export const PRESENCE_SESSION_TTL_MS = 120_000; // 2 minutes active session window
 
@@ -101,6 +108,82 @@ export function clearAllPresenceSessionsForTest(): void {
   activeSessions.clear();
 }
 
+export async function handleTrafficRoute(req: VercelRequest | any, res: VercelResponse | any) {
+  const isAdmin = verifyAdminRequest(req);
+
+  if (req.method === 'GET') {
+    const daysLimit = Math.max(1, Math.min(365, Number(req?.query?.days || 90) || 90));
+    const summary = getTrafficSummary({ daysLimit });
+    return res.status(200).json({
+      ok: true,
+      todayDateDhaka: summary.todayDateDhaka,
+      today: summary.today,
+      totals: summary.totals,
+      dailyAnalytics: summary.dailyAnalytics,
+      recentEvents: isAdmin ? summary.recentEvents : [],
+      updatedAt: summary.updatedAt,
+    });
+  }
+
+  if (req.method === 'POST') {
+    const body = safeParseJsonBody(req);
+    const action = String(body.action || 'visit').trim().toLowerCase();
+    const ua = String(req?.headers?.['user-agent'] || '');
+
+    if (action === 'download') {
+      const platform: 'android' | 'ios' = body.platform === 'ios' ? 'ios' : 'android';
+      const result = recordAppDownload({
+        platform,
+        source: String(body.source || 'website_button'),
+        ua,
+        dedupeKey: body.dedupeKey ? String(body.dedupeKey).slice(0, 128) : undefined,
+      });
+      return res.status(200).json({
+        ok: true,
+        counted: result.counted,
+        todayDateDhaka: result.summary.todayDateDhaka,
+        today: result.summary.today,
+        totals: result.summary.totals,
+      });
+    }
+
+    if (action === 'engagement') {
+      const metric = body.metric;
+      if (metric !== 'productViews' && metric !== 'phoneReveals' && metric !== 'chatsStarted') {
+        return res.status(400).json({ ok: false, error: 'Invalid engagement metric' });
+      }
+      const summary = recordSiteEngagement({ metric });
+      return res.status(200).json({
+        ok: true,
+        todayDateDhaka: summary.todayDateDhaka,
+        today: summary.today,
+      });
+    }
+
+    const sessionId = String(body.sessionId || '').trim();
+    if (!sessionId) {
+      return res.status(400).json({ ok: false, error: 'sessionId is required' });
+    }
+    const result = recordSiteVisit({
+      sessionId,
+      platform: body.platform ? String(body.platform) : undefined,
+      ua,
+      source: body.source ? String(body.source) : 'homepage',
+    });
+    return res.status(200).json({
+      ok: true,
+      countedUnique: result.countedUnique,
+      todayDateDhaka: result.summary.todayDateDhaka,
+      today: result.summary.today,
+      totals: result.summary.totals,
+      dailyAnalytics: result.summary.dailyAnalytics,
+      updatedAt: result.summary.updatedAt,
+    });
+  }
+
+  return res.status(405).json({ ok: false, error: 'Method not allowed' });
+}
+
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -115,6 +198,10 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   const routeHint = String(
     Array.isArray(req?.query?.__route) ? req.query.__route[0] : (req?.query?.__route || '')
   ).toLowerCase();
+
+  if (routeHint === 'traffic' || reqPath.endsWith('/traffic')) {
+    return handleTrafficRoute(req, res);
+  }
 
   if (routeHint === 'games-health' || reqPath.endsWith('/games/health')) {
     return res.status(200).json({

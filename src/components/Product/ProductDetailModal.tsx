@@ -16,6 +16,7 @@ import { SEOHelmet } from '../SEO/SEOHelmet';
 import { isPhoneVisibleToBuyers, formatPhoneDisplay, maskPhoneNumber } from '../../utils/phoneUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin, isAdOwner } from '../../utils/authOwnership';
 import { getSimilarProducts } from '../../utils/similarProducts';
+import { sanitizeProductSellerForPublic } from '../../utils/sellerSanitizer';
 import {
   Phone,
   PhoneCall,
@@ -98,7 +99,7 @@ export const ProductDetailModal: React.FC = () => {
   const {
     language,
     products,
-    selectedProduct,
+    selectedProduct: rawSelectedProduct,
     setSelectedProduct,
     setActiveTab,
     wishlist,
@@ -125,6 +126,11 @@ export const ProductDetailModal: React.FC = () => {
     fetchAdminAdComments,
     deleteAdminAdComment
   } = useMarket();
+
+  const selectedProduct = React.useMemo(
+    () => (rawSelectedProduct ? sanitizeProductSellerForPublic(rawSelectedProduct) : null),
+    [rawSelectedProduct]
+  );
 
   const isOwner = isAdOwner(selectedProduct, currentUser, isLoggedIn);
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);

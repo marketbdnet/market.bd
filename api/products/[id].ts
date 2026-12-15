@@ -12,6 +12,7 @@ import {
   saveAdCommentsStore,
   upsertProductInCache,
 } from '../products.js';
+import { sanitizeProductSellerForPublic } from '../../src/utils/sellerSanitizer.js';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   applySafeCors(req, res, 'GET, POST, PUT, DELETE, OPTIONS');
@@ -121,7 +122,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
           updateData.status = found.status;
         }
       }
-      const merged = found ? { ...found, ...updateData, id } : { id, ...updateData };
+      const merged = sanitizeProductSellerForPublic(found ? { ...found, ...updateData, id } : { id, ...updateData });
       upsertProductInCache(merged);
       return res.status(200).json({ success: true, message: 'Product updated cleanly', data: merged });
     }

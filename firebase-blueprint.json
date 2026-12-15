@@ -255,6 +255,42 @@
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "productId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "SiteTrafficDaily": {
+      "title": "Site Daily Traffic & App Downloads",
+      "description": "Aggregated daily Asia/Dhaka website visitors and Android APK / iOS app downloads telemetry",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "dateFormattedEn": { "type": "string", "maxLength": 32 },
+        "dateFormattedBn": { "type": "string", "maxLength": 32 },
+        "visitors": { "type": "number" },
+        "pageHits": { "type": "number" },
+        "webVisitors": { "type": "number" },
+        "androidAppVisitors": { "type": "number" },
+        "apkDownloads": { "type": "number" },
+        "iosDownloads": { "type": "number" },
+        "productViews": { "type": "number" },
+        "phoneReveals": { "type": "number" },
+        "chatsStarted": { "type": "number" },
+        "lastVisitAt": { "type": "string", "maxLength": 64 },
+        "lastDownloadAt": { "type": "string", "maxLength": 64 },
+        "lastDownloadPlatform": { "type": "string", "enum": ["android", "ios"] },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "date",
+        "visitors",
+        "pageHits",
+        "webVisitors",
+        "androidAppVisitors",
+        "apkDownloads",
+        "iosDownloads",
+        "productViews",
+        "phoneReveals",
+        "chatsStarted",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -317,6 +353,10 @@
     "/ad_comments/{commentId}": {
       "schema": "AdComment",
       "description": "Private customer comments on ads readable strictly by Admin only"
+    },
+    "/site_traffic/{dateKey}": {
+      "schema": "SiteTrafficDaily",
+      "description": "Daily website visitor and app download counters in Asia/Dhaka timezone (Admin-only read)"
     }
   }
 }

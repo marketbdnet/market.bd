@@ -2,6 +2,7 @@ import { Product } from '../types/index.js';
 import { isProductPublicActive } from './productStatus.js';
 import { KNOWN_JUNK_PRODUCT_IDS } from './knownJunkProductIds.js';
 import { sanitizeProductImageArray } from './adImageValidation.js';
+import { sanitizeProductSellerForPublic } from './sellerSanitizer.js';
 
 export interface MergeCatalogParams {
   canonicalProducts?: Product[];
@@ -83,7 +84,7 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
       });
 
       if (preserveBaseDefaults) {
-        const normalized: Product = {
+        const normalized: Product = sanitizeProductSellerForPublic({
           ...raw,
           id,
           images: rawSanitizedImages,
@@ -91,8 +92,8 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
           isApproved: raw.isApproved ?? true,
           isActive: raw.isActive ?? true,
           moderationStatus: raw.moderationStatus || 'approved',
-        };
-        byId.set(id, existing ? { ...existing, ...normalized } : normalized);
+        });
+        byId.set(id, existing ? sanitizeProductSellerForPublic({ ...existing, ...normalized }) : normalized);
       } else if (existing) {
         const rawCleanedNoLegacyFallback = rawSanitizedImages.filter(img => !isLegacyForcedFallback(img));
         const rawHasValidImages = rawCleanedNoLegacyFallback.length > 0;
@@ -108,18 +109,24 @@ export function mergeAndDeduplicateProducts(params: MergeCatalogParams): Product
           ? rawCleanedNoLegacyFallback
           : (Array.isArray(existing.images) ? existing.images : []);
 
-        byId.set(id, {
-          ...existing,
-          ...raw,
+        byId.set(
           id,
-          images: resolvedImages,
-          views: Math.max(Number(existing.views || 0), Number(raw.views || 0)),
-          commentsCount: typeof raw.commentsCount === 'number'
-            ? raw.commentsCount
-            : (typeof existing.commentsCount === 'number' ? existing.commentsCount : 0),
-        });
+          sanitizeProductSellerForPublic({
+            ...existing,
+            ...raw,
+            id,
+            images: resolvedImages,
+            views: Math.max(Number(existing.views || 0), Number(raw.views || 0)),
+            commentsCount:
+              typeof raw.commentsCount === 'number'
+                ? raw.commentsCount
+                : typeof existing.commentsCount === 'number'
+                ? existing.commentsCount
+                : 0,
+          })
+        );
       } else {
-        byId.set(id, { ...raw, id, images: rawSanitizedImages });
+        byId.set(id, sanitizeProductSellerForPublic({ ...raw, id, images: rawSanitizedImages }));
       }
     }
   };

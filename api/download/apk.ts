@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fetchWithTimeout } from '../_lib/http.js';
 import iosDownloadHandler from '../_lib/downloadIos.js';
+import { isProbeDownloadRequest, recordAppDownload } from '../_lib/trafficStore.js';
 
 const FIRESTORE_APP_RELEASE_URL =
   'https://firestore.googleapis.com/v1/projects/marketbdnet/databases/ai-studio-marketbd-e9d78a50-31b3-4710-aacd-29787fa11707/documents/settings/app_release';
@@ -393,6 +394,18 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     });
   }
 
+  const recordRealApkDownload = (sourceTag: string) => {
+    if (isProbeDownloadRequest(req)) return;
+    const ua = String(req?.headers?.['user-agent'] || '');
+    const ipHint = String(req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || '').split(',')[0].trim();
+    recordAppDownload({
+      platform: 'android',
+      source: sourceTag,
+      ua,
+      dedupeKey: ipHint ? `${ipHint}|${ua.slice(0, 60)}` : undefined,
+    });
+  };
+
   if (localApkPath) {
     const stat = fs.statSync(localApkPath);
     res.setHeader('Content-Type', 'application/vnd.android.package-archive');
@@ -403,6 +416,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     if (req.method === 'HEAD') {
       return res.status(200).end();
     }
+    recordRealApkDownload('local_apk');
     const stream = fs.createReadStream(localApkPath);
     return stream.pipe(res);
   }
@@ -410,6 +424,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   // 2. Check configured external URL from env or Firestore settings/app_release
   const externalUrl = await getConfiguredExternalApkUrl();
   if (externalUrl) {
+    recordRealApkDownload('external_redirect');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Location', externalUrl);
     return res.status(302).end();
@@ -418,6 +433,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   // 3. Probe static /MarketBD.apk hosted on the CDN edge
   const staticPath = await checkStaticApkExistsOnOrigin(req);
   if (staticPath) {
+    recordRealApkDownload('static_redirect');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Location', staticPath);
     return res.status(302).end();
@@ -426,6 +442,7 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   // 4. Fallback to official GitHub Release (latest-apk/MarketBD.apk)
   const githubRelease = await getGitHubReleaseApkInfo();
   if (githubRelease) {
+    recordRealApkDownload('github_release');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Location', githubRelease.url);
     return res.status(302).end();

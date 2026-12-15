@@ -4,6 +4,7 @@ import { useAudioCall } from '../../context/AudioCallContext';
 import { isPhoneVisibleToBuyers, validateBangladeshiPhone } from '../../utils/phoneUtils';
 import { formatChatTimestamp, isOwnChatMessage } from '../../utils/chatUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin, getApiAuthHeaders } from '../../utils/authOwnership';
+import { getSafeCustomerDisplaySellerName } from '../../utils/sellerSanitizer';
 import { storage } from '../../utils/storage';
 import {
   WHATSAPP_CHAT_THEMES,
@@ -291,7 +292,10 @@ export const ChatDrawer: React.FC = () => {
     if (isCurrentUserSeller(thread)) {
       return thread.buyerName || thread.buyerPhone || (language === 'bn' ? 'ক্রেতা' : 'Buyer');
     }
-    return thread.seller?.name || (language === 'bn' ? 'বিক্রেতা' : 'Seller');
+    return getSafeCustomerDisplaySellerName(thread.seller?.name, {
+      isSupportThread: Boolean(thread.isCustomerCare || thread.productId === 'customer-support'),
+      language,
+    });
   };
 
   const getActiveCallTarget = () => {

@@ -12,6 +12,7 @@ import { LIVE_SYNCED_ADS } from './src/data/liveSyncedAds';
 import { mergeAndDeduplicateProducts, filterPublicActiveProducts } from './src/utils/productSyncCatalog';
 import { validateAdImagesClient, sanitizeProductImageArray } from './src/utils/adImageValidation';
 import { KNOWN_JUNK_PRODUCT_IDS } from './src/utils/knownJunkProductIds';
+import { sanitizeProductSellerForPublic } from './src/utils/sellerSanitizer';
 import { getPageMetadata, injectSeoIntoHtml } from './server_seo';
 import { isDummyChatThread } from './src/utils/chatUtils';
 import { initializeApp, getApps, getApp } from 'firebase/app';
@@ -29,7 +30,14 @@ import apkDownloadHandler, {
 import notifyHandler, { triggerAdLiveNotification } from './api/_lib/notifyHandler';
 import supportAiHandler from './api/support-ai';
 import supportTicketsHandler from './api/_lib/supportTicketsHandler';
-import presenceHandler, { computePresenceStats } from './api/presence';
+import presenceHandler, { computePresenceStats, handleTrafficRoute } from './api/presence';
+import {
+  exportTrafficStateForPersistence,
+  getTrafficSummary,
+  hydrateTrafficFromState,
+  isProbeDownloadRequest,
+  recordAppDownload,
+} from './api/_lib/trafficStore';
 import pushHandler, { dispatchPushNotification } from './api/push';
 import { safeParseJsonBody } from './api/_lib/http';
 import {
@@ -242,6 +250,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   sharedSyncState.chatThreads = Array.isArray(sharedSyncState.chatThreads)
     ? sharedSyncState.chatThreads.filter((t: any) => !isDummyChatThread(t))
     : [];
+  hydrateTrafficFromState(sharedSyncState.siteTrafficStats);
 
   let persistTimer: ReturnType<typeof setTimeout> | null = null;
   let isWritingSyncFile = false;
@@ -398,6 +407,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       registeredUsers,
       chatThreads,
       adComments,
+      siteTrafficStats: _trafficPrivate,
       ...rest
     } = state;
 
@@ -929,13 +939,15 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       : 0;
   }
 
-  // Helper to sanitize product phone numbers & private comment isolation
+  // Helper to sanitize product phone numbers, seller identity & private comment isolation
   function sanitizeProductForPublic(product: any, callerUserId?: string, isAdmin?: boolean) {
     if (!product) return product;
-    const { comments: _strippedComments, ...baseProduct } = product;
+    const { comments: _strippedComments, approvedBy: rawApprovedBy, ...restProduct } = product;
+    const baseProduct = sanitizeProductSellerForPublic(restProduct);
     const resolvedCommentsCount = getCommentCountForProduct(baseProduct.id, baseProduct.commentsCount);
     const enrichedBase = {
       ...baseProduct,
+      ...(isAdmin && rawApprovedBy ? { approvedBy: rawApprovedBy } : {}),
       views: typeof baseProduct.views === 'number' && Number.isFinite(baseProduct.views) ? baseProduct.views : 0,
       commentsCount: resolvedCommentsCount,
     };
@@ -1650,8 +1662,11 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
         newAd.status = 'pending';
       }
 
+      const sanitizedNewAd = sanitizeProductSellerForPublic(newAd);
+      Object.assign(newAd, sanitizedNewAd);
+
       if (existingIdx >= 0) {
-        currentList[existingIdx] = { ...currentList[existingIdx], ...newAd };
+        currentList[existingIdx] = sanitizeProductSellerForPublic({ ...currentList[existingIdx], ...newAd });
       } else {
         currentList = [newAd, ...currentList];
       }
@@ -1751,7 +1766,7 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
             updateData.images = sanitized;
           }
         }
-        currentList[idx] = { ...existing, ...updateData };
+        currentList[idx] = sanitizeProductSellerForPublic({ ...existing, ...updateData });
         targetProduct = currentList[idx];
         sharedSyncState.marketplace_products = currentList;
         sharedSyncState.products = currentList;
@@ -1778,7 +1793,7 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
           updateData.sellerId = caller.userId;
           updateData.seller = { ...(updateData.seller || {}), id: caller.userId };
         }
-        targetProduct = { id, ...updateData, postedAt: new Date().toISOString() };
+        targetProduct = sanitizeProductSellerForPublic({ id, ...updateData, postedAt: new Date().toISOString() });
         currentList = [targetProduct, ...currentList];
         sharedSyncState.marketplace_products = currentList;
         sharedSyncState.products = currentList;
@@ -2368,6 +2383,28 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
   app.all('/api/support-ai', (req, res) => supportAiHandler(req, res));
   app.all('/api/support-tickets', (req, res) => supportTicketsHandler(req, res));
   app.all('/api/presence', (req, res) => presenceHandler(req, res));
+  app.all('/api/traffic', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    if (req.method === 'GET') {
+      const daysLimit = Math.max(1, Math.min(365, Number(req.query?.days || 90) || 90));
+      const summary = getTrafficSummary({ daysLimit });
+      const isAdmin = isAuthorizedAdminRequest(req);
+      return res.status(200).json({
+        ok: true,
+        todayDateDhaka: summary.todayDateDhaka,
+        today: summary.today,
+        totals: summary.totals,
+        dailyAnalytics: summary.dailyAnalytics,
+        recentEvents: isAdmin ? summary.recentEvents : [],
+        updatedAt: summary.updatedAt,
+      });
+    }
+    await handleTrafficRoute(req, res);
+    if (req.method === 'POST') {
+      sharedSyncState.siteTrafficStats = exportTrafficStateForPersistence();
+      persistSyncState();
+    }
+  });
   app.all('/api/push', (req, res) => pushHandler(req, res));
 
   // Health check
@@ -2592,6 +2629,20 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
     const cleanFilename = path.basename(rawFile);
     const downloadFilename = cleanFilename.endsWith('.apk') ? cleanFilename : `${cleanFilename}.apk`;
 
+    const recordExpressApkDownload = (sourceTag: string) => {
+      if (isProbeDownloadRequest(req)) return;
+      const ua = String(req.headers?.['user-agent'] || '');
+      const ipHint = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      recordAppDownload({
+        platform: 'android',
+        source: sourceTag,
+        ua,
+        dedupeKey: ipHint ? `${ipHint}|${ua.slice(0, 60)}` : undefined,
+      });
+      sharedSyncState.siteTrafficStats = exportTrafficStateForPersistence();
+      persistSyncState();
+    };
+
     const foundPath = findLocalApkFile(cleanFilename);
     if (foundPath) {
       const stat = fs.statSync(foundPath);
@@ -2603,11 +2654,13 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
       if (req.method === 'HEAD') {
         return res.status(200).end();
       }
+      recordExpressApkDownload('local_apk');
       return res.sendFile(foundPath);
     }
 
     const stateExternalUrl = normalizeExternalApkUrl(sharedSyncState.appRelease?.apkDownloadUrl);
     if (stateExternalUrl) {
+      recordExpressApkDownload('external_redirect');
       res.setHeader('Cache-Control', 'no-store');
       return res.redirect(302, stateExternalUrl);
     }
@@ -2615,13 +2668,23 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
     if (req.headers) {
       req.headers['x-skip-static-probe'] = '1';
     }
-    return apkDownloadHandler(req, res);
+    await apkDownloadHandler(req, res);
+    if (!isProbeDownloadRequest(req)) {
+      sharedSyncState.siteTrafficStats = exportTrafficStateForPersistence();
+      persistSyncState();
+    }
   };
 
   app.all(['/api/download/apk', '/api/download/apk/:filename', '/MarketBD.apk', '/marketbd-release-v2.5.0.apk', '/downloads/:filename'], sendApkBinary);
 
   // Apple iOS / iPhone Configuration Profile (.mobileconfig) Download Endpoint
-  app.all(['/api/download/ios', '/MarketBD.mobileconfig'], (req, res) => iosDownloadHandler(req, res));
+  app.all(['/api/download/ios', '/MarketBD.mobileconfig'], async (req, res) => {
+    await iosDownloadHandler(req, res);
+    if (!isProbeDownloadRequest(req)) {
+      sharedSyncState.siteTrafficStats = exportTrafficStateForPersistence();
+      persistSyncState();
+    }
+  });
 
   // Google Search Console HTML File Verification Endpoint
   app.get('/google:code.html', (req, res) => {
