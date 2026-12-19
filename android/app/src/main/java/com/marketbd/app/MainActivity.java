@@ -393,12 +393,9 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void setChatScreenProtection(final boolean enabled) {
             mainHandler.post(() -> {
-                isChatScreenProtected = enabled;
-                if (enabled) {
-                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                } else {
-                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                }
+                // Global FLAG_SECURE stays enabled across the entire MarketBD app to block screenshots & screen recording
+                isChatScreenProtected = true;
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             });
         }
     }
@@ -522,6 +519,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Global anti-screenshot & screen-recording protection across the entire Android app
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         NotificationHelper.ensureChannel(this);
         pendingPushRoute = extractPushRouteFromIntent(getIntent());
 
@@ -546,6 +545,10 @@ public class MainActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        // Disable long-press text selection and image save callout globally inside WebView
+        webView.setLongClickable(false);
+        webView.setHapticFeedbackEnabled(false);
+        webView.setOnLongClickListener(v -> true);
 
         swipeRefreshLayout.addView(webView);
         rootContainer.addView(swipeRefreshLayout);
@@ -803,15 +806,28 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {
         }
 
-        // 7. Modern AndroidX Back Navigation with Android-only Root Exit Confirmation
+        // 7. Modern AndroidX Back Navigation: delegate to in-app SPA / modal / lightbox stack before WebView history or Exit dialog
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (webView != null && webView.canGoBack()) {
-                    webView.goBack();
-                } else {
+                if (webView == null) {
                     showExitConfirmationDialog();
+                    return;
                 }
+                webView.evaluateJavascript(
+                        "(function(){try{return typeof window.__handleMarketBdBack==='function'?Boolean(window.__handleMarketBdBack()):false;}catch(e){return false;}})();",
+                        result -> {
+                            boolean handledByJs = "true".equalsIgnoreCase(String.valueOf(result).trim());
+                            if (handledByJs) {
+                                return;
+                            }
+                            if (webView != null && webView.canGoBack()) {
+                                webView.goBack();
+                            } else {
+                                showExitConfirmationDialog();
+                            }
+                        }
+                );
             }
         });
 

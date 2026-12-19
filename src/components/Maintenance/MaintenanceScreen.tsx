@@ -221,7 +221,7 @@ export const MaintenanceScreen: React.FC = () => {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5 text-amber-400" />
-              <span>এডমিন এক্সেস / লগইন (Admin Login)</span>
+              <span>অ্যাকাউন্ট লগইন (Sign In)</span>
             </button>
           )}
         </div>

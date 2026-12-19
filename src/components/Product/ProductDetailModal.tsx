@@ -12,6 +12,7 @@ import { EMPTY_REACTION } from '../../utils/reactionUtils';
 import { ShareModal } from './ShareModal';
 import { CallOptionsModal } from './CallOptionsModal';
 import { WatermarkedImage } from './WatermarkedImage';
+import { ImageLightboxModal } from './ImageLightboxModal';
 import { SEOHelmet } from '../SEO/SEOHelmet';
 import { isPhoneVisibleToBuyers, formatPhoneDisplay, maskPhoneNumber } from '../../utils/phoneUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin, isAdOwner } from '../../utils/authOwnership';
@@ -55,7 +56,8 @@ import {
   Home,
   Wrench,
   Briefcase,
-  Package
+  Package,
+  ZoomIn
 } from 'lucide-react';
 
 function formatConditionLabel(condition: string | undefined, language: 'bn' | 'en'): string {
@@ -136,6 +138,7 @@ export const ProductDetailModal: React.FC = () => {
   const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
   const [showPriceHistory, setShowPriceHistory] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
@@ -174,6 +177,7 @@ export const ProductDetailModal: React.FC = () => {
 
   React.useEffect(() => {
     setActiveImageIdx(0);
+    setIsLightboxOpen(false);
     setShowPhone(false);
     setShowCallOptionsModal(false);
     setShowPriceHistory(false);
@@ -522,7 +526,19 @@ export const ProductDetailModal: React.FC = () => {
           <div className="order-1 lg:col-start-1 lg:col-span-7 lg:row-start-1 space-y-3.5">
             {/* 1. HERO IMAGE STAGE WITH FLOATING GLASS BACK / SHARE / SAVE & PHOTO COUNT PILL */}
             <div className="mbd-glass-card rounded-3xl p-1.5 sm:p-2 overflow-hidden">
-              <div className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setIsLightboxOpen(true)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setIsLightboxOpen(true);
+                  }
+                }}
+                aria-label={isBn ? 'ছবি বড় করে দেখুন' : 'View full-size photo'}
+                className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden cursor-zoom-in group"
+              >
                 <WatermarkedImage
                   src={getOptimizedImageUrl(currentImage, 960)}
                   fallbackSrc={getOptimizedImageUrl(heroFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 960)}
@@ -530,21 +546,27 @@ export const ProductDetailModal: React.FC = () => {
                   alt={selectedProduct.title || 'Product'}
                   loading="eager"
                   watermarkSize="lg"
-                  imgClassName="w-full h-full object-contain"
-                  className="w-full h-full"
+                  imgClassName="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="w-full h-full pointer-events-none select-none"
                 />
 
                 {/* Top Floating Glass Controls (Back on left, Share & Save on right) */}
                 <button
                   type="button"
-                  onClick={() => setSelectedProduct(null)}
+                  onClick={e => {
+                    e.stopPropagation();
+                    setSelectedProduct(null);
+                  }}
                   aria-label={isBn ? 'পেছনে যান' : 'Back'}
                   className="absolute top-3 left-3 z-20 w-10 h-10 rounded-full backdrop-blur-[14px] bg-white/75 dark:bg-slate-900/55 border border-white/70 dark:border-white/25 text-[#1A1A1A] dark:text-white hover:scale-105 transition flex items-center justify-center shadow-lg cursor-pointer"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
 
-                <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+                <div
+                  className="absolute top-3 right-3 z-20 flex items-center gap-2"
+                  onClick={e => e.stopPropagation()}
+                >
                   <button
                     type="button"
                     onClick={() => setShowShareModal(true)}
@@ -573,9 +595,10 @@ export const ProductDetailModal: React.FC = () => {
                   <>
                     <button
                       type="button"
-                      onClick={() =>
-                        setActiveImageIdx(prev => (prev === 0 ? productImages.length - 1 : prev - 1))
-                      }
+                      onClick={e => {
+                        e.stopPropagation();
+                        setActiveImageIdx(prev => (prev === 0 ? productImages.length - 1 : prev - 1));
+                      }}
                       aria-label="Previous image"
                       className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full backdrop-blur-[14px] bg-slate-950/55 border border-white/25 text-white hover:bg-[#E60000]/85 transition cursor-pointer shadow-md"
                     >
@@ -583,9 +606,10 @@ export const ProductDetailModal: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setActiveImageIdx(prev => (prev === productImages.length - 1 ? 0 : prev + 1))
-                      }
+                      onClick={e => {
+                        e.stopPropagation();
+                        setActiveImageIdx(prev => (prev === productImages.length - 1 ? 0 : prev + 1));
+                      }}
                       aria-label="Next image"
                       className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full backdrop-blur-[14px] bg-slate-950/55 border border-white/25 text-white hover:bg-[#E60000]/85 transition cursor-pointer shadow-md"
                     >
@@ -605,7 +629,32 @@ export const ProductDetailModal: React.FC = () => {
                       : (isBn ? '১টি ছবি' : '1 Photo')}
                   </span>
                 </div>
+
+                {/* Bottom-Right Expand / Zoom Hint Button */}
+                <button
+                  type="button"
+                  onClick={e => {
+                    e.stopPropagation();
+                    setIsLightboxOpen(true);
+                  }}
+                  aria-label={isBn ? 'ছবি বড় করে দেখুন' : 'Zoom photo'}
+                  className="absolute bottom-3 right-3 z-20 px-2.5 py-1.5 rounded-full backdrop-blur-[14px] bg-slate-950/75 hover:bg-[#E60000]/90 border border-white/25 text-white text-[11px] font-bold flex items-center gap-1 shadow-md cursor-pointer transition"
+                >
+                  <ZoomIn className="w-3.5 h-3.5 text-[#FFD000]" />
+                  <span className="hidden sm:inline">{isBn ? 'বড় করে দেখুন' : 'Zoom'}</span>
+                </button>
               </div>
+
+              {isLightboxOpen && (
+                <ImageLightboxModal
+                  images={productImages}
+                  initialIndex={activeImageIdx}
+                  title={selectedProduct.title}
+                  isBn={isBn}
+                  onClose={() => setIsLightboxOpen(false)}
+                  onIndexChange={idx => setActiveImageIdx(idx)}
+                />
+              )}
 
               {productImages.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pt-2 px-1 pb-0.5">

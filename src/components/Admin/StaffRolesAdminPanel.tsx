@@ -37,8 +37,15 @@ import {
 } from '../../services/adminRbacService';
 import { SensitiveActionModal } from './SensitiveActionModal';
 
-export const StaffRolesAdminPanel: React.FC = () => {
+interface StaffRolesAdminPanelProps {
+  adminRole?: AdminRole;
+}
+
+export const StaffRolesAdminPanel: React.FC<StaffRolesAdminPanelProps> = ({
+  adminRole = 'Analyst / Read Only',
+}) => {
   const { language, currentUser, logAdminAction } = useMarket();
+  const isSuperAdmin = adminRole === 'Super Admin';
 
   const [staffList, setStaffList] = useState<StaffAdminAccount[]>(() => {
     try {
@@ -87,8 +94,9 @@ export const StaffRolesAdminPanel: React.FC = () => {
     type: 'suspend'
   });
 
-  // Save to local storage and sync to server
+  // Save to local storage and sync to server (Super Admin only)
   useEffect(() => {
+    if (!isSuperAdmin) return;
     try {
       localStorage.setItem('marketbd_enterprise_staff_accounts', JSON.stringify(staffList));
       const headers = getApiAuthHeaders(currentUser);
@@ -105,7 +113,7 @@ export const StaffRolesAdminPanel: React.FC = () => {
         }).catch(() => {});
       }
     } catch (e) {}
-  }, [staffList, currentUser]);
+  }, [staffList, currentUser, isSuperAdmin]);
 
   // Load from backend if available & re-fetch when admin session unlocks
   useEffect(() => {
@@ -133,6 +141,10 @@ export const StaffRolesAdminPanel: React.FC = () => {
   };
 
   const handleOpenAdd = () => {
+    if (!isSuperAdmin) {
+      showToast(language === 'bn' ? '⚠️ শুধুমাত্র সুপার এডমিন নতুন স্টাফ যুক্ত করতে পারবেন।' : '⚠️ Only Super Admin can add staff accounts.');
+      return;
+    }
     setFormData({
       name: '',
       email: '',
@@ -145,6 +157,10 @@ export const StaffRolesAdminPanel: React.FC = () => {
   };
 
   const handleOpenEdit = (staff: StaffAdminAccount) => {
+    if (!isSuperAdmin) {
+      showToast(language === 'bn' ? '⚠️ শুধুমাত্র সুপার এডমিন স্টাফ রোল পরিবর্তন করতে পারবেন।' : '⚠️ Only Super Admin can modify staff roles.');
+      return;
+    }
     setEditingStaff(staff);
     setFormData({
       name: staff.name,
@@ -159,6 +175,7 @@ export const StaffRolesAdminPanel: React.FC = () => {
   // Submit Add Staff - triggers 2FA Sensitive Action Modal
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) return;
     if (!formData.name.trim() || !formData.email.trim()) return;
 
     // Check duplicate email
@@ -179,7 +196,7 @@ export const StaffRolesAdminPanel: React.FC = () => {
   // Submit Edit Staff
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingStaff) return;
+    if (!isSuperAdmin || !editingStaff) return;
 
     setSensitiveAction({
       isOpen: true,
@@ -193,6 +210,7 @@ export const StaffRolesAdminPanel: React.FC = () => {
 
   // Execute confirmed sensitive action
   const handleConfirmSensitiveAction = (adminNote?: string) => {
+    if (!isSuperAdmin) return;
     const action = sensitiveAction.type;
 
     if (action === 'create' && sensitiveAction.payload) {
@@ -840,7 +858,7 @@ export const StaffRolesAdminPanel: React.FC = () => {
             ? 'admins.edit'
             : 'admins.remove'
         }
-        adminRole={(currentUser?.role as AdminRole) || 'Super Admin'}
+        adminRole={adminRole}
         targetDisplay={sensitiveAction.targetDisplay}
         detailsDisplay={sensitiveAction.detailsDisplay}
         requireReason={sensitiveAction.type === 'delete' || sensitiveAction.type === 'suspend'}

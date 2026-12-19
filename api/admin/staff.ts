@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { verifyAdminRequest } from '../admin-auth.js';
+import { verifyAdminRequest, verifySuperAdminRequest } from '../admin-auth.js';
 import { safeParseJsonBody } from '../_lib/http.js';
 
 const SYNC_STATE_FILE = path.join(process.cwd(), 'server_sync_state.json');
@@ -82,6 +82,9 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
 
   if (!verifyAdminRequest(req)) {
     return res.status(401).json({ success: false, message: 'Admin authorization required' });
+  }
+  if (!verifySuperAdminRequest(req)) {
+    return res.status(403).json({ success: false, message: 'Super Admin privilege required for staff governance' });
   }
 
   try {

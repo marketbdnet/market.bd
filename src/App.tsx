@@ -7,6 +7,8 @@ import { Live3DTickerBar } from './components/Navbar/Live3DTickerBar';
 import { FestivalGreetingDisplay } from './components/Navbar/FestivalGreetingDisplay';
 import { Footer } from './components/Footer/Footer';
 import { InAppNotificationBanner } from './components/Common/InAppNotificationBanner';
+import { ContentProtectionGuard } from './components/Common/ContentProtectionGuard';
+import { SmartNotificationWatcher } from './components/Common/SmartNotificationWatcher';
 import { OfflineModal } from './components/Common/OfflineModal';
 import { HomePage } from './pages/HomePage';
 import { MaintenanceScreen } from './components/Maintenance/MaintenanceScreen';
@@ -15,6 +17,7 @@ import { WelcomeIntroSplash } from './components/Common/WelcomeIntroSplash';
 import { isEffectiveAdmin } from './utils/authOwnership';
 import { parseAppRoute } from './utils/appRouteResolver';
 import { isAndroidAppEnvironment } from './utils/platformDetection';
+import { invokeTopBackHandler } from './utils/backNavigationRegistry';
 import { ArrowLeft, ArrowRight, Home, Wrench, ShieldAlert, CheckCircle2, Zap } from 'lucide-react';
 
 // Resilient dynamic chunk loader with multi-attempt backoff so transient server restarts or proxy hiccups recover smoothly
@@ -80,9 +83,15 @@ const MainContent: React.FC = () => {
     isLoggedIn,
     isAISearchOpen,
     isAuthModalOpen,
+    closeAuthModal,
     isLocationModalOpen,
+    setIsLocationModalOpen,
+    setIsAISearchOpen,
+    setIsCustomerCareOpen,
     adToDelete,
+    closeDeleteModal,
     isInstallAppModalOpen,
+    closeInstallAppModal,
     isCustomerCareOpen,
     isUpdateDismissed
   } = useMarket();
@@ -191,11 +200,99 @@ const MainContent: React.FC = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [activeTab, selectedProduct?.id, consumePendingRestoreScroll]);
 
+  const backStateRef = React.useRef({
+    activeTab,
+    selectedProduct,
+    canGoBack,
+    goBack,
+    setActiveTab,
+    isAuthModalOpen,
+    closeAuthModal,
+    isLocationModalOpen,
+    setIsLocationModalOpen,
+    isAISearchOpen,
+    setIsAISearchOpen,
+    isCustomerCareOpen,
+    setIsCustomerCareOpen,
+    adToDelete,
+    closeDeleteModal,
+    isInstallAppModalOpen,
+    closeInstallAppModal,
+  });
+  backStateRef.current = {
+    activeTab,
+    selectedProduct,
+    canGoBack,
+    goBack,
+    setActiveTab,
+    isAuthModalOpen,
+    closeAuthModal,
+    isLocationModalOpen,
+    setIsLocationModalOpen,
+    isAISearchOpen,
+    setIsAISearchOpen,
+    isCustomerCareOpen,
+    setIsCustomerCareOpen,
+    adToDelete,
+    closeDeleteModal,
+    isInstallAppModalOpen,
+    closeInstallAppModal,
+  };
+
+  // Register Android hardware Back button handler so Back navigates within the app instead of closing immediately
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleHardwareBack = (): boolean => {
+      if (invokeTopBackHandler()) return true;
+      const st = backStateRef.current;
+      if (st.isAuthModalOpen) {
+        st.closeAuthModal();
+        return true;
+      }
+      if (st.isLocationModalOpen) {
+        st.setIsLocationModalOpen(false);
+        return true;
+      }
+      if (st.isAISearchOpen) {
+        st.setIsAISearchOpen(false);
+        return true;
+      }
+      if (st.isCustomerCareOpen) {
+        st.setIsCustomerCareOpen(false);
+        return true;
+      }
+      if (st.adToDelete) {
+        st.closeDeleteModal();
+        return true;
+      }
+      if (st.isInstallAppModalOpen) {
+        st.closeInstallAppModal();
+        return true;
+      }
+      if (st.selectedProduct || st.canGoBack) {
+        st.goBack(false);
+        return true;
+      }
+      if (st.activeTab && st.activeTab !== 'home') {
+        st.setActiveTab('home');
+        return true;
+      }
+      return false;
+    };
+    (window as any).__handleMarketBdBack = handleHardwareBack;
+    return () => {
+      if ((window as any).__handleMarketBdBack === handleHardwareBack) {
+        delete (window as any).__handleMarketBdBack;
+      }
+    };
+  }, []);
+
   // 1. SWITCH 2: MASTER SWITCH (মাস্টার সুইচ)
   // When Master Lockdown is active, NO ONE (including Admins) can view the regular site
   if (isMasterLockdownActive) {
     return (
       <div className="min-h-screen bg-slate-950 font-sans">
+        <ContentProtectionGuard language={language} />
         <MasterLockdownScreen />
         {isAuthModalOpen && (
           <Suspense fallback={null}>
@@ -213,6 +310,7 @@ const MainContent: React.FC = () => {
   if (isMaintenanceActive && !isAdmin) {
     return (
       <div className="min-h-screen bg-slate-950 font-sans">
+        <ContentProtectionGuard language={language} />
         <MaintenanceScreen />
         {isAuthModalOpen && (
           <Suspense fallback={null}>
@@ -255,6 +353,13 @@ const MainContent: React.FC = () => {
     }
   };
 
+  const isExplicitAdminLoginRoute = React.useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const pathLower = window.location.pathname.toLowerCase();
+    const hashLower = window.location.hash.toLowerCase();
+    return pathLower.includes('adminlogin') || hashLower.includes('adminlogin');
+  }, [activeTab]);
+
   const renderActiveView = () => {
     switch (activeTab) {
       case 'home':
@@ -272,8 +377,37 @@ const MainContent: React.FC = () => {
         return <CompareModal />;
       case 'dashboard':
         return <DashboardPage />;
-      case 'admin':
+      case 'admin': {
+        // Strict customer isolation: logged-in customers NEVER see Admin/Super Admin UI
+        if (!isAdmin && (isLoggedIn || !isExplicitAdminLoginRoute)) {
+          return (
+            <div className="min-h-[60vh] flex items-center justify-center px-4 py-12">
+              <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg p-6 text-center space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 flex items-center justify-center text-red-600 dark:text-red-400">
+                  <ShieldAlert className="w-7 h-7" />
+                </div>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                  {language === 'bn' ? 'পৃষ্ঠাটি সংরক্ষিত' : 'Access Restricted'}
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {language === 'bn'
+                    ? 'এই পৃষ্ঠাটি সাধারণ ব্যবহারকারীদের জন্য উন্মুক্ত নয়। অনুগ্রহ করে মার্কেটপ্লেস হোম পেজে ফিরে যান।'
+                    : 'This page is not available for regular customer accounts. Please return to the marketplace home page.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('home')}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition cursor-pointer"
+                >
+                  <Home className="w-4 h-4" />
+                  <span>{language === 'bn' ? 'হোম পেজে ফিরে যান' : 'Back to Home'}</span>
+                </button>
+              </div>
+            </div>
+          );
+        }
         return <AdminPage />;
+      }
       case 'help':
         return <HelpPage />;
       case 'about':
@@ -392,7 +526,9 @@ const MainContent: React.FC = () => {
 
       {!isEnterpriseAdminShell && <Footer />}
 
-      {/* Global Modals & Support */}
+      {/* Global Modals, Protection & Smart Notifications */}
+      <ContentProtectionGuard language={language} />
+      <SmartNotificationWatcher />
       <InAppNotificationBanner />
       <Suspense fallback={null}>
         {isLocationModalOpen && <LocationModal />}

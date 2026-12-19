@@ -135,26 +135,180 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
   ]
 };
 
+// Tabs strictly reserved for Super Admin only (regular/staff admins cannot access even with partial overrides)
+export const SUPER_ADMIN_ONLY_TABS: ReadonlyArray<string> = [
+  'staff',
+  'maintenance',
+  'gateways',
+  'hosting',
+  'app-update',
+  'accounts',
+  'partners',
+];
+
+export const PRIMARY_SUPER_ADMIN_EMAILS: ReadonlyArray<string> = [
+  'admin@marketbd.net',
+  'official.marketbd@gmail.com',
+  'official.marketsbd@gmail.com',
+  'graphicsdesign23@gmail.com',
+];
+
+export interface ResolvedAdminAccess {
+  isAdmin: boolean;
+  isSuperAdmin: boolean;
+  adminRole: AdminRole | null;
+  customPermissions: AdminPermission[];
+}
+
+function normalizePhoneTail(phone?: string | null): string {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.replace(/^880?/, '').replace(/^0+/, '');
+}
+
+export function isSuperAdminRole(role?: AdminRole | string | null): boolean {
+  return role === 'Super Admin';
+}
+
+export function isValidAdminRoleName(role: unknown): role is AdminRole {
+  return typeof role === 'string' && ALL_ADMIN_ROLES.includes(role as AdminRole);
+}
+
+/**
+ * Single source of truth for resolving whether a logged-in user is:
+ * - a customer / guest (isAdmin: false, isSuperAdmin: false, adminRole: null)
+ * - a regular / staff Admin (isAdmin: true, isSuperAdmin: false, exact assigned AdminRole)
+ * - a Super Admin (isAdmin: true, isSuperAdmin: true, adminRole: 'Super Admin')
+ * Never silently escalates a regular or unknown admin to 'Super Admin'.
+ */
+export function resolveEffectiveAdminAccess(
+  user: {
+    id?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    role?: string | null;
+    staffRole?: string | null;
+    customPermissions?: AdminPermission[] | null;
+    isBlocked?: boolean;
+    status?: string | null;
+  } | null | undefined,
+  staffAccounts: StaffAdminAccount[] = [],
+  options?: {
+    isLoggedIn?: boolean;
+    userRole?: string | null;
+  }
+): ResolvedAdminAccess {
+  const denied: ResolvedAdminAccess = {
+    isAdmin: false,
+    isSuperAdmin: false,
+    adminRole: null,
+    customPermissions: [],
+  };
+
+  if (options?.isLoggedIn === false) return denied;
+  if (!user || typeof user !== 'object' || !user.id || !String(user.id).trim()) return denied;
+  if (user.isBlocked === true || user.status === 'blocked') return denied;
+
+  const hasAdminFlag =
+    options?.userRole === 'admin' ||
+    user.role === 'admin' ||
+    user.id === 'admin-master';
+
+  if (!hasAdminFlag) {
+    return denied;
+  }
+
+  const emailClean = String(user.email || '').trim().toLowerCase();
+  const phoneClean = normalizePhoneTail(user.phone);
+
+  // Explicit staff account match takes precedence when assigned a specific non-Super-Admin role
+  const matchedStaff = Array.isArray(staffAccounts)
+    ? staffAccounts.find(acc => {
+        if (!acc || acc.status === 'Suspended') return false;
+        const staffEmail = String(acc.email || '').trim().toLowerCase();
+        const staffPhone = normalizePhoneTail(acc.phone);
+        if (emailClean && staffEmail && emailClean === staffEmail) return true;
+        if (phoneClean.length >= 10 && staffPhone.length >= 10 && phoneClean === staffPhone) return true;
+        return false;
+      })
+    : undefined;
+
+  if (matchedStaff && isValidAdminRoleName(matchedStaff.role)) {
+    const isSuper = matchedStaff.role === 'Super Admin';
+    return {
+      isAdmin: true,
+      isSuperAdmin: isSuper,
+      adminRole: matchedStaff.role,
+      customPermissions: Array.isArray(matchedStaff.customPermissions)
+        ? matchedStaff.customPermissions
+        : [],
+    };
+  }
+
+  // If suspended staff record matches, explicitly deny admin access
+  const suspendedStaff = Array.isArray(staffAccounts)
+    ? staffAccounts.find(acc => {
+        if (!acc || acc.status !== 'Suspended') return false;
+        const staffEmail = String(acc.email || '').trim().toLowerCase();
+        return Boolean(emailClean && staffEmail && emailClean === staffEmail);
+      })
+    : undefined;
+  if (suspendedStaff) {
+    return denied;
+  }
+
+  // Primary owner / Super Admin identity check (explicit allowlist)
+  const isOwnerEmail = Boolean(emailClean && PRIMARY_SUPER_ADMIN_EMAILS.includes(emailClean));
+  if (user.id === 'admin-master' || isOwnerEmail) {
+    return {
+      isAdmin: true,
+      isSuperAdmin: true,
+      adminRole: 'Super Admin',
+      customPermissions: [],
+    };
+  }
+
+  // Server-provided non-Super-Admin staffRole on the authenticated session
+  if (isValidAdminRoleName(user.staffRole)) {
+    return {
+      isAdmin: true,
+      isSuperAdmin: user.staffRole === 'Super Admin',
+      adminRole: user.staffRole,
+      customPermissions: Array.isArray(user.customPermissions) ? user.customPermissions : [],
+    };
+  }
+
+  // Unknown admin without a verified Super Admin identity or active staff record:
+  // fail closed to least-privilege (no admin access to sensitive controls)
+  return denied;
+}
+
 // Check if a role + optional custom overrides possesses a granular permission
 export function hasPermission(
-  role: AdminRole | string | undefined,
+  role: AdminRole | string | null | undefined,
   permission: AdminPermission,
   customPermissions?: AdminPermission[]
 ): boolean {
   if (!role) return false;
-  
-  // Super Admin possesses all privileges
-  if (role === 'Super Admin' || role === 'admin') {
+
+  // Strictly ONLY 'Super Admin' possesses unrestricted privileges
+  if (role === 'Super Admin') {
     return true;
   }
 
-  // Explicit custom permission override takes immediate effect
+  // Explicit custom permission override for staff admins (cannot grant Super-Admin-only roles/system takeover)
+  const superAdminOnlyPerms: AdminPermission[] = ['roles.manage', 'admins.create', 'admins.remove', 'maintenance.manage'];
   if (customPermissions && Array.isArray(customPermissions)) {
-    if (customPermissions.includes(permission)) return true;
+    if (customPermissions.includes(permission) && !superAdminOnlyPerms.includes(permission)) {
+      return true;
+    }
   }
 
-  const typedRole = role as AdminRole;
-  const rolePermissions = ROLE_DEFAULT_PERMISSIONS[typedRole];
+  if (!isValidAdminRoleName(role)) {
+    return false; // Strict Deny by Default (rejects generic 'admin', 'buyer', 'seller', etc.)
+  }
+
+  const rolePermissions = ROLE_DEFAULT_PERMISSIONS[role];
   if (!rolePermissions) {
     return false; // Strict Deny by Default
   }
@@ -164,10 +318,10 @@ export function hasPermission(
 
 // Map Admin Panel tabs to their required minimum permission
 export const TAB_PERMISSION_MAPPING: Record<string, AdminPermission[]> = {
-  'overview': ['analytics.view', 'ads.view', 'reports.view'],
+  'overview': ['analytics.view', 'ads.view', 'reports.view', 'payments.view', 'orders.view', 'users.view', 'categories.view', 'audit.view'],
   'all-ads': ['ads.view'],
-  'pending': ['ads.approve', 'ads.reject', 'ads.view'],
-  'rejected': ['ads.view', 'ads.reject'],
+  'pending': ['ads.approve', 'ads.reject'],
+  'rejected': ['ads.reject', 'ads.approve'],
   'live': ['production.view', 'production.manage'],
   'users': ['users.view'],
   'reports': ['reports.view'],
@@ -175,42 +329,67 @@ export const TAB_PERMISSION_MAPPING: Record<string, AdminPermission[]> = {
   'categories': ['categories.view'],
   'logo': ['settings.edit', 'categories.edit'],
   'festival': ['settings.edit', 'categories.edit'],
-  'banner-ads': ['settings.edit', 'categories.edit', 'ads.view'],
-  'analytics-reports': ['analytics.view', 'billing.view', 'audit.view', 'reports.view'],
+  'banner-ads': ['settings.edit', 'categories.edit'],
+  'analytics-reports': ['analytics.view', 'billing.view', 'audit.view'],
   'notice': ['settings.edit'],
-  'maintenance': ['maintenance.manage', 'settings.edit'],
+  'maintenance': ['maintenance.manage'],
   'clock': ['settings.edit'],
-  'locations': ['settings.edit'],
+  'locations': ['settings.edit', 'categories.edit'],
   'seo': ['settings.edit'],
-  'gateways': ['production.manage', 'settings.edit'],
-  'accounts': ['payments.view', 'payments.verify'],
-  'partners': ['payments.view'],
-  'payment-verification': ['payments.verify', 'payments.approve', 'payments.reject', 'payments.view'],
+  'gateways': ['production.manage'],
+  'accounts': ['billing.edit'],
+  'partners': ['settings.edit'],
+  'payment-verification': ['payments.verify', 'payments.approve', 'payments.reject'],
   'billing': ['billing.view', 'orders.view'],
   'staff': ['admins.view', 'roles.manage'],
   'security': ['security.view', 'security.manage'],
   'activities': ['audit.view'],
-  'app-update': ['production.manage', 'settings.edit'],
+  'app-update': ['production.manage'],
   'cms': ['categories.edit', 'settings.edit'],
-  'tickets': ['reports.view', 'reports.resolve'],
-  'reviews': ['ads.view', 'users.view'],
-  'ad-comments': ['ads.view', 'reports.view', 'users.view'],
-  'hosting': ['production.view']
+  'tickets': ['reports.resolve', 'reports.view'],
+  'reviews': ['ads.edit', 'reports.resolve', 'users.edit'],
+  'ad-comments': ['reports.view', 'reports.resolve'],
+  'hosting': ['production.manage']
 };
 
 export function canAccessTab(
-  role: AdminRole | string | undefined,
+  role: AdminRole | string | null | undefined,
   tab: string,
   customPermissions?: AdminPermission[]
 ): boolean {
   if (!role) return false;
-  if (role === 'Super Admin' || role === 'admin') return true;
+  if (role === 'Super Admin') return true;
+
+  // Non-Super-Admin accounts can NEVER access Super-Admin-only tabs
+  if (SUPER_ADMIN_ONLY_TABS.includes(tab)) {
+    return false;
+  }
+
+  // Must be a recognized staff AdminRole (never generic 'admin', 'buyer', 'seller', etc.)
+  if (!isValidAdminRoleName(role)) {
+    return false;
+  }
 
   const required = TAB_PERMISSION_MAPPING[tab];
-  if (!required || required.length === 0) return true;
+  // Strict deny-by-default for unmapped tabs
+  if (!required || required.length === 0) return false;
 
-  // If user has ANY of the required permissions for the tab, allow entry
+  // If staff admin has ANY of the required permissions for the tab, allow entry
   return required.some(perm => hasPermission(role, perm, customPermissions));
+}
+
+export function getFirstAccessibleTab(
+  role: AdminRole | string | null | undefined,
+  customPermissions?: AdminPermission[]
+): string | null {
+  if (!role) return null;
+  if (role === 'Super Admin') return 'overview';
+  for (const tab of Object.keys(TAB_PERMISSION_MAPPING)) {
+    if (canAccessTab(role, tab, customPermissions)) {
+      return tab;
+    }
+  }
+  return null;
 }
 
 // Sensitive Actions that enforce Two-Factor Re-authentication (2FA / PIN)

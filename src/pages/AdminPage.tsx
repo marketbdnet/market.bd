@@ -98,7 +98,12 @@ import {
   findAdminNavItemByTab
 } from '../components/Admin/adminNavigationConfig';
 import { useAdminEnterpriseTelemetry } from '../hooks/useAdminEnterpriseTelemetry';
-import { canAccessTab } from '../services/adminRbacService';
+import {
+  canAccessTab,
+  getFirstAccessibleTab,
+  resolveEffectiveAdminAccess,
+} from '../services/adminRbacService';
+import type { AdminRole, StaffAdminAccount } from '../types/adminAuth';
 import { OFFICIAL_SLOGAN } from '../constants/branding';
 import { PaymentRecord } from '../types/payment';
 import { fetchAllPayments } from '../services/paymentService';
@@ -146,8 +151,30 @@ export const AdminPage: React.FC = () => {
     fetchAdminAdComments
   } = useMarket();
 
-  const isAdmin = isEffectiveAdmin(isLoggedIn, currentUser, userRole);
-  const effectiveAdminRole = userRole === 'admin' ? 'Super Admin' : (currentUser?.role || 'Super Admin');
+  const staffAccountsForRbac = React.useMemo<StaffAdminAccount[]>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? window.localStorage?.getItem('marketbd_enterprise_staff_accounts') : null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  }, [currentUser?.id, currentUser?.email, isLoggedIn]);
+
+  const effectiveAdminAccess = React.useMemo(
+    () =>
+      resolveEffectiveAdminAccess(currentUser, staffAccountsForRbac, {
+        isLoggedIn,
+        userRole,
+      }),
+    [currentUser, staffAccountsForRbac, isLoggedIn, userRole]
+  );
+
+  const isAdmin = effectiveAdminAccess.isAdmin;
+  const effectiveAdminRole: AdminRole | '' = effectiveAdminAccess.adminRole || '';
+  const effectiveCustomPermissions = effectiveAdminAccess.customPermissions;
+  const isSuperAdmin = effectiveAdminAccess.isSuperAdmin;
 
   // Admin Portal Login Form State
   const [adminIdInput, setAdminIdInput] = useState('');
@@ -241,11 +268,23 @@ export const AdminPage: React.FC = () => {
     }
     setIsSendingAdminOtp(true);
     setOtpErrorMsg('');
-    const res = await sendUnifiedSmsOtp({
+    let res = await sendUnifiedSmsOtp({
       phone: ADMIN_SUPPORT_PHONE,
       email: targetEmail,
       androidRetriever: isAndroidApp,
     });
+    if (
+      !res.ok &&
+      isAndroidApp &&
+      res.code !== 'NOT_CONFIGURED' &&
+      res.code !== 'NETWORK_ERROR'
+    ) {
+      res = await sendUnifiedSmsOtp({
+        phone: ADMIN_SUPPORT_PHONE,
+        email: targetEmail,
+        androidRetriever: false,
+      });
+    }
     setIsSendingAdminOtp(false);
 
     if (res.ok && res.token && res.exp) {
@@ -299,7 +338,7 @@ export const AdminPage: React.FC = () => {
       ? 'official.marketsbd@gmail.com'
       : '';
     const isValidId = Boolean(matchedEmail);
-    const isValidPass = isValidId && (await verifyAdminPassword(passClean));
+    const isValidPass = isValidId && (await verifyAdminPassword(passClean, matchedEmail));
 
     if (isValidId && isValidPass) {
       setResolvedAdminEmail(matchedEmail);
@@ -580,7 +619,7 @@ export const AdminPage: React.FC = () => {
 
   const navigateAdmin = React.useCallback(
     (tab: AdminTabType, navItem?: AdminNavItem) => {
-      if (!canAccessTab(effectiveAdminRole, tab)) return;
+      if (!canAccessTab(effectiveAdminRole, tab, effectiveCustomPermissions)) return;
       const resolvedItem = navItem || findAdminNavItemByTab(tab);
       setAdminTab(tab);
       setActiveNavKey(resolvedItem.key);
@@ -600,8 +639,19 @@ export const AdminPage: React.FC = () => {
       setNotificationsOpen(false);
       setProfileMenuOpen(false);
     },
-    [effectiveAdminRole]
+    [effectiveAdminRole, effectiveCustomPermissions]
   );
+
+  // Strict RBAC route guard: if current sub-tab is outside the signed-in admin's role, redirect to first permitted tab
+  React.useEffect(() => {
+    if (!isAdmin || !effectiveAdminRole) return;
+    if (!canAccessTab(effectiveAdminRole, adminTab, effectiveCustomPermissions)) {
+      const fallback = getFirstAccessibleTab(effectiveAdminRole, effectiveCustomPermissions) as AdminTabType | null;
+      if (fallback && fallback !== adminTab) {
+        navigateAdmin(fallback);
+      }
+    }
+  }, [isAdmin, effectiveAdminRole, effectiveCustomPermissions, adminTab, navigateAdmin]);
 
   React.useEffect(() => {
     const onOpenFcmCenter = () => {
@@ -788,7 +838,7 @@ export const AdminPage: React.FC = () => {
                   type="text"
                   value={adminIdInput}
                   onChange={e => setAdminIdInput(e.target.value)}
-                  placeholder="official.marketsbd@gmail.com / graphicsdesign23@gmail.com"
+                  placeholder={language === 'bn' ? 'অনুমোদিত এডমিন ইমেইল বা আইডি লিখুন' : 'Enter authorized admin email or ID'}
                   className="w-full px-4 py-2.5 rounded-xl border border-white/70 dark:border-sky-300/20 bg-white/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-red-500"
                   required
                 />
@@ -842,7 +892,7 @@ export const AdminPage: React.FC = () => {
 
     const modules = ALL_ADMIN_NAV_ITEMS.filter(
       item =>
-        canAccessTab(effectiveAdminRole, item.tab) &&
+        canAccessTab(effectiveAdminRole, item.tab, effectiveCustomPermissions) &&
         (item.labelBn.toLowerCase().includes(q) ||
           item.labelEn.toLowerCase().includes(q) ||
           item.descBn.toLowerCase().includes(q) ||
@@ -870,7 +920,7 @@ export const AdminPage: React.FC = () => {
       .slice(0, 4);
 
     return { modules, ads, users };
-  }, [globalSearchQuery, effectiveAdminRole, products, registeredUsers]);
+  }, [globalSearchQuery, effectiveAdminRole, effectiveCustomPermissions, products, registeredUsers]);
 
   const bn = language === 'bn';
 
@@ -895,6 +945,7 @@ export const AdminPage: React.FC = () => {
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         adminRole={effectiveAdminRole}
+        customPermissions={effectiveCustomPermissions}
         siteMaintenance={siteMaintenance}
         onLogout={() => {
           logout();
@@ -1293,7 +1344,7 @@ export const AdminPage: React.FC = () => {
                       {currentUser?.name || 'MarketBD.Net Admin'}
                     </div>
                     <div className="text-[11px] text-slate-500 truncate">
-                      {currentUser?.email || 'official.marketsbd@gmail.com'}
+                      {currentUser?.email || ''}
                     </div>
                     <div className="text-[10px] font-bold text-red-600 mt-0.5 flex items-center gap-1">
                       <Shield className="w-3 h-3" />
@@ -1457,11 +1508,30 @@ export const AdminPage: React.FC = () => {
             </div>
           )}
 
+          {/* Strict RBAC Denied Fallback when role has no access to active tab */}
+          {!canAccessTab(effectiveAdminRole, adminTab, effectiveCustomPermissions) && (
+            <div className="p-8 bg-white dark:bg-slate-900 rounded-3xl border border-red-300 dark:border-red-900/60 shadow-lg text-center space-y-3">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 flex items-center justify-center">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-black text-slate-900 dark:text-white">
+                {language === 'bn' ? 'এই অংশে আপনার অনুমতি নেই' : 'Restricted Section'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                {language === 'bn'
+                  ? `আপনার বর্তমান রোল (${effectiveAdminRole || 'Staff'}) শুধুমাত্র নির্ধারিত মডিউল নিয়ন্ত্রণ করতে পারে। এই অংশটি শুধুমাত্র সুপার এডমিনের জন্য সংরক্ষিত।`
+                  : `Your current role (${effectiveAdminRole || 'Staff'}) can only control assigned modules. This section is restricted to Super Admin.`}
+              </p>
+            </div>
+          )}
+
           {/* Dashboard Home (overview) placed immediately at top fold */}
-          {adminTab === 'overview' && (
+          {adminTab === 'overview' && canAccessTab(effectiveAdminRole, 'overview', effectiveCustomPermissions) && (
             <AdminOverviewHome
               language={language}
               adminDisplayName={currentUser?.name || 'MarketBD.Net Admin'}
+              adminRole={effectiveAdminRole}
+              customPermissions={effectiveCustomPermissions}
               products={products}
               registeredUsersCount={registeredUsers.length}
               registeredUsers={registeredUsers}
@@ -1496,6 +1566,7 @@ export const AdminPage: React.FC = () => {
               setAdminTab={(tab, navItem) => navigateAdmin(tab, navItem)}
               language={language}
               adminRole={effectiveAdminRole}
+              customPermissions={effectiveCustomPermissions}
               expandTrigger={directoryExpandTrigger}
               counts={{
                 pendingAds: pendingAds.length,
@@ -2400,80 +2471,80 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Hosting & API Key Setup Guide Tab */}
-      {adminTab === 'hosting' && <HostingAdminPanel />}
+      {/* Hosting & API Key Setup Guide Tab (Super Admin Only) */}
+      {adminTab === 'hosting' && isSuperAdmin && <HostingAdminPanel />}
 
-      {/* App Updates & Written Release Notes Tab */}
-      {adminTab === 'app-update' && <AppUpdateAdminPanel />}
+      {/* App Updates & Written Release Notes Tab (Super Admin Only) */}
+      {adminTab === 'app-update' && isSuperAdmin && <AppUpdateAdminPanel />}
 
       {/* SEO & Sitemap Tab */}
-      {adminTab === 'seo' && <SEOAdminPanel />}
+      {adminTab === 'seo' && canAccessTab(effectiveAdminRole, 'seo', effectiveCustomPermissions) && <SEOAdminPanel />}
 
       {/* Live Production Status Center */}
-      {adminTab === 'live' && <LiveProductionStatusPanel />}
+      {adminTab === 'live' && canAccessTab(effectiveAdminRole, 'live', effectiveCustomPermissions) && <LiveProductionStatusPanel />}
 
-      {/* SMS, Payment & Push Gateways Tab */}
-      {adminTab === 'gateways' && <GatewaysAdminPanel />}
+      {/* SMS, Payment & Push Gateways Tab (Super Admin Only) */}
+      {adminTab === 'gateways' && isSuperAdmin && <GatewaysAdminPanel />}
 
-      {/* Official Payment Partners Logo Manager */}
-      {adminTab === 'partners' && <PaymentPartnersAdminPanel />}
+      {/* Official Payment Partners Logo Manager (Super Admin Only) */}
+      {adminTab === 'partners' && isSuperAdmin && <PaymentPartnersAdminPanel />}
 
-      {/* Mobile Payment Numbers & Bank Accounts Manager */}
-      {adminTab === 'accounts' && <PaymentAccountsAdminPanel />}
+      {/* Mobile Payment Numbers & Bank Accounts Manager (Super Admin Only) */}
+      {adminTab === 'accounts' && isSuperAdmin && <PaymentAccountsAdminPanel />}
 
       {/* Website System Notice & Contact Info */}
-      {adminTab === 'notice' && <SystemNoticeAdminPanel />}
+      {adminTab === 'notice' && canAccessTab(effectiveAdminRole, 'notice', effectiveCustomPermissions) && <SystemNoticeAdminPanel />}
 
       {/* Scheduled Festival & National Day Greeting Manager */}
-      {adminTab === 'festival' && <FestivalGreetingAdminPanel />}
+      {adminTab === 'festival' && canAccessTab(effectiveAdminRole, 'festival', effectiveCustomPermissions) && <FestivalGreetingAdminPanel />}
 
       {/* Homepage Banner Ads & Rotation Manager */}
-      {adminTab === 'banner-ads' && <BannerAdsAdminPanel />}
+      {adminTab === 'banner-ads' && canAccessTab(effectiveAdminRole, 'banner-ads', effectiveCustomPermissions) && <BannerAdsAdminPanel />}
 
       {/* Dhaka Reports & Multi-Format Export Center */}
-      {adminTab === 'analytics-reports' && <AnalyticsReportsAdminPanel />}
+      {adminTab === 'analytics-reports' && canAccessTab(effectiveAdminRole, 'analytics-reports', effectiveCustomPermissions) && <AnalyticsReportsAdminPanel />}
 
       {/* Live Clock Customization Panel */}
-      {adminTab === 'clock' && <ClockSettingsAdminPanel />}
+      {adminTab === 'clock' && canAccessTab(effectiveAdminRole, 'clock', effectiveCustomPermissions) && <ClockSettingsAdminPanel />}
 
       {/* Category, Subcategory, Brands & Models Manager */}
-      {adminTab === 'categories' && <CategoryAdminPanel initialLevelFilter={categoryLevelPreset} />}
+      {adminTab === 'categories' && canAccessTab(effectiveAdminRole, 'categories', effectiveCustomPermissions) && <CategoryAdminPanel initialLevelFilter={categoryLevelPreset} />}
 
       {/* Business Seller & Shop Accounts Manager */}
-      {adminTab === 'business' && <BusinessShopAdminPanel />}
+      {adminTab === 'business' && canAccessTab(effectiveAdminRole, 'business', effectiveCustomPermissions) && <BusinessShopAdminPanel />}
 
       {/* Locations, Divisions & Areas Manager */}
-      {adminTab === 'locations' && <LocationAdminPanel />}
+      {adminTab === 'locations' && canAccessTab(effectiveAdminRole, 'locations', effectiveCustomPermissions) && <LocationAdminPanel />}
 
       {/* Helpdesk Support Tickets Manager */}
-      {adminTab === 'tickets' && <SupportTicketsAdminPanel />}
+      {adminTab === 'tickets' && canAccessTab(effectiveAdminRole, 'tickets', effectiveCustomPermissions) && <SupportTicketsAdminPanel />}
 
       {/* Reviews & Ratings Moderation */}
-      {adminTab === 'reviews' && <ReviewsModerationAdminPanel />}
+      {adminTab === 'reviews' && canAccessTab(effectiveAdminRole, 'reviews', effectiveCustomPermissions) && <ReviewsModerationAdminPanel />}
 
       {/* Private Ad Comments (Admin Only) */}
-      {adminTab === 'ad-comments' && <AdCommentsAdminPanel />}
+      {adminTab === 'ad-comments' && canAccessTab(effectiveAdminRole, 'ad-comments', effectiveCustomPermissions) && <AdCommentsAdminPanel />}
 
       {/* Site CMS Content, FAQ & Blog Editor */}
-      {adminTab === 'cms' && <CmsContentAdminPanel />}
+      {adminTab === 'cms' && canAccessTab(effectiveAdminRole, 'cms', effectiveCustomPermissions) && <CmsContentAdminPanel />}
 
       {/* Billing, Invoices & Revenue Analytics */}
-      {adminTab === 'billing' && <BillingInvoicesAdminPanel />}
+      {adminTab === 'billing' && canAccessTab(effectiveAdminRole, 'billing', effectiveCustomPermissions) && <BillingInvoicesAdminPanel />}
 
       {/* Manual Payment Verification Panel */}
-      {adminTab === 'payment-verification' && <PaymentVerificationAdminPanel />}
+      {adminTab === 'payment-verification' && canAccessTab(effectiveAdminRole, 'payment-verification', effectiveCustomPermissions) && <PaymentVerificationAdminPanel />}
 
-      {/* Staff Roles & Access Governance */}
-      {adminTab === 'staff' && <StaffRolesAdminPanel />}
+      {/* Staff Roles & Access Governance (Super Admin Only) */}
+      {adminTab === 'staff' && isSuperAdmin && <StaffRolesAdminPanel adminRole={effectiveAdminRole || 'Analyst / Read Only'} />}
 
       {/* Security Logs, IP Firewall & 2FA */}
-      {adminTab === 'security' && <SecurityLogsAdminPanel />}
+      {adminTab === 'security' && canAccessTab(effectiveAdminRole, 'security', effectiveCustomPermissions) && <SecurityLogsAdminPanel adminRole={effectiveAdminRole || 'Analyst / Read Only'} />}
 
-      {/* Master Website Switch & Site Maintenance Panel */}
-      {adminTab === 'maintenance' && <SiteMaintenanceAdminPanel />}
+      {/* Master Website Switch & Site Maintenance Panel (Super Admin Only) */}
+      {adminTab === 'maintenance' && isSuperAdmin && <SiteMaintenanceAdminPanel />}
 
       {/* All Advertisements Inventory & Delete Controls Panel */}
-      {adminTab === 'all-ads' && <AllAdsAdminPanel initialStatusFilter={allAdsPreset} />}
+      {adminTab === 'all-ads' && canAccessTab(effectiveAdminRole, 'all-ads', effectiveCustomPermissions) && <AllAdsAdminPanel initialStatusFilter={allAdsPreset} />}
         </div>
       </div>
     </div>

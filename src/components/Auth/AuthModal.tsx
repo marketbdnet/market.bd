@@ -3,6 +3,7 @@ import { useMarket } from '../../context/MarketContext';
 import { storage } from '../../utils/storage';
 import { verifyAdminPassword } from '../../utils/adminAuth';
 import { sanitizeUserProfileForCloud } from '../../utils/authOwnership';
+import { isAndroidAppEnvironment } from '../../utils/platformDetection';
 import {
   sendUnifiedSmsOtp,
   verifyUnifiedSmsOtp,
@@ -201,6 +202,15 @@ export const AuthModal: React.FC = () => {
 
     try {
       if (provider === 'google' || provider === 'gmail') {
+        if (isAndroidAppEnvironment()) {
+          setErrorMsg(
+            language === 'bn'
+              ? '⚠️ Android অ্যাপে Google পপ-আপ লগইন গুগলের নিরাপত্তার কারণে সীমিত। দ্রুত ও নিরাপদ লগইনের জন্য নিচের "SMS OTP লগইন" অপশন ব্যবহার করুন।'
+              : '⚠️ Google popup sign-in is restricted inside embedded Android WebView. Please use "SMS OTP Login" or Password Login for instant verified access.'
+          );
+          setIsSocialLoading(null);
+          return;
+        }
         try {
           const googleProvider = new GoogleAuthProvider();
           googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -264,11 +274,15 @@ export const AuthModal: React.FC = () => {
                 ? '⚠️ গুগল লগইন উইন্ডোটি বন্ধ করা হয়েছে। আসল জিমেইল অ্যাকাউন্ট সিলেক্ট করে রেজিস্ট্রেশন / লগইন সম্পন্ন করুন।'
                 : '⚠️ Google Sign-In window was closed. Please select your real Gmail account to complete registration.'
             );
-          } else if (firebaseErr?.code === 'auth/popup-blocked') {
+          } else if (
+            firebaseErr?.code === 'auth/popup-blocked' ||
+            firebaseErr?.code === 'auth/web-storage-unsupported' ||
+            /disallowed_useragent|not.?verified|unauthorized/i.test(String(firebaseErr?.message || ''))
+          ) {
             setErrorMsg(
               language === 'bn'
-                ? '⚠️ ব্রাউজারের পপ-আপ ব্লক করা আছে! অনুগ্রহ করে ব্রাউজার সেটিংসে পপ-আপ চালু (Allow) করুন।'
-                : '⚠️ Browser popup was blocked. Please allow popups for this site to sign in with Google.'
+                ? '⚠️ এই ব্রাউজার বা অ্যাপে Google পপ-আপ যাচাই করা যায়নি। অনুগ্রহ করে "SMS OTP লগইন" বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'
+                : '⚠️ Google popup could not be verified in this browser/app. Please sign in using "SMS OTP Login" or your mobile number & password.'
             );
           } else {
             setErrorMsg(
@@ -638,12 +652,29 @@ export const AuthModal: React.FC = () => {
       } catch {}
     }
 
-    const data = await sendUnifiedSmsOtp({
+    let data = await sendUnifiedSmsOtp({
       phone: validPhoneForSms || undefined,
       email: resolvedEmail || undefined,
       preferredChannel: selectedChannel,
       androidRetriever: isAndroidApp,
     });
+
+    // If Android SMS Retriever hash/format triggers gateway rejection, retry once with standard SMS OTP format
+    if (
+      (!data.ok || !data.token || !data.exp) &&
+      isAndroidApp &&
+      selectedChannel === 'sms' &&
+      validPhoneForSms &&
+      data.code !== 'NOT_CONFIGURED' &&
+      data.code !== 'NETWORK_ERROR'
+    ) {
+      data = await sendUnifiedSmsOtp({
+        phone: validPhoneForSms,
+        email: resolvedEmail || undefined,
+        preferredChannel: 'sms',
+        androidRetriever: false,
+      });
+    }
 
     if (!data.ok || !data.token || !data.exp) {
       const canUseAdminFallback =
@@ -932,15 +963,39 @@ export const AuthModal: React.FC = () => {
       }
 
       const completeOrChallengeLogin = async (profileToLogin: Partial<UserProfile>) => {
-        const candidatePhone = isValidBDPhone(cleanInput)
-          ? cleanInput
-          : (profileToLogin.phone && isValidBDPhone(profileToLogin.phone) ? profileToLogin.phone : '');
-        const hasAdminEmail = isAuthorizedAdminEmail(profileToLogin.email);
-        if (requireLoginOtp && (candidatePhone || (hasAdminEmail && profileToLogin.email))) {
-          setPendingLoginProfile(profileToLogin);
+        const localPhoneMatch = allUsers.find((u: any) => {
+          const uEmail = normalizeEmail(u.email);
+          const uPhone = normalizePhone(u.phone);
+          return (
+            (cleanEmail && uEmail && uEmail === cleanEmail) ||
+            (cleanPhone && uPhone && (cleanPhone === uPhone || cleanPhone.endsWith(uPhone)))
+          );
+        });
+        const candidatePhone =
+          toCanonicalBDPhone(cleanInput) ||
+          toCanonicalBDPhone(profileToLogin.phone) ||
+          toCanonicalBDPhone(localPhoneMatch?.phone) ||
+          toCanonicalBDPhone(resolvedRemoteHintRef.current?.matchedPhone) ||
+          '';
+        const resolvedNonSyntheticEmail =
+          (profileToLogin.email && !profileToLogin.email.toLowerCase().endsWith('@marketbd.net')
+            ? profileToLogin.email
+            : '') ||
+          (cleanEmail && !cleanEmail.toLowerCase().endsWith('@marketbd.net') ? cleanEmail : '') ||
+          (localPhoneMatch?.email && !String(localPhoneMatch.email).toLowerCase().endsWith('@marketbd.net')
+            ? localPhoneMatch.email
+            : '');
+        const hasAdminEmail = isAuthorizedAdminEmail(resolvedNonSyntheticEmail || profileToLogin.email);
+        if (requireLoginOtp && (candidatePhone || resolvedNonSyntheticEmail)) {
+          const normalizedProfile = {
+            ...profileToLogin,
+            ...(candidatePhone ? { phone: candidatePhone } : {}),
+            ...(resolvedNonSyntheticEmail ? { email: resolvedNonSyntheticEmail } : {}),
+          };
+          setPendingLoginProfile(normalizedProfile);
           const sent = candidatePhone
-            ? await handleSendOtp('sms', candidatePhone, profileToLogin.email, hasAdminEmail)
-            : await handleSendOtp('email', cleanInput, profileToLogin.email, hasAdminEmail);
+            ? await handleSendOtp('sms', candidatePhone, resolvedNonSyntheticEmail || undefined, hasAdminEmail)
+            : await handleSendOtp('email', resolvedNonSyntheticEmail, resolvedNonSyntheticEmail, hasAdminEmail);
           if (!sent) {
             setPendingLoginProfile(null);
             if (typeof window !== 'undefined') {
@@ -954,7 +1009,10 @@ export const AuthModal: React.FC = () => {
           window.sessionStorage?.removeItem('marketbd_2fa_pending');
         }
         setIsSendingOtp(false);
-        login(profileToLogin);
+        login({
+          ...profileToLogin,
+          ...(candidatePhone ? { phone: candidatePhone } : {}),
+        });
       };
 
       try {
@@ -1118,6 +1176,29 @@ export const AuthModal: React.FC = () => {
         setIsSendingOtp(false);
 
         if (
+          errCode === 'auth/app-not-authorized' ||
+          errCode === 'auth/unauthorized-domain' ||
+          errCode === 'auth/web-storage-unsupported' ||
+          /not.?verified|disallowed/i.test(String(fbErr?.message || ''))
+        ) {
+          setErrorMsg(
+            language === 'bn'
+              ? '⚠️ এই ডিভাইস/অ্যাপ থেকে পাসওয়ার্ড যাচাই সাময়িকভাবে সীমিত। নিচের "SMS OTP লগইন" বাটনে ক্লিক করে সরাসরি ওটিপি দিয়ে লগইন করুন।'
+              : '⚠️ Password verification is temporarily restricted on this device/app. Tap "SMS OTP Login" below to sign in directly with an OTP.'
+          );
+          return;
+        }
+
+        if (errCode === 'auth/network-request-failed') {
+          setErrorMsg(
+            language === 'bn'
+              ? '❌ ইন্টারনেট সংযোগ সমস্যা। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন অথবা "SMS OTP লগইন" ব্যবহার করুন।'
+              : '❌ Network error. Check your connection and retry, or use "SMS OTP Login".'
+          );
+          return;
+        }
+
+        if (
           errCode === 'auth/wrong-password' ||
           errCode === 'auth/invalid-credential' ||
           existingByIdentifier ||
@@ -1125,8 +1206,8 @@ export const AuthModal: React.FC = () => {
         ) {
           setErrorMsg(
             language === 'bn'
-              ? '❌ পাসওয়ার্ড ভুল হয়েছে! অনুগ্রহ করে আপনার সঠিক রেজিস্টার্ড পাসওয়ার্ডটি দিন অথবা "পাসওয়ার্ড ভুলে গেছেন?" (ওটিপি রিসেট) অপশন ব্যবহার করুন।'
-              : '❌ Incorrect password! Please check your registered password or use "Forgot Password" (OTP Reset).'
+              ? '❌ পাসওয়ার্ড ভুল হয়েছে অথবা অ্যাকাউন্টটি আগে SMS OTP দিয়ে খোলা হয়েছে। সঠিক পাসওয়ার্ড দিন অথবা "SMS OTP লগইন" / "পাসওয়ার্ড ভুলে গেছেন?" ব্যবহার করুন।'
+              : '❌ Incorrect password, or this account was created via SMS OTP. Check your password or use "SMS OTP Login" / "Forgot Password".'
           );
           return;
         }
@@ -1142,8 +1223,8 @@ export const AuthModal: React.FC = () => {
 
         setErrorMsg(
           language === 'bn'
-            ? '❌ লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আপনার তথ্য পুনরায় যাচাই করুন।'
-            : '❌ Unable to sign in. Please verify your credentials and try again.'
+            ? '❌ লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে "SMS OTP লগইন" ব্যবহার করুন অথবা তথ্য পুনরায় যাচাই করুন।'
+            : '❌ Unable to sign in. Please try "SMS OTP Login" or verify your credentials.'
         );
         return;
       }
@@ -1637,9 +1718,28 @@ export const AuthModal: React.FC = () => {
 
               {/* Form Error Banner */}
               {errorMsg && (
-                <div className="mb-4 p-3 bg-red-950/70 border border-red-500/50 rounded-2xl text-xs text-red-200 font-medium flex items-start gap-2 animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                  <div className="leading-relaxed">{errorMsg}</div>
+                <div className="mb-4 p-3 bg-red-950/70 border border-red-500/50 rounded-2xl text-xs text-red-200 font-medium space-y-2 animate-in fade-in">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                    <div className="leading-relaxed">{errorMsg}</div>
+                  </div>
+                  {mode === 'login' && loginMethod === 'password' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMethod('otp');
+                        setErrorMsg('');
+                      }}
+                      className="w-full py-2 px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Smartphone className="w-3.5 h-3.5" />
+                      <span>
+                        {language === 'bn'
+                          ? 'SMS OTP দিয়ে সরাসরি লগইন করুন'
+                          : 'Switch to SMS OTP Login'}
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
 

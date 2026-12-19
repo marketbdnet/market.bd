@@ -12,6 +12,8 @@ export interface UserProfile {
   phone: string;
   email: string;
   role: 'buyer' | 'seller' | 'admin';
+  staffRole?: import('./adminAuth.js').AdminRole;
+  customPermissions?: import('./adminAuth.js').AdminPermission[];
   gender?: 'male' | 'female';
   isVerified?: boolean;
   isBlocked?: boolean;

@@ -28,6 +28,7 @@ interface AdminSidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   adminRole: string;
+  customPermissions?: import('../../types/adminAuth').AdminPermission[];
   siteMaintenance: {
     isMaintenance?: boolean;
     isMasterLockdown?: boolean;
@@ -56,6 +57,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   mobileOpen,
   onCloseMobile,
   adminRole,
+  customPermissions,
   siteMaintenance,
   onLogout,
   counts,
@@ -197,7 +199,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         >
           {ADMIN_LOGICAL_GROUPS.map(group => {
             const GroupIcon = group.icon;
-            const accessibleItems = group.items.filter(item => canAccessTab(adminRole, item.tab));
+            const accessibleItems = group.items.filter(item => canAccessTab(adminRole, item.tab, customPermissions));
             if (accessibleItems.length === 0) return null;
 
             const isGroupExpanded = Boolean(expandedGroups[group.id]);
@@ -331,7 +333,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
         {/* Bottom Status & Logout Footer */}
         <div className="p-2.5 border-t border-white/10 space-y-1.5 shrink-0">
-          {!isRail && (
+          {!isRail && canAccessTab(adminRole, 'maintenance', customPermissions) && (
             <button
               type="button"
               onClick={() => {

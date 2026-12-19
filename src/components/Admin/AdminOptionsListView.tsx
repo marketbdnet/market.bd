@@ -16,6 +16,7 @@ interface AdminOptionsListViewProps {
   setAdminTab: (tab: AdminTabType, navItem?: AdminNavItem) => void;
   language: 'bn' | 'en';
   adminRole?: string;
+  customPermissions?: import('../../types/adminAuth').AdminPermission[];
   expandTrigger?: number;
   counts: {
     pendingAds: number;
@@ -33,7 +34,8 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
   activeNavKey,
   setAdminTab,
   language,
-  adminRole = 'Super Admin',
+  adminRole = '',
+  customPermissions,
   expandTrigger = 0,
   counts,
 }) => {
@@ -54,7 +56,7 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
     .map(group => {
       const q = searchQuery.trim().toLowerCase();
       const items = group.items.filter(item => {
-        if (!canAccessTab(adminRole, item.tab)) return false;
+        if (!canAccessTab(adminRole, item.tab, customPermissions)) return false;
         if (!q) return true;
         return (
           item.labelBn.toLowerCase().includes(q) ||
@@ -150,7 +152,7 @@ export const AdminOptionsListView: React.FC<AdminOptionsListViewProps> = ({
               >
                 {bn ? 'সব গ্রুপ (৬)' : 'All Groups (6)'}
               </button>
-              {ADMIN_LOGICAL_GROUPS.map(g => (
+              {ADMIN_LOGICAL_GROUPS.filter(g => g.items.some(item => canAccessTab(adminRole, item.tab, customPermissions))).map(g => (
                 <button
                   key={g.id}
                   type="button"

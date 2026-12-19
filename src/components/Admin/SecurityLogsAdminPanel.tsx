@@ -15,12 +15,19 @@ import {
   Radio,
   Zap
 } from 'lucide-react';
-import { AdminSessionRecord, SecurityEventRecord } from '../../types/adminAuth';
+import { AdminRole, AdminSessionRecord, SecurityEventRecord } from '../../types/adminAuth';
 import { SensitiveActionModal } from './SensitiveActionModal';
 import { storage } from '../../utils/storage';
 
-export const SecurityLogsAdminPanel: React.FC = () => {
+interface SecurityLogsAdminPanelProps {
+  adminRole?: AdminRole;
+}
+
+export const SecurityLogsAdminPanel: React.FC<SecurityLogsAdminPanelProps> = ({
+  adminRole = 'Analyst / Read Only',
+}) => {
   const { language, adminActiveSession, terminateOtherAdminSessions, currentUser, logAdminAction, activityLogs } = useMarket();
+  const isSuperAdmin = adminRole === 'Super Admin';
 
   const [activeTab, setActiveTab] = useState<'sessions' | 'events' | 'firewall' | 'mfa'>('sessions');
 
@@ -42,9 +49,9 @@ export const SecurityLogsAdminPanel: React.FC = () => {
       id: adminActiveSession?.sessionToken || 'sess-current',
       sessionToken: adminActiveSession?.sessionToken || 'active-session',
       adminId: currentUser?.id || 'admin-master',
-      adminEmail: adminActiveSession?.userEmail || currentUser?.email || 'official.marketsbd@gmail.com',
+      adminEmail: adminActiveSession?.userEmail || currentUser?.email || '',
       adminName: currentUser?.name || 'MarketBD.Net Admin',
-      adminRole: 'Super Admin',
+      adminRole,
       deviceName: adminActiveSession?.deviceName || (typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 48) : 'Web Browser'),
       ip: adminActiveSession?.ip || 'Current Session',
       location: 'Bangladesh',
@@ -97,6 +104,10 @@ export const SecurityLogsAdminPanel: React.FC = () => {
 
   const handleAddBlockedIp = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) {
+      showToast(language === 'bn' ? '⚠️ শুধুমাত্র সুপার এডমিন ফায়ারওয়াল নিয়ম পরিবর্তন করতে পারবেন।' : '⚠️ Only Super Admin can modify firewall rules.');
+      return;
+    }
     if (!newIpInput.trim()) return;
     const ip = newIpInput.trim();
     if (!blockedIps.includes(ip)) {
@@ -114,6 +125,10 @@ export const SecurityLogsAdminPanel: React.FC = () => {
   };
 
   const handleRemoveBlockedIp = (ip: string) => {
+    if (!isSuperAdmin) {
+      showToast(language === 'bn' ? '⚠️ শুধুমাত্র সুপার এডমিন ফায়ারওয়াল নিয়ম পরিবর্তন করতে পারবেন।' : '⚠️ Only Super Admin can modify firewall rules.');
+      return;
+    }
     const next = blockedIps.filter(i => i !== ip);
     setBlockedIps(next);
     storage.setItem('marketbd_blocked_ips', JSON.stringify(next));
@@ -126,6 +141,10 @@ export const SecurityLogsAdminPanel: React.FC = () => {
   };
 
   const handleConfirmSensitiveAction = (adminNote?: string) => {
+    if (!isSuperAdmin) {
+      showToast(language === 'bn' ? '⚠️ শুধুমাত্র সুপার এডমিন এই সিকিউরিটি পরিবর্তন করতে পারবেন।' : '⚠️ Only Super Admin can perform this security action.');
+      return;
+    }
     if (sensitiveModal.type === 'claim_exclusive') {
       terminateOtherAdminSessions();
       setRevokedOtherSessions(true);
@@ -525,7 +544,7 @@ export const SecurityLogsAdminPanel: React.FC = () => {
         titleEn="Authorize Security Action"
         actionType={sensitiveModal.type}
         requiredPermission="security.manage"
-        adminRole="Super Admin"
+        adminRole={adminRole}
         targetDisplay="Security Center Governance"
         detailsDisplay={sensitiveModal.detailsDisplay}
         language={language}

@@ -18,7 +18,13 @@ import { isDummyChatThread } from './src/utils/chatUtils';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, doc, setDoc, getDocs, collection, deleteDoc, onSnapshot, setLogLevel } from 'firebase/firestore';
 import { scryptSync, randomBytes as nodeRandomBytes } from 'crypto';
-import adminAuthHandler, { signAdminToken, verifyAdminRequest, safeCompareStrings } from './api/admin-auth';
+import adminAuthHandler, {
+  signAdminToken,
+  verifyAdminRequest,
+  getAdminRequestClaims,
+  verifyAdminPermission,
+  safeCompareStrings
+} from './api/admin-auth';
 import smsHandler from './api/sms';
 import paymentGatewayHandler from './api/payment-gateway';
 import iosDownloadHandler from './api/_lib/downloadIos';
@@ -376,15 +382,25 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     }
   };
 
-  const isAuthorizedAdminRequest = (req: express.Request): boolean => {
-    if (verifyAdminRequest(req)) return true;
+  const getAuthorizedAdminClaims = (req: express.Request) => {
+    const claims = getAdminRequestClaims(req);
+    if (claims) return claims;
     const headerPass = String(
       req.headers['x-admin-password'] || req.headers['x-admin-secret'] || ''
     ).trim();
     if (!process.env.ADMIN_PASSWORD && headerPass && verifyClaimedPassword(headerPass)) {
-      return true;
+      return { exp: Date.now() + 60_000, role: 'Super Admin' };
     }
-    return false;
+    return null;
+  };
+
+  const isAuthorizedAdminRequest = (req: express.Request): boolean => {
+    return getAuthorizedAdminClaims(req) !== null;
+  };
+
+  const isAuthorizedSuperAdminRequest = (req: express.Request): boolean => {
+    const claims = getAuthorizedAdminClaims(req);
+    return claims?.role === 'Super Admin';
   };
 
   const stripUsersPasswords = (users: any) => {
@@ -679,6 +695,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     if (!isAuthorizedAdminRequest(req)) {
       return res.status(401).json({ success: false, message: 'Admin authorization required' });
     }
+    if (!isAuthorizedSuperAdminRequest(req)) {
+      return res.status(403).json({ success: false, message: 'Super Admin privilege required for staff governance' });
+    }
     res.json({
       success: true,
       data: sharedSyncState.adminStaffAccounts || []
@@ -689,8 +708,17 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     if (!isAuthorizedAdminRequest(req)) {
       return res.status(401).json({ success: false, message: 'Admin authorization required' });
     }
+    if (!isAuthorizedSuperAdminRequest(req)) {
+      return res.status(403).json({ success: false, message: 'Super Admin privilege required to manage staff accounts' });
+    }
     try {
-      const { name, email, phone, role, customPermissions } = req.body || {};
+      const { name, email, phone, role, customPermissions, action, staffList } = req.body || {};
+      if (action === 'sync_all' && Array.isArray(staffList)) {
+        sharedSyncState.adminStaffAccounts = staffList;
+        sharedSyncState.updatedAt = new Date().toISOString();
+        persistSyncState();
+        return res.json({ success: true, data: sharedSyncState.adminStaffAccounts });
+      }
       if (!name || !email || !role) {
         return res.status(400).json({ success: false, message: 'Name, email, and role are required' });
       }
@@ -705,7 +733,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         status: 'Active',
         mfaEnabled: role === 'Super Admin' || role === 'Security Admin',
         createdAt: new Date().toISOString(),
-        createdBy: 'official.marketbd@gmail.com'
+        createdBy: getAuthorizedAdminClaims(req)?.email || 'Super Admin'
       };
 
       if (!Array.isArray(sharedSyncState.adminStaffAccounts)) {
@@ -725,6 +753,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     if (!isAuthorizedAdminRequest(req)) {
       return res.status(401).json({ success: false, message: 'Admin authorization required' });
     }
+    if (!isAuthorizedSuperAdminRequest(req)) {
+      return res.status(403).json({ success: false, message: 'Super Admin privilege required to edit staff accounts' });
+    }
     try {
       const { id } = req.params;
       const updates = req.body || {};
@@ -739,7 +770,8 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
 
       sharedSyncState.adminStaffAccounts[idx] = {
         ...sharedSyncState.adminStaffAccounts[idx],
-        ...updates
+        ...updates,
+        id
       };
       sharedSyncState.updatedAt = new Date().toISOString();
       persistSyncState();
@@ -753,6 +785,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   app.delete('/api/admin/staff/:id', (req, res) => {
     if (!isAuthorizedAdminRequest(req)) {
       return res.status(401).json({ success: false, message: 'Admin authorization required' });
+    }
+    if (!isAuthorizedSuperAdminRequest(req)) {
+      return res.status(403).json({ success: false, message: 'Super Admin privilege required to remove staff accounts' });
     }
     try {
       const { id } = req.params;
@@ -774,6 +809,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     if (!isAuthorizedAdminRequest(req)) {
       return res.status(401).json({ success: false, message: 'Admin authorization required' });
     }
+    if (!isAuthorizedSuperAdminRequest(req) && !verifyAdminPermission(req, 'security.view') && !verifyAdminPermission(req, 'audit.view')) {
+      return res.status(403).json({ success: false, message: 'Insufficient role permission for security events' });
+    }
     res.json({
       success: true,
       data: sharedSyncState.securityEvents || []
@@ -783,6 +821,9 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
   app.post('/api/admin/security/events', (req, res) => {
     if (!isAuthorizedAdminRequest(req)) {
       return res.status(401).json({ success: false, message: 'Admin authorization required' });
+    }
+    if (!isAuthorizedSuperAdminRequest(req) && !verifyAdminPermission(req, 'security.manage')) {
+      return res.status(403).json({ success: false, message: 'Super Admin or Security Admin permission required' });
     }
     try {
       const newEvent = req.body;
@@ -809,7 +850,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
       const { pin } = req.body || {};
       const cleanPin = String(pin || '').trim();
       const isValid =
-        isAuthorizedAdminRequest(req) ||
+        isAuthorizedSuperAdminRequest(req) ||
         (Boolean(process.env.ADMIN_PASSWORD) && safeCompareStrings(cleanPin, String(process.env.ADMIN_PASSWORD))) ||
         verifyClaimedPassword(cleanPin);
 
@@ -836,7 +877,7 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
         .filter(Boolean);
 
       const isAuthorized =
-        isAuthorizedAdminRequest(req) ||
+        isAuthorizedSuperAdminRequest(req) ||
         (enteredPin.length > 0 && (
           configuredPins.some(expected => safeCompareStrings(enteredPin, expected)) ||
           verifyClaimedPassword(enteredPin)
@@ -863,16 +904,35 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     }
   });
 
+  const SUPER_ADMIN_ONLY_SYNC_KEYS = new Set([
+    'adminStaffAccounts',
+    'siteMaintenance',
+    'site_maintenance',
+    'paymentAccounts',
+    'payment_accounts',
+    'paymentPartners',
+    'payment_partners',
+    'appRelease',
+    'app_release',
+    'adminActiveSession',
+    'securityEvents',
+  ]);
+
   app.post('/api/sync/state', (req, res) => {
     try {
       const updates = req.body || {};
       const keys = Object.keys(updates);
       const isAdmin = isAuthorizedAdminRequest(req);
+      const isSuperAdmin = isAuthorizedSuperAdminRequest(req);
       const caller = extractCallerIdentity(req);
       const isReactionOnly = keys.length > 0 && keys.every(k => k === 'product_reactions');
 
       if (!isAdmin && !(isReactionOnly && Boolean(caller.userId))) {
         return res.status(401).json({ success: false, message: 'Admin authorization required' });
+      }
+
+      if (!isSuperAdmin && keys.some(k => SUPER_ADMIN_ONLY_SYNC_KEYS.has(k))) {
+        return res.status(403).json({ success: false, message: 'Super Admin privilege required to modify system controls' });
       }
 
       keys.forEach(key => {
@@ -2340,11 +2400,14 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
     const savedClaim = sharedSyncState.adminPasswordHash;
 
     if (req.method === 'GET') {
+      const claims = getAuthorizedAdminClaims(req);
       return res.json({
         ok: true,
         configured: Boolean(savedClaim),
         canClaim: !savedClaim,
-        authenticated: isAuthorizedAdminRequest(req)
+        authenticated: Boolean(claims),
+        role: claims?.role || null,
+        isSuperAdmin: claims?.role === 'Super Admin',
       });
     }
 
@@ -2363,7 +2426,13 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
       const hash = scryptSync(password, salt, 64).toString('hex');
       sharedSyncState.adminPasswordHash = { salt, hash, claimedAt: new Date().toISOString() };
       persistSyncState();
-      return res.status(200).json({ ok: true, token: signAdminToken(), claimed: true });
+      return res.status(200).json({
+        ok: true,
+        token: signAdminToken(8 * 60 * 60 * 1000, { role: 'Super Admin' }),
+        claimed: true,
+        role: 'Super Admin',
+        isSuperAdmin: true,
+      });
     }
 
     if (!savedClaim) {
@@ -2374,7 +2443,13 @@ Return JSON ONLY: {"matched": boolean, "detectedItem": string, "reasonBn": strin
       return res.status(401).json({ ok: false });
     }
 
-    return res.status(200).json({ ok: true, token: signAdminToken() });
+    const requestedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : undefined;
+    return res.status(200).json({
+      ok: true,
+      token: signAdminToken(8 * 60 * 60 * 1000, { role: 'Super Admin', email: requestedEmail }),
+      role: 'Super Admin',
+      isSuperAdmin: true,
+    });
   });
 
   app.all('/api/sms', (req, res) => smsHandler(req, res));

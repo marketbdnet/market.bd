@@ -32,6 +32,8 @@ import { getDhakaDateKey } from '../../services/bannerAdService';
 import { PaymentRecord } from '../../types/payment';
 import { AdminEnterpriseTelemetry } from '../../hooks/useAdminEnterpriseTelemetry';
 import { AdminNavItem, AdminTabType, ADMIN_LOGICAL_GROUPS } from './adminNavigationConfig';
+import { canAccessTab } from '../../services/adminRbacService';
+import type { AdminPermission } from '../../types/adminAuth';
 import { WatermarkedImage } from '../Product/WatermarkedImage';
 import { isProductPublicActive, isProductPending, isProductRejected, isProductSold } from '../../utils/productStatus';
 import { getProductThumbnailCandidates } from '../../utils/imageUtils';
@@ -40,6 +42,8 @@ import marketBdLogoImg from '../../assets/images/marketbd_official_logo.jpg';
 interface AdminOverviewHomeProps {
   language: 'bn' | 'en';
   adminDisplayName?: string;
+  adminRole?: string;
+  customPermissions?: AdminPermission[];
   products: Product[];
   registeredUsersCount: number;
   registeredUsers?: UserProfile[];
@@ -116,6 +120,8 @@ export function computeMonthlyVerifiedRevenue(
 export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
   language,
   adminDisplayName,
+  adminRole = '',
+  customPermissions,
   products,
   registeredUsersCount,
   registeredUsers = [],
@@ -447,7 +453,7 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
     return [...registeredUsers].slice(0, 4);
   }, [registeredUsers]);
 
-  const quickActions: {
+  const allQuickActions: {
     labelBn: string;
     labelEn: string;
     subBn: string;
@@ -519,6 +525,9 @@ export const AdminOverviewHome: React.FC<AdminOverviewHomeProps> = ({
       accent: 'text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800',
     },
   ];
+  const quickActions = allQuickActions.filter(
+    qa => !adminRole || canAccessTab(adminRole, qa.tab, customPermissions)
+  );
 
   const onlineCustomerSummaryText =
     onlineSessionTelemetry.status === 'connected'
