@@ -106,7 +106,7 @@ export function getAdminRequestClaims(req: any): AdminTokenClaims | null {
     if (claims) return claims;
   }
 
-  const expected = process.env.ADMIN_PASSWORD;
+  const expected = String(process.env.ADMIN_PASSWORD || '').trim();
   if (expected) {
     const headerPass = String(
       req?.headers?.['x-admin-password'] || req?.headers?.['x-admin-secret'] || ''
@@ -306,21 +306,32 @@ export default function handler(req: VercelRequest | any, res: VercelResponse | 
 
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
 
-    const expected = process.env.ADMIN_PASSWORD;
+    const expected = String(process.env.ADMIN_PASSWORD || '').trim();
     if (!expected) return res.status(422).json({ ok: false, code: 'NOT_CONFIGURED' });
 
-    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+    const ip =
+      String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+      String(req.socket?.remoteAddress || '').trim() ||
+      'unknown';
     const now = Date.now();
     const recent = (attempts.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
-    if (recent.length >= 8) return res.status(429).json({ ok: false, code: 'TOO_MANY' });
-    recent.push(now);
-    attempts.set(ip, recent);
+    if (recent.length >= 8) {
+      return res.status(429).json({
+        ok: false,
+        code: 'TOO_MANY',
+        retryAfterSeconds: Math.max(1, Math.ceil((10 * 60 * 1000 - (now - recent[0])) / 1000)),
+      });
+    }
 
     const body = safeParseJsonBody(req);
-    const ok = safeCompareStrings(String(body.password || ''), expected);
+    const submittedPassword = typeof body.password === 'string' ? body.password.trim() : '';
+    const ok = submittedPassword.length > 0 && safeCompareStrings(submittedPassword, expected);
     if (!ok) {
-      return res.status(401).json({ ok: false });
+      recent.push(now);
+      attempts.set(ip, recent);
+      return res.status(401).json({ ok: false, code: 'INVALID_CREDENTIALS' });
     }
+    attempts.delete(ip);
     const requestedEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : undefined;
     return res.status(200).json({
       ok: true,

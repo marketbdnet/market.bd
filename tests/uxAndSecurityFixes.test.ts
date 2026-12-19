@@ -155,12 +155,15 @@ describe('Android & Web Security / UX Bindings', () => {
     expect(app).toContain('__handleMarketBdBack');
   });
 
-  it('AuthModal guards Google popup on Android WebView and retries SMS OTP without retriever hash', () => {
+  it('AuthModal guards Google popup on Android WebView, retries SMS OTP without retriever hash, and enforces 2-step OTP by default and always for admins', () => {
     const auth = fs.readFileSync(
       path.join(root, 'src/components/Auth/AuthModal.tsx'),
       'utf-8'
     );
     expect(auth).toContain('isAndroidAppEnvironment()');
     expect(auth).toContain('androidRetriever: false');
+    expect(auth).toContain('useState<boolean>(true)');
+    expect(auth).toContain('const mustRequireOtpForAttempt = requireLoginOtp || adminIdMatch;');
+    expect(auth).toContain('const mustChallengeOtp = requireLoginOtp || hasAdminEmail;');
   });
 });

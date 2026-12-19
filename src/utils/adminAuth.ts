@@ -55,7 +55,22 @@ function notifyAdminSessionUnlocked(): void {
   }
 }
 
-async function postAdminAuthWithWarmupRetry(payload: Record<string, unknown>): Promise<any> {
+export type AdminVerifyErrorCode =
+  | 'INVALID_CREDENTIALS'
+  | 'TOO_MANY'
+  | 'NOT_CONFIGURED'
+  | 'NETWORK_ERROR'
+  | 'SERVER_ERROR';
+
+export interface AdminVerifyResult {
+  ok: boolean;
+  code?: AdminVerifyErrorCode;
+  retryAfterSeconds?: number;
+}
+
+async function postAdminAuthWithWarmupRetry(
+  payload: Record<string, unknown>
+): Promise<{ ok: boolean; status: number; data: any }> {
   const delays = [800, 1400];
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     const r = await fetch('/api/admin-auth', {
@@ -67,14 +82,14 @@ async function postAdminAuthWithWarmupRetry(payload: Record<string, unknown>): P
     if (raw) {
       try {
         const data = JSON.parse(raw);
-        return { ok: r.ok, data };
+        return { ok: r.ok, status: r.status, data };
       } catch {
         const isWarmup = /starting server|<!doctype|<html/i.test(raw) || [502, 503, 504].includes(r.status);
         if (isWarmup && attempt < delays.length) {
           await new Promise(resolve => setTimeout(resolve, delays[attempt]));
           continue;
         }
-        return { ok: false, data: {} };
+        return { ok: false, status: r.status, data: {} };
       }
     }
     const fallbackData = typeof r.json === 'function' ? await r.json().catch(() => ({})) : {};
@@ -82,15 +97,18 @@ async function postAdminAuthWithWarmupRetry(payload: Record<string, unknown>): P
       await new Promise(resolve => setTimeout(resolve, delays[attempt]));
       continue;
     }
-    return { ok: r.ok, data: fallbackData };
+    return { ok: r.ok, status: r.status, data: fallbackData };
   }
-  return { ok: false, data: {} };
+  return { ok: false, status: 0, data: {} };
 }
 
-export async function verifyAdminPassword(password: string, email?: string): Promise<boolean> {
+export async function verifyAdminPasswordDetailed(
+  password: string,
+  email?: string
+): Promise<AdminVerifyResult> {
   try {
-    const { ok, data } = await postAdminAuthWithWarmupRetry({
-      password,
+    const { ok, status, data } = await postAdminAuthWithWarmupRetry({
+      password: String(password || '').trim(),
       ...(email ? { email } : {}),
     });
     if (ok && data.ok === true) {
@@ -99,12 +117,30 @@ export async function verifyAdminPassword(password: string, email?: string): Pro
         inMemoryAdminRole = typeof data.role === 'string' ? data.role : 'Super Admin';
         notifyAdminSessionUnlocked();
       }
-      return true;
+      return { ok: true };
     }
-    return false;
+    if (status === 429 || data.code === 'TOO_MANY') {
+      return {
+        ok: false,
+        code: 'TOO_MANY',
+        retryAfterSeconds: typeof data.retryAfterSeconds === 'number' ? data.retryAfterSeconds : undefined,
+      };
+    }
+    if (status === 422 || data.code === 'NOT_CONFIGURED') {
+      return { ok: false, code: 'NOT_CONFIGURED' };
+    }
+    if (status === 401 || data.code === 'INVALID_CREDENTIALS') {
+      return { ok: false, code: 'INVALID_CREDENTIALS' };
+    }
+    return { ok: false, code: status >= 500 || status === 0 ? 'SERVER_ERROR' : 'INVALID_CREDENTIALS' };
   } catch {
-    return false;
+    return { ok: false, code: 'NETWORK_ERROR' };
   }
+}
+
+export async function verifyAdminPassword(password: string, email?: string): Promise<boolean> {
+  const result = await verifyAdminPasswordDetailed(password, email);
+  return result.ok;
 }
 
 export async function claimAdminPassword(password: string): Promise<{

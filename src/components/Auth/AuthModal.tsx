@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useMarket } from '../../context/MarketContext';
 import { storage } from '../../utils/storage';
-import { verifyAdminPassword } from '../../utils/adminAuth';
+import { verifyAdminPasswordDetailed } from '../../utils/adminAuth';
 import { sanitizeUserProfileForCloud } from '../../utils/authOwnership';
 import { isAndroidAppEnvironment } from '../../utils/platformDetection';
 import {
@@ -87,7 +87,7 @@ export const AuthModal: React.FC = () => {
   // OTP Delivery Channel: 'sms' | 'email'
   const [otpChannel, setOtpChannel] = useState<'sms' | 'email'>('sms');
   const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
-  const [requireLoginOtp, setRequireLoginOtp] = useState<boolean>(false);
+  const [requireLoginOtp, setRequireLoginOtp] = useState<boolean>(true);
   const [pendingLoginProfile, setPendingLoginProfile] = useState<Partial<UserProfile> | null>(null);
   const [otpTargetPhone, setOtpTargetPhone] = useState('');
   const [otpDeliveryTarget, setOtpDeliveryTarget] = useState('');
@@ -378,6 +378,7 @@ export const AuthModal: React.FC = () => {
       setAndroidAutoFilled(false);
       setAdminPasswordVerified(false);
       setPendingLoginProfile(null);
+      setRequireLoginOtp(true);
       setLoginMethod('password');
       setMode('login');
       if (typeof window !== 'undefined') {
@@ -699,12 +700,17 @@ export const AuthModal: React.FC = () => {
       setIsSendingOtp(false);
       const detail = data.hint || data.error;
       const isPasswordLogin2Fa = mode === 'login' && loginMethod === 'password';
+      const isStrictAdmin2Fa =
+        Boolean(allowAdminRecoveryFallback || adminPasswordVerified) ||
+        isAuthorizedAdminEmail(phoneOrEmail.trim()) ||
+        phoneOrEmail.trim() === '01634025151' ||
+        normalizePhone(phoneOrEmail.trim()) === '1634025151';
       setErrorMsg(
         data.code === 'NOT_CONFIGURED'
-          ? isPasswordLogin2Fa
+          ? isPasswordLogin2Fa && !isStrictAdmin2Fa
             ? language === 'bn'
-              ? '❌ সার্ভারে SMS/Email OTP গেটওয়ে কনফিগার করা নেই। "মোবাইলে SMS OTP দিয়ে ২-ধাপ লগইন যাচাই" টিক চিহ্নটি আনচেক করে পাসওয়ার্ড দিয়ে লগইন করুন অথবা Google দিয়ে সাইন ইন করুন।'
-              : '❌ Neither SMS nor Email OTP gateway is configured on this server yet. Uncheck "Verify login with 2-Step SMS OTP" to sign in with your password, or use Google Sign-In.'
+              ? '❌ সার্ভারে SMS/Email OTP গেটওয়ে কনফিগার করা নেই। অ্যাডমিন Gateways সেটআপ না করা পর্যন্ত Google দিয়ে সাইন ইন করুন অথবা প্রয়োজনে ২-ধাপ OTP আনচেক করুন।'
+              : '❌ Neither SMS nor Email OTP gateway is configured on this server yet. Use Google Sign-In until Gateways are configured, or uncheck 2-Step OTP if needed.'
             : language === 'bn'
             ? '❌ SMS বা Email OTP গেটওয়ে এই সার্ভারে কনফিগার করা নেই। অ্যাডমিন প্যানেলের Gateways থেকে কনফিগার না করা পর্যন্ত Google দিয়ে সাইন ইন করুন।'
             : '❌ Neither SMS nor Email OTP gateway is configured on this server yet. Sign in with Google until an admin configures SMS/Email in /admin → Gateways.'
@@ -712,10 +718,14 @@ export const AuthModal: React.FC = () => {
           ? language === 'bn'
             ? '❌ ইন্টারনেট সংযোগ সমস্যা। আবার চেষ্টা করুন।'
             : '❌ Network problem. Please try again.'
+          : isStrictAdmin2Fa
+          ? language === 'bn'
+            ? `❌ ${detail || 'অ্যাডমিন ২-ধাপ SMS OTP পাঠানো যায়নি।'} নিরাপত্তার জন্য OTP ছাড়া অ্যাডমিন লগইন বন্ধ রাখা হয়েছে।`
+            : `❌ ${detail || 'Could not send admin 2-Step SMS OTP.'} Admin login without OTP is disabled for security.`
           : isPasswordLogin2Fa
           ? language === 'bn'
-            ? `❌ ${detail || 'SMS গেটওয়ে সাময়িকভাবে অকার্যকর।'} "মোবাইলে SMS OTP দিয়ে ২-ধাপ লগইন যাচাই" টিক চিহ্নটি আনচেক করে সরাসরি পাসওয়ার্ড দিয়ে লগইন করুন অথবা Google দিয়ে সাইন ইন করুন।`
-            : `❌ ${detail || 'SMS gateway temporarily unavailable.'} Uncheck "Verify login with 2-Step SMS OTP" to sign in directly with your password, or use Google Sign-In.`
+            ? `❌ ${detail || 'SMS গেটওয়ে সাময়িকভাবে অকার্যকর।'} একটু পর আবার চেষ্টা করুন অথবা Google দিয়ে সাইন ইন করুন।`
+            : `❌ ${detail || 'SMS gateway temporarily unavailable.'} Please retry shortly or use Google Sign-In.`
           : `❌ ${detail || (language === 'bn' ? 'ওটিপি পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')}`
       );
       return false;
@@ -753,17 +763,30 @@ export const AuthModal: React.FC = () => {
       isAuthorizedAdminEmail(cleanInput) ||
       cleanInput === '01634025151' ||
       cleanPhoneNorm === '1634025151';
-    const isAdmin =
-      mode !== 'forgot' &&
-      loginMethod === 'password' &&
-      adminIdMatch &&
-      (await verifyAdminPassword(password));
+    const matchedAdminEmail = isAuthorizedAdminEmail(cleanInput)
+      ? cleanInput.toLowerCase()
+      : 'official.marketsbd@gmail.com';
+    let isAdmin = false;
+    if (mode !== 'forgot' && loginMethod === 'password' && adminIdMatch) {
+      const adminAuthResult = await verifyAdminPasswordDetailed(password.trim(), matchedAdminEmail);
+      if (adminAuthResult.ok) {
+        isAdmin = true;
+      } else if (adminAuthResult.code === 'TOO_MANY') {
+        const waitMins = adminAuthResult.retryAfterSeconds
+          ? Math.max(1, Math.ceil(adminAuthResult.retryAfterSeconds / 60))
+          : 10;
+        setAdminPasswordVerified(false);
+        setErrorMsg(
+          language === 'bn'
+            ? `⏳ অনেকবার ভুল চেষ্টা হয়েছে। নিরাপত্তার কারণে প্রায় ${waitMins} মিনিট অপেক্ষা করে আবার চেষ্টা করুন।`
+            : `⏳ Too many failed attempts. Please wait about ${waitMins} minute(s) and try again.`
+        );
+        return;
+      }
+    }
 
     if (isAdmin) {
       setAdminPasswordVerified(true);
-      const matchedAdminEmail = isAuthorizedAdminEmail(cleanInput)
-        ? cleanInput.toLowerCase()
-        : 'official.marketsbd@gmail.com';
       await handleSendOtp('sms', '01634025151', matchedAdminEmail, true);
       return;
     }
@@ -957,8 +980,9 @@ export const AuthModal: React.FC = () => {
       const uniqueCandidateEmails = Array.from(new Set(candidateEmails.filter(Boolean)));
       const targetAuthEmail = uniqueCandidateEmails[0] || `${cleanPhone || 'user'}@marketbd.net`;
 
+      const mustRequireOtpForAttempt = requireLoginOtp || adminIdMatch;
       setIsSendingOtp(true);
-      if (requireLoginOtp && typeof window !== 'undefined') {
+      if (mustRequireOtpForAttempt && typeof window !== 'undefined') {
         window.sessionStorage?.setItem('marketbd_2fa_pending', 'true');
       }
 
@@ -971,12 +995,6 @@ export const AuthModal: React.FC = () => {
             (cleanPhone && uPhone && (cleanPhone === uPhone || cleanPhone.endsWith(uPhone)))
           );
         });
-        const candidatePhone =
-          toCanonicalBDPhone(cleanInput) ||
-          toCanonicalBDPhone(profileToLogin.phone) ||
-          toCanonicalBDPhone(localPhoneMatch?.phone) ||
-          toCanonicalBDPhone(resolvedRemoteHintRef.current?.matchedPhone) ||
-          '';
         const resolvedNonSyntheticEmail =
           (profileToLogin.email && !profileToLogin.email.toLowerCase().endsWith('@marketbd.net')
             ? profileToLogin.email
@@ -985,8 +1003,21 @@ export const AuthModal: React.FC = () => {
           (localPhoneMatch?.email && !String(localPhoneMatch.email).toLowerCase().endsWith('@marketbd.net')
             ? localPhoneMatch.email
             : '');
-        const hasAdminEmail = isAuthorizedAdminEmail(resolvedNonSyntheticEmail || profileToLogin.email);
-        if (requireLoginOtp && (candidatePhone || resolvedNonSyntheticEmail)) {
+        const hasAdminEmail =
+          adminIdMatch ||
+          profileToLogin.role === 'admin' ||
+          isAuthorizedAdminEmail(resolvedNonSyntheticEmail || profileToLogin.email);
+        const candidatePhone =
+          toCanonicalBDPhone(cleanInput) ||
+          toCanonicalBDPhone(profileToLogin.phone) ||
+          toCanonicalBDPhone(localPhoneMatch?.phone) ||
+          toCanonicalBDPhone(resolvedRemoteHintRef.current?.matchedPhone) ||
+          (hasAdminEmail ? '01634025151' : '');
+        const mustChallengeOtp = requireLoginOtp || hasAdminEmail;
+        if (mustChallengeOtp && (candidatePhone || resolvedNonSyntheticEmail)) {
+          if (typeof window !== 'undefined') {
+            window.sessionStorage?.setItem('marketbd_2fa_pending', 'true');
+          }
           const normalizedProfile = {
             ...profileToLogin,
             ...(candidatePhone ? { phone: candidatePhone } : {}),
@@ -1928,21 +1959,39 @@ export const AuthModal: React.FC = () => {
                 )}
 
                 {/* 2-Step SMS OTP Verification Toggle for Password Login */}
-                {mode === 'login' && loginMethod === 'password' && (
-                  <label className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-xs text-zinc-200 cursor-pointer select-none">
-                    <span className="font-medium">
-                      {language === 'bn'
-                        ? 'মোবাইলে SMS OTP দিয়ে ২-ধাপ লগইন যাচাই'
-                        : 'Verify login with 2-Step SMS OTP'}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={requireLoginOtp}
-                      onChange={e => setRequireLoginOtp(e.target.checked)}
-                      className="w-4 h-4 accent-pink-600 cursor-pointer"
-                    />
-                  </label>
-                )}
+                {mode === 'login' && loginMethod === 'password' && (() => {
+                  const trimmedId = phoneOrEmail.trim();
+                  const isLockedAdminId =
+                    isAuthorizedAdminEmail(trimmedId) ||
+                    trimmedId === '01634025151' ||
+                    normalizePhone(trimmedId) === '1634025151';
+                  return (
+                    <label
+                      className={`flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.05] border border-white/10 text-xs text-zinc-200 select-none ${
+                        isLockedAdminId ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
+                      }`}
+                    >
+                      <span className="font-medium">
+                        {isLockedAdminId
+                          ? language === 'bn'
+                            ? 'অ্যাডমিন লগইনে SMS OTP ২-ধাপ যাচাই বাধ্যতামূলক'
+                            : '2-Step SMS OTP is mandatory for admin login'
+                          : language === 'bn'
+                          ? 'মোবাইলে SMS OTP দিয়ে ২-ধাপ লগইন যাচাই'
+                          : 'Verify login with 2-Step SMS OTP'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={isLockedAdminId ? true : requireLoginOtp}
+                        disabled={isLockedAdminId}
+                        onChange={e => {
+                          if (!isLockedAdminId) setRequireLoginOtp(e.target.checked);
+                        }}
+                        className="w-4 h-4 accent-pink-600 cursor-pointer disabled:cursor-not-allowed"
+                      />
+                    </label>
+                  );
+                })()}
 
                 {/* Remember me & Forgot password row */}
                 {mode === 'login' && (

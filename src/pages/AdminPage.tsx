@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { getAdminAuthToken, verifyAdminPassword } from '../utils/adminAuth';
+import { getAdminAuthToken, verifyAdminPassword, verifyAdminPasswordDetailed } from '../utils/adminAuth';
 import { ADMIN_SUPPORT_PHONE, auth, isAuthorizedAdminEmail, signOut } from '../lib/firebase';
 import { sendUnifiedSmsOtp, verifyUnifiedSmsOtp } from '../services/smsService';
 import { useMarket } from '../context/MarketContext';
@@ -330,30 +330,78 @@ export const AdminPage: React.FC = () => {
   const handleAdminLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const idClean = adminIdInput.trim().toLowerCase();
+    const idDigits = idClean.replace(/\D/g, '');
+    const adminPhoneDigits = ADMIN_SUPPORT_PHONE.replace(/\D/g, '');
     const passClean = adminPassInput.trim();
+
+    const matchesAdminPhone =
+      idClean === ADMIN_SUPPORT_PHONE ||
+      (idDigits.length >= 10 &&
+        (idDigits === adminPhoneDigits ||
+          idDigits === `88${adminPhoneDigits}` ||
+          idDigits === adminPhoneDigits.slice(-10)));
 
     const matchedEmail = isAuthorizedAdminEmail(idClean)
       ? idClean
-      : idClean === ADMIN_SUPPORT_PHONE
+      : matchesAdminPhone
       ? 'official.marketsbd@gmail.com'
       : '';
-    const isValidId = Boolean(matchedEmail);
-    const isValidPass = isValidId && (await verifyAdminPassword(passClean, matchedEmail));
 
-    if (isValidId && isValidPass) {
+    if (!matchedEmail) {
+      setAdminLoginError(
+        language === 'bn'
+          ? '❌ অনুমোদিত এডমিন ইমেইল বা মোবাইল নম্বর (01634025151) দিয়ে চেষ্টা করুন।'
+          : '❌ Please enter an authorized admin email or phone number (01634025151).'
+      );
+      return;
+    }
+
+    const authResult = await verifyAdminPasswordDetailed(passClean, matchedEmail);
+    if (authResult.ok) {
       setResolvedAdminEmail(matchedEmail);
       setAdminLoginError('');
       setEnteredOtp('');
       setOtpCountdown(120);
       setShowOtpStep(true);
       await dispatchAdminRealOtp(matchedEmail);
-    } else {
+      return;
+    }
+
+    if (authResult.code === 'TOO_MANY') {
+      const waitMins = authResult.retryAfterSeconds
+        ? Math.max(1, Math.ceil(authResult.retryAfterSeconds / 60))
+        : 10;
       setAdminLoginError(
         language === 'bn'
-          ? '❌ ভুল এডমিন আইডি বা পাসওয়ার্ড! অনুগ্রহ করে সঠিক তথ্য দিয়ে চেষ্টা করুন।'
-          : '❌ Invalid Admin ID or Password! Please check credentials.'
+          ? `⏳ অনেকবার ভুল চেষ্টা হয়েছে। নিরাপত্তার কারণে প্রায় ${waitMins} মিনিট অপেক্ষা করে আবার চেষ্টা করুন।`
+          : `⏳ Too many failed attempts. For security, please wait about ${waitMins} minute(s) and try again.`
       );
+      return;
     }
+
+    if (authResult.code === 'NOT_CONFIGURED') {
+      setAdminLoginError(
+        language === 'bn'
+          ? '⚠️ সার্ভারে ADMIN_PASSWORD সেট করা নেই। হোস্টিং Settings → Secrets থেকে সেট করুন।'
+          : '⚠️ ADMIN_PASSWORD is not configured on the server. Set it in Settings → Secrets.'
+      );
+      return;
+    }
+
+    if (authResult.code === 'NETWORK_ERROR' || authResult.code === 'SERVER_ERROR') {
+      setAdminLoginError(
+        language === 'bn'
+          ? '⚠️ সার্ভারের সাথে সংযোগ করা যায়নি। একটু পর আবার চেষ্টা করুন।'
+          : '⚠️ Could not reach the auth server. Please try again shortly.'
+      );
+      return;
+    }
+
+    setAdminLoginError(
+      language === 'bn'
+        ? '❌ ভুল এডমিন পাসকোড! আপনার সংরক্ষিত পাসকোডটি না মিললে Settings → Secrets থেকে নতুন ADMIN_PASSWORD সেট করুন।'
+        : '❌ Invalid admin passcode! If none of your saved passcodes match, reset ADMIN_PASSWORD in Settings → Secrets.'
+    );
   };
 
   const handleResendOtp = async () => {
