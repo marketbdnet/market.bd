@@ -380,7 +380,9 @@ export const AuthModal: React.FC = () => {
       setPendingLoginProfile(null);
       setRequireLoginOtp(true);
       setLoginMethod('password');
+      setOtpChannel('sms');
       setMode('login');
+      resolvedRemoteHintRef.current = null;
       if (typeof window !== 'undefined') {
         window.sessionStorage?.removeItem('marketbd_2fa_pending');
       }
@@ -518,9 +520,7 @@ export const AuthModal: React.FC = () => {
     const blockedReason = apiData?.blockedReason || regData?.blockedReason || undefined;
 
     const resolved = { registered, matchedPhone, authEmailHint, uid, isBlocked, blockedReason };
-    if (registered) {
-      resolvedRemoteHintRef.current = resolved;
-    }
+    resolvedRemoteHintRef.current = registered ? resolved : null;
     return resolved;
   };
 
@@ -643,11 +643,9 @@ export const AuthModal: React.FC = () => {
       return false;
     }
 
-    const isAndroidApp =
-      typeof window !== 'undefined' &&
-      (Boolean((window as any).MarketBDSmsRetriever) ||
-        (typeof navigator !== 'undefined' && /MarketBDAndroidApp|wv/i.test(navigator.userAgent || '')));
-    if (isAndroidApp && selectedChannel === 'sms') {
+    const hasSmsRetrieverBridge =
+      typeof window !== 'undefined' && Boolean((window as any).MarketBDSmsRetriever);
+    if (hasSmsRetrieverBridge && selectedChannel === 'sms') {
       try {
         (window as any).MarketBDSmsRetriever?.startSmsRetriever?.();
       } catch {}
@@ -657,13 +655,13 @@ export const AuthModal: React.FC = () => {
       phone: validPhoneForSms || undefined,
       email: resolvedEmail || undefined,
       preferredChannel: selectedChannel,
-      androidRetriever: isAndroidApp,
+      androidRetriever: hasSmsRetrieverBridge,
     });
 
     // If Android SMS Retriever hash/format triggers gateway rejection, retry once with standard SMS OTP format
     if (
       (!data.ok || !data.token || !data.exp) &&
-      isAndroidApp &&
+      hasSmsRetrieverBridge &&
       selectedChannel === 'sms' &&
       validPhoneForSms &&
       data.code !== 'NOT_CONFIGURED' &&
@@ -740,8 +738,8 @@ export const AuthModal: React.FC = () => {
     if (selectedChannel === 'sms' && data.channel === 'email') {
       setOtpFallbackNotice(
         language === 'bn'
-          ? `⚠️ SMS ব্যালেন্স/সার্ভিস অনুপলব্ধ থাকায় আপনার ইমেইলে (${data.deliveryTarget || resolvedEmail}) ৬ ডিজিটের ওটিপি পাঠানো হয়েছে।`
-          : `⚠️ SMS balance unavailable — your 6-digit OTP was sent to ${data.deliveryTarget || resolvedEmail}.`
+          ? `⚠️ SMS পাঠানো যায়নি (ব্যালেন্স বা গেটওয়ে সমস্যার কারণে)। তাই আপনার ইমেইলে (${data.deliveryTarget || resolvedEmail}) ৬ ডিজিটের ওটিপি পাঠানো হয়েছে — ইনবক্স না পেলে Spam/Promotions ফোল্ডার দেখুন।`
+          : `⚠️ SMS could not be delivered right now — your 6-digit OTP was sent to ${data.deliveryTarget || resolvedEmail}. Check Spam/Promotions if not in Inbox.`
       );
     }
 
@@ -888,8 +886,23 @@ export const AuthModal: React.FC = () => {
         console.error('Cross-device duplicate-check notice:', dupCheckErr);
       }
 
-      // Everything valid -> Proceed to OTP SMS/Email verification step
-      handleSendOtp();
+      // Everything valid -> Proceed to OTP SMS/Email verification step with explicit channel & target
+      const canonicalRegPhone = toCanonicalBDPhone(cleanInput) || '';
+      const regEmail =
+        (emailInput.trim() && isValidEmail(emailInput.trim()) ? emailInput.trim() : '') ||
+        (isValidEmail(cleanInput) ? cleanInput : '');
+      const resolvedRegChannel: 'sms' | 'email' =
+        otpChannel === 'email' && regEmail
+          ? 'email'
+          : canonicalRegPhone
+          ? 'sms'
+          : 'email';
+      await handleSendOtp(
+        resolvedRegChannel,
+        resolvedRegChannel === 'sms' ? canonicalRegPhone : undefined,
+        regEmail || undefined
+      );
+      return;
     }
 
     // LOGIN FORM VALIDATION & AUTHENTICATION (PASSWORD OR SMS OTP)
@@ -953,6 +966,15 @@ export const AuthModal: React.FC = () => {
       const candidateEmails: string[] = [];
       if (cleanEmail) {
         candidateEmails.push(cleanEmail);
+        const remoteEmailHint = await lookupCrossDeviceAccount(cleanEmail);
+        if (remoteEmailHint.isBlocked) {
+          setErrorMsg(
+            language === 'bn'
+              ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${remoteEmailHint.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}। সহায়তার জন্য হেল্পলাইনে যোগাযোগ করুন।`
+              : `🚫 This account has been blocked by Admin! Reason: ${remoteEmailHint.blockedReason || 'Policy violation'}. Please contact helpline.`
+          );
+          return;
+        }
       } else if (cleanPhone) {
         const foundWithEmail = allUsers.find(
           (u: any) => normalizePhone(u.phone) === cleanPhone && u.email && isValidEmail(u.email)
@@ -1336,7 +1358,19 @@ export const AuthModal: React.FC = () => {
         (remoteLookup?.authEmailHint && !remoteLookup.authEmailHint.endsWith('@marketbd.net')
           ? remoteLookup.authEmailHint
           : undefined);
-      await handleSendOtp(otpChannel, resetSmsPhone, resetEmail);
+      const resetChannel: 'sms' | 'email' =
+        otpChannel === 'email' && resetEmail
+          ? 'email'
+          : isValidBDPhone(resetSmsPhone)
+          ? 'sms'
+          : resetEmail
+          ? 'email'
+          : otpChannel;
+      await handleSendOtp(
+        resetChannel,
+        resetChannel === 'sms' ? resetSmsPhone : undefined,
+        resetEmail
+      );
     }
   };
 
@@ -1759,6 +1793,7 @@ export const AuthModal: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setLoginMethod('otp');
+                        setOtpChannel('sms');
                         setErrorMsg('');
                       }}
                       className="w-full py-2 px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
@@ -1868,6 +1903,8 @@ export const AuthModal: React.FC = () => {
                     value={phoneOrEmail}
                     onChange={e => {
                       setPhoneOrEmail(e.target.value);
+                      resolvedRemoteHintRef.current = null;
+                      setOtpTargetPhone('');
                       setErrorMsg('');
                     }}
                     placeholder={
@@ -2012,6 +2049,9 @@ export const AuthModal: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setMode('forgot');
+                        setOtpChannel('sms');
+                        setOtpTargetPhone('');
+                        resolvedRemoteHintRef.current = null;
                         setErrorMsg('');
                       }}
                       className="text-purple-400 hover:text-pink-400 font-normal text-xs transition hover:underline cursor-pointer"
@@ -2122,6 +2162,9 @@ export const AuthModal: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setMode('register');
+                        setOtpChannel('sms');
+                        setOtpTargetPhone('');
+                        resolvedRemoteHintRef.current = null;
                         setErrorMsg('');
                       }}
                       className="text-pink-400 hover:text-pink-300 font-bold hover:underline cursor-pointer ml-1"
@@ -2136,6 +2179,9 @@ export const AuthModal: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setMode('login');
+                        setOtpChannel('sms');
+                        setOtpTargetPhone('');
+                        resolvedRemoteHintRef.current = null;
                         setErrorMsg('');
                       }}
                       className="text-pink-400 hover:text-pink-300 font-bold hover:underline cursor-pointer ml-1"
@@ -2156,7 +2202,14 @@ export const AuthModal: React.FC = () => {
                 <div className="flex bg-white/[0.05] border border-white/10 p-1 rounded-full gap-1 text-xs font-bold">
                   <button
                     type="button"
-                    onClick={() => handleSendOtp('sms')}
+                    onClick={() =>
+                      handleSendOtp(
+                        'sms',
+                        otpTargetPhone || toCanonicalBDPhone(phoneOrEmail) || undefined,
+                        (emailInput.trim() && isValidEmail(emailInput.trim()) ? emailInput.trim() : undefined) ||
+                          (isValidEmail(phoneOrEmail.trim()) ? phoneOrEmail.trim() : undefined)
+                      )
+                    }
                     className={`flex-1 py-1.5 px-3 rounded-full transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       otpChannel === 'sms'
                         ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-sm font-bold'
@@ -2169,7 +2222,15 @@ export const AuthModal: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => handleSendOtp('email')}
+                    onClick={() =>
+                      handleSendOtp(
+                        'email',
+                        undefined,
+                        (otpDeliveryTarget && otpDeliveryTarget.includes('@') ? otpDeliveryTarget : undefined) ||
+                          (emailInput.trim() && isValidEmail(emailInput.trim()) ? emailInput.trim() : undefined) ||
+                          (isValidEmail(phoneOrEmail.trim()) ? phoneOrEmail.trim() : undefined)
+                      )
+                    }
                     className={`flex-1 py-1.5 px-3 rounded-full transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       otpChannel === 'email'
                         ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-sm font-bold'
@@ -2382,7 +2443,21 @@ export const AuthModal: React.FC = () => {
                   type="button"
                   onClick={() => {
                     if (resendTimer === 0) {
-                      handleSendOtp();
+                      const resendEmail =
+                        otpDeliveryTarget && otpDeliveryTarget.includes('@')
+                          ? otpDeliveryTarget
+                          : (emailInput.trim() && isValidEmail(emailInput.trim()) ? emailInput.trim() : undefined) ||
+                            (isValidEmail(phoneOrEmail.trim()) ? phoneOrEmail.trim() : undefined);
+                      const resendChannel: 'sms' | 'email' =
+                        mode === 'login' && (otpTargetPhone || isValidBDPhone(phoneOrEmail))
+                          ? 'sms'
+                          : otpChannel;
+                      handleSendOtp(
+                        resendChannel,
+                        resendChannel === 'sms' ? (otpTargetPhone || undefined) : undefined,
+                        resendEmail,
+                        adminPasswordVerified
+                      );
                     }
                   }}
                   disabled={resendTimer > 0}

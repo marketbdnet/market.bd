@@ -165,7 +165,7 @@ public class MainActivity extends AppCompatActivity {
                         if (downloadedUri != null) {
                             Toast.makeText(
                                     MainActivity.this,
-                                    "Download ফোল্ডারে APK সেভ হয়েছে! ইনস্টলার চালু হচ্ছে...",
+                                    "Download \u09ab\u09cb\u09b2\u09cd\u09a1\u09be\u09b0\u09c7 APK \u09b8\u09c7\u09ad \u09b9\u09df\u09c7\u099b\u09c7! \u0987\u09a8\u09b8\u09cd\u099f\u09b2\u09be\u09b0 \u099a\u09be\u09b2\u09c1 \u09b9\u099a\u09cd\u099b\u09c7...",
                                     Toast.LENGTH_LONG
                             ).show();
                             Intent installIntent = new Intent(Intent.ACTION_VIEW);
@@ -179,7 +179,7 @@ public class MainActivity extends AppCompatActivity {
                     } else {
                         Toast.makeText(
                                 MainActivity.this,
-                                "APK ডাউনলোড সম্পন্ন হয়নি। পুনরায় চেষ্টা করুন।",
+                                "APK \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8 \u09b9\u09df\u09a8\u09bf\u0964 \u09aa\u09c1\u09a8\u09b0\u09be\u09df \u099a\u09c7\u09b7\u09cd\u099f\u09be \u0995\u09b0\u09c1\u09a8\u0964",
                                 Toast.LENGTH_LONG
                         ).show();
                     }
@@ -461,7 +461,7 @@ public class MainActivity extends AppCompatActivity {
                     } else {
                         Toast.makeText(
                                 MainActivity.this,
-                                "ক্যামেরা দিয়ে ছবি তুলতে ক্যামেরা পারমিশন প্রয়োজন। গ্যালারি থেকেও ছবি দিতে পারবেন।",
+                                "\u0995\u09cd\u09af\u09be\u09ae\u09c7\u09b0\u09be \u09a6\u09bf\u09df\u09c7 \u099b\u09ac\u09bf \u09a4\u09c1\u09b2\u09a4\u09c7 \u0995\u09cd\u09af\u09be\u09ae\u09c7\u09b0\u09be \u09aa\u09be\u09b0\u09ae\u09bf\u09b6\u09a8 \u09aa\u09cd\u09b0\u09df\u09cb\u099c\u09a8\u0964 \u0997\u09cd\u09af\u09be\u09b2\u09be\u09b0\u09bf \u09a5\u09c7\u0995\u09c7\u0993 \u099b\u09ac\u09bf \u09a6\u09bf\u09a4\u09c7 \u09aa\u09be\u09b0\u09ac\u09c7\u09a8\u0964",
                                 Toast.LENGTH_LONG
                         ).show();
                         launchCameraOrChooser(params, false);
@@ -949,14 +949,14 @@ public class MainActivity extends AppCompatActivity {
         loadingSpinner.setVisibility(View.GONE);
 
         loadingStatusText = new TextView(this);
-        loadingStatusText.setText("লোড হচ্ছে...");
+        loadingStatusText.setText("\u09b2\u09cb\u09a1 \u09b9\u099a\u09cd\u099b\u09c7...");
         loadingStatusText.setTextColor(Color.parseColor("#94A3B8"));
         loadingStatusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         loadingStatusText.setGravity(Gravity.CENTER);
         loadingStatusText.setVisibility(View.GONE);
 
         retryButton = new Button(this);
-        retryButton.setText("পুনরায় চেষ্টা করুন (Retry)");
+        retryButton.setText("\u09aa\u09c1\u09a8\u09b0\u09be\u09df \u099a\u09c7\u09b7\u09cd\u099f\u09be \u0995\u09b0\u09c1\u09a8 (Retry)");
         retryButton.setVisibility(View.GONE);
         retryButton.setBackgroundColor(Color.WHITE);
         retryButton.setTextColor(Color.BLACK);
@@ -969,7 +969,7 @@ public class MainActivity extends AppCompatActivity {
         retryButton.setOnClickListener(v -> loadPage(TARGET_URL, true));
 
         skipIntroButton = new Button(this);
-        skipIntroButton.setText("প্রবেশ করুন →");
+        skipIntroButton.setText("\u09aa\u09cd\u09b0\u09ac\u09c7\u09b6 \u0995\u09b0\u09c1\u09a8 \u2192");
         skipIntroButton.setAllCaps(false);
         skipIntroButton.setBackgroundColor(Color.TRANSPARENT);
         skipIntroButton.setTextColor(Color.parseColor("#9CA3AF"));
@@ -1023,7 +1023,7 @@ public class MainActivity extends AppCompatActivity {
             if (loadingSpinner != null) loadingSpinner.setVisibility(View.VISIBLE);
             if (loadingStatusText != null) {
                 loadingStatusText.setVisibility(View.VISIBLE);
-                loadingStatusText.setText("লোড হচ্ছে...");
+                loadingStatusText.setText("\u09b2\u09cb\u09a1 \u09b9\u099a\u09cd\u099b\u09c7...");
             }
             if (skipIntroButton != null) skipIntroButton.setVisibility(View.GONE);
         } else {
@@ -1094,7 +1094,7 @@ public class MainActivity extends AppCompatActivity {
                 if (loadingSpinner != null) loadingSpinner.setVisibility(View.VISIBLE);
                 if (loadingStatusText != null) {
                     loadingStatusText.setVisibility(View.VISIBLE);
-                    loadingStatusText.setText("সার্ভারের সাথে পুনরায় সংযোগ করা হচ্ছে (" + autoRetryCount + "/" + MAX_AUTO_RETRIES + ")...");
+                    loadingStatusText.setText("\u09b8\u09be\u09b0\u09cd\u09ad\u09be\u09b0\u09c7\u09b0 \u09b8\u09be\u09a5\u09c7 \u09aa\u09c1\u09a8\u09b0\u09be\u09df \u09b8\u0982\u09af\u09cb\u0997 \u0995\u09b0\u09be \u09b9\u099a\u09cd\u099b\u09c7 (" + autoRetryCount + "/" + MAX_AUTO_RETRIES + ")...");
                 }
             }
             cancelAutoRetryTimers();
@@ -1123,8 +1123,8 @@ public class MainActivity extends AppCompatActivity {
         if (loadingStatusText != null) {
             loadingStatusText.setVisibility(View.VISIBLE);
             loadingStatusText.setText(isNetworkAvailable()
-                    ? "সার্ভারের সাথে সংযোগ হতে সময় লাগছে। স্বয়ংক্রিয়ভাবে চেষ্টা চলছে — অথবা Retry চাপুন।"
-                    : "ইন্টারনেট সংযোগ নেই। ওয়াইফাই বা মোবাইল ডাটা চালু হলেই অটোমেটিক চালু হবে।");
+                    ? "\u09b8\u09be\u09b0\u09cd\u09ad\u09be\u09b0\u09c7\u09b0 \u09b8\u09be\u09a5\u09c7 \u09b8\u0982\u09af\u09cb\u0997 \u09b9\u09a4\u09c7 \u09b8\u09ae\u09df \u09b2\u09be\u0997\u099b\u09c7\u0964 \u09b8\u09cd\u09ac\u09df\u0982\u0995\u09cd\u09b0\u09bf\u09df\u09ad\u09be\u09ac\u09c7 \u099a\u09c7\u09b7\u09cd\u099f\u09be \u099a\u09b2\u099b\u09c7 \u2014 \u0985\u09a5\u09ac\u09be Retry \u099a\u09be\u09aa\u09c1\u09a8\u0964"
+                    : "\u0987\u09a8\u09cd\u099f\u09be\u09b0\u09a8\u09c7\u099f \u09b8\u0982\u09af\u09cb\u0997 \u09a8\u09c7\u0987\u0964 \u0993\u09df\u09be\u0987\u09ab\u09be\u0987 \u09ac\u09be \u09ae\u09cb\u09ac\u09be\u0987\u09b2 \u09a1\u09be\u099f\u09be \u099a\u09be\u09b2\u09c1 \u09b9\u09b2\u09c7\u0987 \u0985\u099f\u09cb\u09ae\u09c7\u099f\u09bf\u0995 \u099a\u09be\u09b2\u09c1 \u09b9\u09ac\u09c7\u0964");
         }
         scheduleBackgroundRecoveryRetry();
     }
@@ -1780,7 +1780,7 @@ public class MainActivity extends AppCompatActivity {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1002);
             Toast.makeText(
                     this,
-                    "ফাইল সেভ করতে স্টোরেজ পারমিশন দিন এবং পুনরায় ডাউনলোড চাপুন।",
+                    "\u09ab\u09be\u0987\u09b2 \u09b8\u09c7\u09ad \u0995\u09b0\u09a4\u09c7 \u09b8\u09cd\u099f\u09cb\u09b0\u09c7\u099c \u09aa\u09be\u09b0\u09ae\u09bf\u09b6\u09a8 \u09a6\u09bf\u09a8 \u098f\u09ac\u0982 \u09aa\u09c1\u09a8\u09b0\u09be\u09df \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u099a\u09be\u09aa\u09c1\u09a8\u0964",
                     Toast.LENGTH_LONG
             ).show();
             return;
@@ -1809,8 +1809,8 @@ public class MainActivity extends AppCompatActivity {
             }
             request.setTitle(fileName);
             request.setDescription(isApk
-                    ? "MarketBD.Net অ্যাপ ডাউনলোড হচ্ছে (Download ফোল্ডার)..."
-                    : "MarketBD.Net ফাইল ডাউনলোড হচ্ছে...");
+                    ? "MarketBD.Net \u0985\u09cd\u09af\u09be\u09aa \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u09b9\u099a\u09cd\u099b\u09c7 (Download \u09ab\u09cb\u09b2\u09cd\u09a1\u09be\u09b0)..."
+                    : "MarketBD.Net \u09ab\u09be\u0987\u09b2 \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u09b9\u099a\u09cd\u099b\u09c7...");
             if (isApk) {
                 request.setMimeType("application/vnd.android.package-archive");
             } else if (mimetype != null && !mimetype.isEmpty()) {
@@ -1827,7 +1827,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 Toast.makeText(
                         this,
-                        "Download ফোল্ডারে " + fileName + " সেভ হচ্ছে...",
+                        "Download \u09ab\u09cb\u09b2\u09cd\u09a1\u09be\u09b0\u09c7 " + fileName + " \u09b8\u09c7\u09ad \u09b9\u099a\u09cd\u099b\u09c7...",
                         Toast.LENGTH_LONG
                 ).show();
                 return;

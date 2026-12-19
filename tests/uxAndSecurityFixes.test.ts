@@ -165,5 +165,10 @@ describe('Android & Web Security / UX Bindings', () => {
     expect(auth).toContain('useState<boolean>(true)');
     expect(auth).toContain('const mustRequireOtpForAttempt = requireLoginOtp || adminIdMatch;');
     expect(auth).toContain('const mustChallengeOtp = requireLoginOtp || hasAdminEmail;');
+    expect(auth).toContain('lookupCrossDeviceAccount(cleanEmail)');
+    expect(auth).toContain('resolvedRemoteHintRef.current = null;');
+    expect(auth).toContain('hasSmsRetrieverBridge');
+    expect(auth).toContain('resolvedRegChannel');
+    expect(auth).toContain('resendChannel');
   });
 });
