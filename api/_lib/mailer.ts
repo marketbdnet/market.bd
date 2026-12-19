@@ -81,7 +81,7 @@ export async function sendTransactionalEmail(params: SendEmailParams): Promise<S
   const timeoutMs = params.timeoutMs ?? 7000;
   const html =
     params.html ||
-    `<div style="font-family:system-ui,-apple-system,sans-serif;white-space:pre-line;line-height:1.6;color:#111827">${escapeHtml(params.text)}<hr style="margin:18px 0;border:none;border-top:1px solid #e5e7eb"/><p style="font-size:12px;color:#6b7280;margin:0">This is an automated one-way notification from MarketBD.Net. Replies to this email are disabled.</p></div>`;
+    `<div style="font-family:'Inter','Hind Siliguri','Noto Sans Bengali',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;white-space:pre-line;line-height:1.65;color:#111827">${escapeHtml(params.text)}<hr style="margin:18px 0;border:none;border-top:1px solid #e5e7eb"/><p style="font-size:12px;color:#6b7280;margin:0">This is an automated one-way notification from MarketBD.Net. Replies to this email are disabled.</p></div>`;
 
   try {
     if (provider === 'resend') {

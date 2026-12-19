@@ -48,7 +48,7 @@ export const MOBILE_BRANDS_CATALOG: BrandModels[] = [
       { en: 'Galaxy S24 Ultra 5G', bn: 'গ্যালাক্সি এস২৪ আল্ট্রা ৫জি' },
       { en: 'Galaxy S24+ 5G', bn: 'গ্যালাক্সি এস২৪ প্লাস ৫জি' },
       { en: 'Galaxy S24 5G / S24 FE', bn: 'গ্যালাক্সি এস২৪ ৫জি / এস২৪ এফই' },
-      { en: 'Galaxy S23 Ultra 5G', bn: 'গ্যালাক্সি এস২৩ আল্ট্রা ۵জি' },
+      { en: 'Galaxy S23 Ultra 5G', bn: 'গ্যালাক্সি এস২৩ আল্ট্রা ৫জি' },
       { en: 'Galaxy S23+ 5G / S23 5G', bn: 'গ্যালাক্সি এস২৩ / এস২৩ প্লাস' },
       { en: 'Galaxy S23 FE 5G', bn: 'গ্যালাক্সি এস২৩ এফই' },
       { en: 'Galaxy S22 Ultra 5G', bn: 'গ্যালাক্সি এস২২ আল্ট্রা' },
@@ -439,7 +439,7 @@ export const MOBILE_BRANDS_CATALOG: BrandModels[] = [
     models: [
       { en: 'HMD Skyline / HMD Crest Max / HMD Pulse Pro', bn: 'এইচএমডি স্কাইলাইন / ক্রেস্ট' },
       { en: 'Nokia XR21 / XR20 (Rugged 5G)', bn: 'নোকিয়া এক্সআর২১ রাগেড' },
-      { en: 'Nokia X30 5G / G60 5G / G42 5G', bn: 'নোকিয়া এক্স৩০ / জি৬০ ۵জি' },
+      { en: 'Nokia X30 5G / G60 5G / G42 5G', bn: 'নোকিয়া এক্স৩০ / জি৬০ ৫জি' },
       { en: 'Nokia G22 / G21 / G11 Plus / G10', bn: 'নোকিয়া জি২২ / জি২১' },
       { en: 'Nokia C32 / C31 / C22 / C12 Pro', bn: 'নোকিয়া সি৩২ / সি৩১' },
       { en: 'Nokia 3310 (4G/3G/2G) / 6300 4G / 8110 4G', bn: 'নোকিয়া ৩৩১০ / ৬৩০০ ৪জি' },
@@ -561,7 +561,7 @@ export const TABLET_BRANDS_CATALOG: BrandModels[] = [
       { en: 'Redmi Pad Pro 5G / Redmi Pad Pro', bn: 'রেডমি প্যাড প্রো ৫জি' },
       { en: 'Redmi Pad SE 8.7 4G / Redmi Pad SE', bn: 'রেডমি প্যাড এসই' },
       { en: 'Redmi Pad (Helio G99)', bn: 'রেডমি প্যাড' },
-      { en: 'POCO Pad 5G / POCO Pad', bn: 'পোকো প্যাড ۵জি' }
+      { en: 'POCO Pad 5G / POCO Pad', bn: 'পোকো প্যাড ৫জি' }
     ]
   },
   {

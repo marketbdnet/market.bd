@@ -53,13 +53,38 @@ Write-Host ""
 Write-Host "[1/6] Checking Java & Android SDK Environment..." -ForegroundColor Yellow
 $FoundJavaHome = $null
 
-function Get-JavaMajorVersion([string]$JavaExe) {
-    try {
-        $verLine = (& $JavaExe -version 2>&1 | Select-Object -First 1) -as [string]
-        if ($verLine -match '"(\d+)') {
-            return [int]$matches[1]
+function Get-JavaMajorVersion([string]$JavaHomeDir) {
+    # 1. Preferred: read JDK 'release' file (never fails on PowerShell stderr)
+    $releaseFile = Join-Path -Path $JavaHomeDir -ChildPath "release"
+    if (Test-Path $releaseFile) {
+        try {
+            $matchLine = Select-String -Path $releaseFile -Pattern 'JAVA_VERSION="([^"]+)"' | Select-Object -First 1
+            if ($matchLine -and $matchLine.Matches.Count -gt 0) {
+                $verStr = $matchLine.Matches[0].Groups[1].Value
+                if ($verStr -match '^1\.(\d+)') { return [int]$matches[1] }
+                if ($verStr -match '^(\d+)') { return [int]$matches[1] }
+            }
+        } catch {}
+    }
+
+    # 2. Fallback: run java -version with Continue so stderr doesn't trigger ErrorActionPreference=Stop
+    $javaExe = Join-Path -Path $JavaHomeDir -ChildPath "bin\java.exe"
+    if (Test-Path $javaExe) {
+        $prevEap = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = "Continue"
+            $output = (& $javaExe -version 2>&1 | Out-String)
+            if ($output -match 'version "1\.(\d+)') { return [int]$matches[1] }
+            if ($output -match 'version "(\d+)') { return [int]$matches[1] }
+        } catch {} finally {
+            $ErrorActionPreference = $prevEap
         }
-    } catch {}
+    }
+
+    # 3. Last resort: parse folder name (e.g. jdk-17.0.21)
+    if ($JavaHomeDir -match 'jdk[-_]?(\d+)') {
+        return [int]$matches[1]
+    }
     return 0
 }
 
@@ -96,7 +121,7 @@ foreach ($parent in $JdkParentDirs) {
 $FallbackJavaHome = $null
 foreach ($candidate in ($JavaCandidates | Select-Object -Unique)) {
     if ($candidate -and (Test-Path "$candidate\bin\java.exe")) {
-        $maj = Get-JavaMajorVersion "$candidate\bin\java.exe"
+        $maj = Get-JavaMajorVersion $candidate
         if ($maj -ge 17 -and $maj -le 21) {
             $FoundJavaHome = $candidate
             break
@@ -110,10 +135,17 @@ foreach ($candidate in ($JavaCandidates | Select-Object -Unique)) {
 if ($FoundJavaHome) {
     $env:JAVA_HOME = $FoundJavaHome
     $env:PATH = "$FoundJavaHome\bin;$env:PATH"
-    Write-Host "   [OK] Compatible JAVA_HOME ready: $env:JAVA_HOME" -ForegroundColor Green
+    $FoundMaj = Get-JavaMajorVersion $FoundJavaHome
+    Write-Host "   [OK] Compatible JDK $FoundMaj ready: $env:JAVA_HOME" -ForegroundColor Green
 } elseif ($FallbackJavaHome) {
-    $badVer = Get-JavaMajorVersion "$FallbackJavaHome\bin\java.exe"
-    Write-Host "[ERROR] Only Java $badVer was found ($FallbackJavaHome), which is too new for Gradle 8.7." -ForegroundColor Red
+    $badVer = Get-JavaMajorVersion $FallbackJavaHome
+    if ($badVer -eq 0) {
+        Write-Host "[ERROR] Could not detect Java version at ($FallbackJavaHome)." -ForegroundColor Red
+    } elseif ($badVer -gt 21) {
+        Write-Host "[ERROR] Only Java $badVer was found ($FallbackJavaHome), which is too new for Gradle 8.7." -ForegroundColor Red
+    } else {
+        Write-Host "[ERROR] Only Java $badVer was found ($FallbackJavaHome), which is too old (need JDK 17-21)." -ForegroundColor Red
+    }
     Write-Host "   Install compatible JDK 17 by running:" -ForegroundColor Yellow
     Write-Host "   winget install -e --id EclipseAdoptium.Temurin.17.JDK --accept-package-agreements --accept-source-agreements" -ForegroundColor Cyan
     exit 1
@@ -124,20 +156,47 @@ if ($FoundJavaHome) {
     exit 1
 }
 
-if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT) {
-    $SdkCandidates = @(
-        "$env:LOCALAPPDATA\Android\Sdk",
-        "C:\Android\Sdk",
-        "$env:USERPROFILE\AppData\Local\Android\Sdk"
-    )
-    foreach ($sdk in $SdkCandidates) {
-        if (Test-Path $sdk) {
-            $env:ANDROID_HOME = $sdk
-            $env:ANDROID_SDK_ROOT = $sdk
-            Write-Host "   [OK] Android SDK found: $sdk" -ForegroundColor Green
-            break
+# Detect Android SDK location and ensure android/local.properties points to it
+$FoundSdk = $null
+$SdkCandidates = @(
+    $env:ANDROID_HOME,
+    $env:ANDROID_SDK_ROOT,
+    "$env:LOCALAPPDATA\Android\Sdk",
+    "C:\Android\Sdk",
+    "$env:USERPROFILE\AppData\Local\Android\Sdk",
+    "D:\Android\Sdk",
+    "F:\Android\Sdk"
+)
+foreach ($sdk in ($SdkCandidates | Where-Object { $_ } | Select-Object -Unique)) {
+    if (Test-Path $sdk) {
+        $FoundSdk = $sdk
+        break
+    }
+}
+
+$LocalPropsPath = Join-Path -Path $AndroidDir -ChildPath "local.properties"
+if (-not $FoundSdk -and (Test-Path $LocalPropsPath)) {
+    $SdkLine = Select-String -Path $LocalPropsPath -Pattern '^\s*sdk\.dir\s*=\s*(.+)$' | Select-Object -First 1
+    if ($SdkLine -and $SdkLine.Matches.Count -gt 0) {
+        $RawProp = $SdkLine.Matches[0].Groups[1].Value.Trim() -replace '\\\\', '\' -replace '\\:', ':'
+        if ($RawProp -and (Test-Path $RawProp)) {
+            $FoundSdk = $RawProp
         }
     }
+}
+
+if ($FoundSdk) {
+    $env:ANDROID_HOME = $FoundSdk
+    $env:ANDROID_SDK_ROOT = $FoundSdk
+    $EscapedSdk = $FoundSdk -replace '\\', '/'
+    Set-Content -Path $LocalPropsPath -Value "sdk.dir=$EscapedSdk" -Encoding ASCII
+    Write-Host "   [OK] Android SDK ready & linked: $FoundSdk" -ForegroundColor Green
+} else {
+    Write-Host "[ERROR] Android SDK was not found on this PC." -ForegroundColor Red
+    Write-Host "   1. Install Android Studio OR Command-line Tools to C:\Android\Sdk (or %LOCALAPPDATA%\Android\Sdk)." -ForegroundColor Yellow
+    Write-Host "   2. Or set ANDROID_HOME to your existing SDK folder, e.g.:" -ForegroundColor Yellow
+    Write-Host "      [Environment]::SetEnvironmentVariable('ANDROID_HOME', 'C:\Users\YOUR_USER\AppData\Local\Android\Sdk', 'User')" -ForegroundColor Cyan
+    exit 1
 }
 
 # 3. Check and Verify App Icons & Adaptive Resources

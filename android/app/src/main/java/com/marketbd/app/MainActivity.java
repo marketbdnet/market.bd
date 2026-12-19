@@ -1962,14 +1962,6 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
     }
 
-    private int dpToPx(int dp) {
-        return Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                dp,
-                getResources().getDisplayMetrics()
-        ));
-    }
-
     private void showExitConfirmationDialog() {
         if (isFinishing() || isDestroyed()) {
             return;

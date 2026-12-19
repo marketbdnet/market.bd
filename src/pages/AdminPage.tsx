@@ -1880,7 +1880,7 @@ export const AdminPage: React.FC = () => {
                   <ShieldAlert className="w-5 h-5" />
                 </span>
                 <h3 className="font-black text-lg text-slate-900 dark:text-white">
-                  {language === 'bn' ? 'বিজ্ঞাপন প্রত্যাখ্যান ও সংশোধনের নোটিশ' : 'Reject Ad & Request Correction'}
+                  {language === 'bn' ? 'বিজ্ঞাপন প্রত্যাখ্যান ও সংশোধনের নোটিশ' : 'Reject Ad & Request Correction'}
                 </h3>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

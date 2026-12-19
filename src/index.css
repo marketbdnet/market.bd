@@ -2,27 +2,52 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: "Inter", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter", "Montserrat", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-bengali: "Hind Siliguri", "Noto Sans Bengali", "Inter", system-ui, sans-serif;
+}
+
 @layer base {
   :root {
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
+    --mbd-font-stack: "Inter", "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    font-family: var(--mbd-font-stack);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   html, body {
     background-color: #f8fafc;
     color: #0f172a;
+    font-family: var(--mbd-font-stack);
     min-height: 100vh;
     max-width: 100vw;
     overflow-x: clip;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: auto;
     touch-action: pan-y pinch-zoom;
+  }
+
+  /* Prevent Bengali conjuncts and vowel signs from breaking or clipping on cross-platform fonts */
+  button,
+  input,
+  select,
+  textarea,
+  option {
+    font-family: inherit;
+  }
+
+  :lang(bn) {
+    letter-spacing: normal;
   }
   
   html.dark, html.dark body {

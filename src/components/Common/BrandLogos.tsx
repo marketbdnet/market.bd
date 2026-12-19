@@ -207,7 +207,7 @@ export const DbblNexusBadge = () => (
 export const BkashBadge = () => (
   <PaymentCard alt="bKash">
     <svg className="w-full h-full" viewBox="0 0 60 26" fill="none">
-      <text x="2" y="19" fill="#E2136E" fontFamily="'Calibri', 'Segoe UI', sans-serif" fontWeight="900" fontSize="14" letterSpacing="-0.5">bKash</text>
+      <text x="2" y="19" fill="#E2136E" fontFamily="'Inter', 'Segoe UI', system-ui, sans-serif" fontWeight="900" fontSize="14" letterSpacing="-0.5">bKash</text>
       <g transform="translate(38, 2)">
         <path d="M 10 1 L 20 8 L 12 16 Z" fill="#E2136E" />
         <path d="M 12 16 L 20 8 L 21 13 Z" fill="#C2185B" />
@@ -226,8 +226,8 @@ export const NagadBadge = () => (
         <path d="M 12 6 C 18 8, 16 16, 10 18 C 4 20, 4 12, 10 8 Z" fill="#E31D1A" />
       </g>
       {/* Exact Bengali Spelling: নগদ */}
-      <text x="26" y="17" fill="#E31D1A" fontFamily="'Hind Siliguri', 'Kalpurush', sans-serif" fontWeight="900" fontSize="13">নগদ</text>
-      <text x="26" y="24" fill="#374151" fontFamily="sans-serif" fontWeight="600" fontSize="3.2">ডাক বিভাগের ডিজিটাল লেনদেন</text>
+      <text x="26" y="17" fill="#E31D1A" fontFamily="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" fontWeight="700" fontSize="13">নগদ</text>
+      <text x="26" y="24" fill="#374151" fontFamily="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" fontWeight="600" fontSize="3.2">ডাক বিভাগের ডিজিটাল লেনদেন</text>
     </svg>
   </PaymentCard>
 );
@@ -240,7 +240,7 @@ export const RocketBadge = () => (
         <circle cx="10" cy="8" r="2" fill="#FFFFFF" />
       </g>
       {/* Exact Bengali Spelling: রকেট */}
-      <text x="18" y="18" fill="#8C3494" fontFamily="'Hind Siliguri', sans-serif" fontWeight="900" fontSize="12">রকেট</text>
+      <text x="18" y="18" fill="#8C3494" fontFamily="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" fontWeight="700" fontSize="12">রকেট</text>
     </svg>
   </PaymentCard>
 );
@@ -259,8 +259,8 @@ export const OkWalletBadge = () => (
 export const SureCashBadge = () => (
   <PaymentCard alt="SureCash">
     <svg className="w-full h-full" viewBox="0 0 60 26" fill="none">
-      {/* Exact Bengali Spelling: শিউারক্যাশ */}
-      <text x="30" y="18" textAnchor="middle" fill="#0066B2" fontFamily="'Hind Siliguri', sans-serif" fontWeight="900" fontSize="10">শিউরক্যাশ</text>
+      {/* Exact Bengali Spelling: শিউরক্যাশ */}
+      <text x="30" y="18" textAnchor="middle" fill="#0066B2" fontFamily="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" fontWeight="700" fontSize="10">শিউরক্যাশ</text>
     </svg>
   </PaymentCard>
 );
@@ -381,7 +381,7 @@ export const IslamiBankBadge = () => (
     <svg className="w-full h-full" viewBox="0 0 60 26" fill="none">
       <circle cx="30" cy="10" r="7" fill="#006837" />
       <path d="M 30 5 L 31.5 8.5 L 35 8.5 L 32 10.5 L 33 14 L 30 12 L 27 14 L 28 10.5 L 25 8.5 L 28.5 8.5 Z" fill="#FFD700" />
-      <text x="30" y="23" textAnchor="middle" fill="#006837" fontFamily="'Hind Siliguri', sans-serif" fontWeight="800" fontSize="4.8">ইসলামী ব্যাংক বাংলাদেশ</text>
+      <text x="30" y="23" textAnchor="middle" fill="#006837" fontFamily="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" fontWeight="700" fontSize="4.8">ইসলামী ব্যাংক বাংলাদেশ</text>
     </svg>
   </PaymentCard>
 );

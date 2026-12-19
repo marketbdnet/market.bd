@@ -334,7 +334,7 @@ export const LiveClockWidget: React.FC = () => {
         <div className="flex items-center justify-between gap-1.5 leading-none">
           <span
             style={{
-              fontFamily: "'Montserrat', 'Hind Siliguri', system-ui, sans-serif",
+              fontFamily: "'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
               color: dateColor,
               textShadow: '0 1px 2px rgba(0,0,0,0.95)'
             }}

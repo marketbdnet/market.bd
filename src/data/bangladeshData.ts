@@ -647,7 +647,7 @@ export const BANGLADESH_DIVISIONS: DivisionData[] = [
         nameBn: 'খুলনা',
         thanas: [
           { id: 'sonadanga', nameEn: 'Sonadanga', nameBn: 'সোনাডাঙ্গা' },
-          { id: 'khalishpur', nameEn: 'Khalishpur', nameBn: 'খালিাশপুর' },
+          { id: 'khalishpur', nameEn: 'Khalishpur', nameBn: 'খালিশপুর' },
           { id: 'khulna_s', nameEn: 'Khulna Sadar', nameBn: 'খুলনা সদর' },
           { id: 'daulatpur_k', nameEn: 'Daulatpur', nameBn: 'দৌলতপুর' },
           { id: 'khanjahanali', nameEn: 'Khan Jahan Ali', nameBn: 'খান জাহান আলী' },

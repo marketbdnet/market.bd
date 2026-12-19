@@ -251,7 +251,7 @@ export const ClockSettingsAdminPanel: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <span
                   style={{
-                    fontFamily: "'Montserrat', 'Hind Siliguri', system-ui, sans-serif",
+                    fontFamily: "'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
                     color: dateTextColor,
                     textShadow: '0 1px 2px rgba(0,0,0,0.95)'
                   }}

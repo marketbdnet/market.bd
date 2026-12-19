@@ -5875,7 +5875,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const dedupKey = `ad_rejected_${id}_${Math.floor(Date.now() / 60000)}`;
       const title = language === 'bn' ? 'বিজ্ঞাপন পর্যালোচনায় প্রত্যাখ্যাত হয়েছে' : 'Your advertisement was rejected.';
       const message = language === 'bn'
-        ? `আপনার "${targetTitle}" বিজ্ঞাপনটি পর্যালোচনায় প্রত্যাখ্যাত হয়েছে। কারণ: ${reason || 'তথ্য সংশোধন প্রয়োজন'}`
+        ? `আপনার "${targetTitle}" বিজ্ঞাপনটি পর্যালোচনায় প্রত্যাখ্যাত হয়েছে। কারণ: ${reason || 'তথ্য সংশোধন প্রয়োজন'}`
         : `Your ad "${targetTitle}" was rejected. Reason: ${reason || 'Edit required'}.`;
       const route = '#/dashboard/ads';
 

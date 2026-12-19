@@ -428,8 +428,8 @@ export const DashboardPage: React.FC = () => {
 
                     {ad.status === 'rejected' && ad.rejectionReason && (
                       <div className="mt-2 p-2.5 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-900 dark:text-red-200 space-y-1">
-                        <span className="font-extrabold text-[11px] uppercase tracking-wider block text-red-700 dark:text-red-400">
-                          {language === 'bn' ? '⚠️ সংশোধন প্রয়োজন (এডমিন নোটিশ):' : '⚠️ Action Required (Admin Note):'}
+                        <span className={`font-extrabold text-[11px] block text-red-700 dark:text-red-400 ${language === 'bn' ? '' : 'uppercase tracking-wider'}`}>
+                          {language === 'bn' ? '⚠️ সংশোধন প্রয়োজন (এডমিন নোটিশ):' : '⚠️ Action Required (Admin Note):'}
                         </span>
                         <p className="font-semibold leading-snug">{ad.rejectionReason}</p>
                       </div>
