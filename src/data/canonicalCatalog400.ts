@@ -3,6 +3,1614 @@ import { Product } from '../types/index.js';
 // Canonical 400 verified live products (reused cleanly across client & server without duplicate arrays)
 export const CANONICAL_400_PRODUCTS: Product[] = [
   {
+    "id": "prod-mbd-clean-01",
+    "slug": "imou-ranger-2-pro-ip-camera-dhaka",
+    "title": "IMOU Ranger 2 Pro Smart Wi-Fi IP Camera",
+    "category": "electronics",
+    "subCategory": "cctv_security",
+    "brand": "IMOU",
+    "model": "Ranger 2 Pro",
+    "price": 2500,
+    "originalPrice": 2950,
+    "condition": "brand_new",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Indoor smart Wi-Fi pan-tilt IP camera with smart sensing, one-touch call, and full-color night vision. Brand new condition. Contact via MarketBD chat.",
+    "features": [
+      "2K / 3MP Resolution",
+      "Smart Pan & Tilt",
+      "One-Touch Call",
+      "Full-Color Night Vision"
+    ],
+    "specifications": {
+      "Type": "IP Camera",
+      "Connectivity": "Wi-Fi",
+      "Usage": "Indoor",
+      "Brand": "IMOU"
+    },
+    "images": [
+      "/assets/catalog/mbd_ip_camera.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Uttara"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Uttara"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 25,
+    "likes": 4,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-02",
+    "slug": "acer-travelmate-b3-spin-8gb-128gb-ssd",
+    "title": "Acer TravelMate B3 Spin 8GB Intel Pentium SSD 128GB",
+    "category": "computers",
+    "subCategory": "laptops",
+    "brand": "Acer",
+    "model": "TravelMate B3 Spin",
+    "price": 19750,
+    "originalPrice": 24000,
+    "condition": "used_good",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Used convertible touchscreen Acer TravelMate B3 Spin laptop with Intel Pentium processor, 8GB RAM, and 128GB SSD. Message via MarketBD chat.",
+    "features": [
+      "8GB RAM",
+      "128GB SSD",
+      "Convertible Touchscreen",
+      "Compact Durable Build"
+    ],
+    "specifications": {
+      "Brand": "Acer",
+      "RAM": "8GB",
+      "Storage": "128GB SSD",
+      "Condition": "Used"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_laptops.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Mirpur"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mirpur"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 32,
+    "likes": 5,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-03",
+    "slug": "hp-laserjet-color-mfp-m775-m750-printer",
+    "title": "HP LaserJet Color MFP M775 / M750 Printer",
+    "category": "computers",
+    "subCategory": "printers_peripherals",
+    "brand": "HP",
+    "model": "LaserJet Color MFP M775",
+    "price": 45000,
+    "originalPrice": 55000,
+    "condition": "used_good",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Imported commercial color multifunction laser printer supporting A3+ and A4 printing, scanning, and photocopying. Price negotiable. Message via MarketBD chat.",
+    "features": [
+      "Color & B/W Print",
+      "Photocopy & Scan",
+      "A3+ / A4 Support",
+      "Office Heavy Duty"
+    ],
+    "specifications": {
+      "Brand": "HP",
+      "Type": "Laser Multifunction",
+      "Paper Size": "A3+ / A4",
+      "Condition": "Used"
+    },
+    "images": [
+      "/assets/catalog/mbd_laser_printer.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Mohakhali"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mohakhali"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 39,
+    "likes": 6,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-04",
+    "slug": "haier-p7-pro-55-hqled-4k-google-tv",
+    "title": "Haier P7 Pro 55\" HQLED 4K Google TV",
+    "category": "electronics",
+    "subCategory": "televisions",
+    "brand": "Haier",
+    "model": "P7 Pro 55\"",
+    "price": 63000,
+    "originalPrice": 66100,
+    "condition": "brand_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Brand new 55-inch 4K HQLED Google TV featuring 120Hz refresh rate, Dolby Vision, HDR10+, and Dolby Atmos audio. Message via MarketBD chat.",
+    "features": [
+      "55\" 4K HQLED",
+      "120Hz Refresh Rate",
+      "Dolby Vision & Atmos",
+      "Google TV OS"
+    ],
+    "specifications": {
+      "Brand": "Haier",
+      "Screen Size": "55 inches",
+      "Display": "HQLED 4K",
+      "Condition": "Brand New"
+    },
+    "images": [
+      "/assets/catalog/cat_tv_isolated_1785510949732.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Paltan"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Paltan"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 46,
+    "likes": 7,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-05",
+    "slug": "walton-43-inch-led-smart-tv-gazipur",
+    "title": "Walton 43-inch LED Smart TV (WD4-TS43)",
+    "category": "electronics",
+    "subCategory": "televisions",
+    "brand": "Walton",
+    "model": "WD4-TS43-KS210",
+    "price": 10000,
+    "originalPrice": 22000,
+    "condition": "used_good",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Used 43-inch Walton smart LED TV in working condition (small screen spot noted, priced accordingly). Contact via MarketBD chat.",
+    "features": [
+      "43-inch Display",
+      "Smart Apps Support",
+      "HDMI & USB Inputs",
+      "Budget Price"
+    ],
+    "specifications": {
+      "Brand": "Walton",
+      "Screen Size": "43 inches",
+      "Display": "LED",
+      "Condition": "Used"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_televisions.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Gazipur",
+      "thana": "Gazipur Sadar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Gazipur",
+        "thana": "Gazipur Sadar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 53,
+    "likes": 8,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-06",
+    "slug": "corsair-hs35-v2-gaming-headset-dhaka",
+    "title": "Corsair HS35 v2 Multiplatform Gaming Headset",
+    "category": "mobiles",
+    "subCategory": "earbuds_headphones",
+    "brand": "Corsair",
+    "model": "HS35 v2",
+    "price": 2400,
+    "originalPrice": 2900,
+    "condition": "brand_new",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Brand new Corsair HS35 v2 over-ear multiplatform gaming headset compatible with PC, Mac, console, and mobile. Message via MarketBD chat.",
+    "features": [
+      "Brand New Sealed",
+      "Over-Ear Comfort",
+      "Multiplatform Support",
+      "Clear Mic"
+    ],
+    "specifications": {
+      "Brand": "Corsair",
+      "Model": "HS35 v2",
+      "Type": "Over-Ear",
+      "Color": "Black"
+    },
+    "images": [
+      "/assets/catalog/mbd_gaming_headset.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "New Market"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "New Market"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 60,
+    "likes": 9,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-07",
+    "slug": "microsoft-surface-laptop-3-i5-8gb-256gb",
+    "title": "Microsoft Surface Laptop 3 8GB Core i5 SSD 256GB",
+    "category": "computers",
+    "subCategory": "laptops",
+    "brand": "Microsoft",
+    "model": "Surface Laptop 3",
+    "price": 40000,
+    "originalPrice": 48000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Slim aluminum Microsoft Surface Laptop 3 with 13.5-inch display, Intel Core i5 10th Gen, 8GB RAM, and 256GB SSD. Contact via MarketBD chat.",
+    "features": [
+      "Core i5 10th Gen",
+      "8GB RAM / 256GB SSD",
+      "13.5\" Display",
+      "Aluminum Body"
+    ],
+    "specifications": {
+      "Brand": "Microsoft",
+      "Processor": "Core i5",
+      "RAM": "8GB",
+      "Storage": "256GB SSD"
+    },
+    "images": [
+      "/assets/catalog/asus_vivobook_i3_1797342205653.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Mirpur"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mirpur"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 67,
+    "likes": 10,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-08",
+    "slug": "razer-blackshark-v2-pro-wireless-headset",
+    "title": "Razer BlackShark V2 Pro Wireless Gaming Headset",
+    "category": "mobiles",
+    "subCategory": "earbuds_headphones",
+    "brand": "Razer",
+    "model": "BlackShark V2 Pro",
+    "price": 15000,
+    "originalPrice": 28000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": true,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Used Razer BlackShark V2 Pro wireless over-ear gaming headset with detachable microphone and box. Contact via MarketBD chat.",
+    "features": [
+      "Detachable Mic",
+      "Wired & Wireless",
+      "Over-Ear Fit",
+      "Clean Condition"
+    ],
+    "specifications": {
+      "Brand": "Razer",
+      "Model": "BlackShark V2 Pro",
+      "Connectivity": "Wireless",
+      "Color": "Black"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_earbuds_headphones.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Mirpur"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mirpur"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 74,
+    "likes": 11,
+    "adType": "featured",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-09",
+    "slug": "home-ips-backup-fan-bulb-sylhet",
+    "title": "Digital Home IPS System (Fan & Bulb Backup)",
+    "category": "electronics",
+    "subCategory": "air_conditioners",
+    "brand": "Eurotech",
+    "model": "Digital Home IPS",
+    "price": 13500,
+    "originalPrice": 15500,
+    "condition": "brand_new",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Brand new digital home IPS package providing 2–3 hours backup for ceiling fan and LED bulbs. Message via MarketBD chat.",
+    "features": [
+      "2–3 Hours Backup",
+      "Fan & Bulb Load",
+      "Brand New Unit",
+      "Home Ready"
+    ],
+    "specifications": {
+      "Type": "Digital IPS",
+      "Condition": "Brand New",
+      "Usage": "Home Backup"
+    },
+    "images": [
+      "/assets/catalog/flagship_solar_ips_1796574667289.jpg"
+    ],
+    "location": {
+      "division": "Sylhet",
+      "district": "Sylhet",
+      "thana": "Upashahar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Sylhet",
+        "district": "Sylhet",
+        "thana": "Upashahar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 81,
+    "likes": 3,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-10",
+    "slug": "tx200-pro-4k-uhd-android-tv-box",
+    "title": "TX200 Pro 4K UHD Android TV Box",
+    "category": "electronics",
+    "subCategory": "televisions",
+    "brand": "TX Pro",
+    "model": "TX200 Pro",
+    "price": 2500,
+    "originalPrice": 3200,
+    "condition": "brand_new",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Brand new 4K UHD Android streaming TV box with dual-band Wi-Fi, Bluetooth, Ethernet LAN, and voice remote control. Message via MarketBD chat.",
+    "features": [
+      "4K UHD Output",
+      "Dual-Band Wi-Fi",
+      "Voice Remote",
+      "Plug & Play HDMI"
+    ],
+    "specifications": {
+      "Model": "TX200 Pro",
+      "Resolution": "4K UHD",
+      "Connectivity": "Wi-Fi & LAN",
+      "Condition": "Brand New"
+    },
+    "images": [
+      "/assets/catalog/mbd_tv_box.jpg"
+    ],
+    "location": {
+      "division": "Sylhet",
+      "district": "Sylhet",
+      "thana": "Zinda Bazar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Sylhet",
+        "district": "Sylhet",
+        "thana": "Zinda Bazar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 88,
+    "likes": 4,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-11",
+    "slug": "desktop-pc-core-i5-4gb-60gb-ssd",
+    "title": "Desktop Computer 4GB Intel Core i5 SSD 60GB",
+    "category": "computers",
+    "subCategory": "desktop_computers",
+    "brand": "Intel",
+    "model": "Core i5 H61",
+    "price": 6500,
+    "originalPrice": 9500,
+    "condition": "used_good",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Used desktop PC featuring H61 motherboard, Intel Core i5 (2nd Gen), 4GB DDR3 RAM, and 60GB SATA SSD in ATX casing. Message via MarketBD chat.",
+    "features": [
+      "Core i5 2nd Gen",
+      "4GB DDR3 RAM",
+      "60GB SATA SSD",
+      "Windows 10 Ready"
+    ],
+    "specifications": {
+      "Processor": "Intel Core i5",
+      "RAM": "4GB",
+      "Storage": "60GB SSD",
+      "OS": "Windows 10"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_desktop_computers.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Narsingdi",
+      "thana": "Narsingdi Sadar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Narsingdi",
+        "thana": "Narsingdi Sadar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 95,
+    "likes": 5,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-12",
+    "slug": "realme-15x-128gb-red-narayanganj",
+    "title": "Realme 15x 128GB Red",
+    "category": "mobiles",
+    "subCategory": "smartphones",
+    "brand": "Realme",
+    "model": "15x",
+    "price": 26000,
+    "originalPrice": 30000,
+    "condition": "used_like_new",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Used Realme 15x 128GB Red smartphone with 144Hz display, 60W fast charging, and side fingerprint sensor. No cracks. Contact via MarketBD chat.",
+    "features": [
+      "128GB Storage",
+      "144Hz Display",
+      "60W Fast Charging",
+      "No Cracks"
+    ],
+    "specifications": {
+      "Brand": "Realme",
+      "Storage": "128GB",
+      "Color": "Red",
+      "Condition": "Used"
+    },
+    "images": [
+      "/assets/catalog/studio_android_emerald.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Narayanganj",
+      "thana": "Narayanganj Sadar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Narayanganj",
+        "thana": "Narayanganj Sadar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 102,
+    "likes": 6,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-13",
+    "slug": "hyundai-accent-2021-red-sylhet",
+    "title": "Hyundai Accent 2021 Red Sedan",
+    "category": "vehicles",
+    "subCategory": "cars",
+    "brand": "Hyundai",
+    "model": "Accent 2021",
+    "price": 2200000,
+    "originalPrice": 2400000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Local used 2021 Hyundai Accent automatic sedan in red with ~49,000 km driven. Negotiable price. Contact via MarketBD chat.",
+    "features": [
+      "2021 Model",
+      "Automatic Transmission",
+      "49,000 km Driven",
+      "First Party Used"
+    ],
+    "specifications": {
+      "Make": "Hyundai",
+      "Model": "Accent",
+      "Year": "2021",
+      "Color": "Red"
+    },
+    "images": [
+      "/assets/catalog/mbd_red_sedan.jpg"
+    ],
+    "location": {
+      "division": "Sylhet",
+      "district": "Sylhet",
+      "thana": "Amber Khana"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Sylhet",
+        "district": "Sylhet",
+        "thana": "Amber Khana"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 109,
+    "likes": 7,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-14",
+    "slug": "toyota-axio-2021-silver-dhaka",
+    "title": "Toyota Axio 2021 Silver",
+    "category": "vehicles",
+    "subCategory": "cars",
+    "brand": "Toyota",
+    "model": "Axio 2021",
+    "price": 3025000,
+    "originalPrice": 3200000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "2021 Toyota Axio non-hybrid silver sedan with low mileage (~6,964 km), alloy rims, reverse camera, and CarPlay. Contact via MarketBD chat.",
+    "features": [
+      "2021 Model",
+      "Automatic",
+      "Reverse Camera",
+      "CarPlay & Alloy Wheels"
+    ],
+    "specifications": {
+      "Make": "Toyota",
+      "Model": "Axio",
+      "Year": "2021",
+      "Color": "Silver"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_cars.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Cantonment"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Cantonment"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 116,
+    "likes": 8,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-15",
+    "slug": "toyota-allion-2014-silver-jashore",
+    "title": "Toyota Allion 2014 Silver",
+    "category": "vehicles",
+    "subCategory": "cars",
+    "brand": "Toyota",
+    "model": "Allion 2014",
+    "price": 2400000,
+    "originalPrice": 2600000,
+    "condition": "used_good",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Well-maintained 2014 Toyota Allion silver CVT sedan with AC, airbags, LED headlights, and LPG option. Contact via MarketBD chat.",
+    "features": [
+      "CVT Automatic",
+      "Airbags & AC",
+      "LED Headlights",
+      "LPG Option"
+    ],
+    "specifications": {
+      "Make": "Toyota",
+      "Model": "Allion",
+      "Year": "2014",
+      "Color": "Silver"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_cars.jpg"
+    ],
+    "location": {
+      "division": "Khulna",
+      "district": "Jashore",
+      "thana": "Jashore Sadar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Khulna",
+        "district": "Jashore",
+        "thana": "Jashore Sadar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 123,
+    "likes": 9,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-16",
+    "slug": "tata-cover-van-8ft-2025-blue",
+    "title": "Tata 8 Feet Covered Van (2025)",
+    "category": "vehicles",
+    "subCategory": "trucks_heavy_vehicles",
+    "brand": "Tata",
+    "model": "Cover Van 8ft",
+    "price": 850000,
+    "originalPrice": 950000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "2025 Tata 8-feet diesel manual mini covered van with heavy-duty sheet body in fresh condition. Contact via MarketBD chat.",
+    "features": [
+      "2025 Model",
+      "8 Feet Body",
+      "Manual Diesel",
+      "Fresh Condition"
+    ],
+    "specifications": {
+      "Make": "Tata",
+      "Fuel": "Diesel",
+      "Transmission": "Manual",
+      "Year": "2025"
+    },
+    "images": [
+      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Munshiganj",
+      "thana": "Gazaria"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Munshiganj",
+        "thana": "Gazaria"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 130,
+    "likes": 10,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-17",
+    "slug": "honda-dio-2019-green-scooter",
+    "title": "Honda Dio 2019 Green Scooter (110cc)",
+    "category": "vehicles",
+    "subCategory": "motorcycles_scooters",
+    "brand": "Honda",
+    "model": "Dio 2019",
+    "price": 110000,
+    "originalPrice": 122000,
+    "condition": "used_good",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Local used 2019 Honda Dio 110cc automatic scooter in green, ~31,000 km driven, smooth ride with 40–42 km/L mileage. Contact via MarketBD chat.",
+    "features": [
+      "110cc Automatic",
+      "40–42 km/L Mileage",
+      "Single Owner",
+      "Updated Docs"
+    ],
+    "specifications": {
+      "Make": "Honda",
+      "Engine": "110cc",
+      "Year": "2019",
+      "Color": "Green"
+    },
+    "images": [
+      "/assets/catalog/studio_modern_scooter_1797173417939.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Mirpur"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mirpur"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 137,
+    "likes": 11,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true,
+    "secondLevelCategory": "scooters"
+  },
+  {
+    "id": "prod-mbd-clean-18",
+    "slug": "suzuki-gixxer-sf-250-2025-blue",
+    "title": "Suzuki Gixxer SF 250 2025 Blue",
+    "category": "vehicles",
+    "subCategory": "motorcycles_scooters",
+    "brand": "Suzuki",
+    "model": "Gixxer SF 250",
+    "price": 380000,
+    "originalPrice": 415000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "2025 Suzuki Gixxer SF 250cc sport motorcycle in metallic blue with low mileage (~2,953 km) and spotless fairing. Contact via MarketBD chat.",
+    "features": [
+      "250cc Engine",
+      "6-Speed Manual",
+      "Low Mileage",
+      "Metallic Blue"
+    ],
+    "specifications": {
+      "Make": "Suzuki",
+      "Engine": "250cc",
+      "Year": "2025",
+      "Color": "Blue"
+    },
+    "images": [
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg"
+    ],
+    "location": {
+      "division": "Mymensingh",
+      "district": "Mymensingh",
+      "thana": "Dhobaura"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Mymensingh",
+        "district": "Mymensingh",
+        "thana": "Dhobaura"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 144,
+    "likes": 3,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-19",
+    "slug": "suzuki-gixxer-sf-2021-black",
+    "title": "Suzuki Gixxer SF 2021 Black (150cc)",
+    "category": "vehicles",
+    "subCategory": "motorcycles_scooters",
+    "brand": "Suzuki",
+    "model": "Gixxer SF 2021",
+    "price": 235000,
+    "originalPrice": 265000,
+    "condition": "used_good",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "2021 Suzuki Gixxer SF FI ABS 150cc sport bike in black, well-maintained and regularly serviced. Contact via MarketBD chat.",
+    "features": [
+      "150cc FI ABS",
+      "Sport Fairing",
+      "First Owner",
+      "Fresh Engine"
+    ],
+    "specifications": {
+      "Make": "Suzuki",
+      "Engine": "150cc",
+      "Year": "2021",
+      "Color": "Black"
+    },
+    "images": [
+      "/assets/catalog/studio_commuter_bike_silver.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Khilgaon"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Khilgaon"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 151,
+    "likes": 4,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-20",
+    "slug": "hero-xtreme-sports-2016-red",
+    "title": "Hero Xtreme Sports 2016 Red (150cc)",
+    "category": "vehicles",
+    "subCategory": "motorcycles_scooters",
+    "brand": "Hero",
+    "model": "Xtreme Sports",
+    "price": 71000,
+    "originalPrice": 88000,
+    "condition": "used_good",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Used 2016 Hero Xtreme Sports 150cc motorcycle in red/black in running condition with digital documents ready. Contact via MarketBD chat.",
+    "features": [
+      "150cc Engine",
+      "Name Transferable",
+      "Running Condition",
+      "Budget Sport Bike"
+    ],
+    "specifications": {
+      "Make": "Hero",
+      "Engine": "150cc",
+      "Year": "2016",
+      "Color": "Red"
+    },
+    "images": [
+      "/assets/catalog/studio_commuter_bike_red.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Farmgate"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Farmgate"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 158,
+    "likes": 5,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-21",
+    "slug": "hero-thriller-160r-2021-red",
+    "title": "Hero Thriller 160R 2021 Red (160cc)",
+    "category": "vehicles",
+    "subCategory": "motorcycles_scooters",
+    "brand": "Hero",
+    "model": "Thriller 160R",
+    "price": 115000,
+    "originalPrice": 126000,
+    "condition": "used_good",
+    "isNegotiable": false,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "2021 Hero Thriller 160R double-disc single-channel ABS FI bike in red with two new tires and ~40 km/L mileage. Contact via MarketBD chat.",
+    "features": [
+      "160cc FI Engine",
+      "Single-Channel ABS",
+      "Double Disc",
+      "Two New Tires"
+    ],
+    "specifications": {
+      "Make": "Hero",
+      "Engine": "160cc",
+      "Year": "2021",
+      "Color": "Red"
+    },
+    "images": [
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Paltan"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Paltan"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 165,
+    "likes": 6,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-22",
+    "slug": "ktm-duke-125-2022-orange",
+    "title": "KTM Duke 125 2022 Orange",
+    "category": "vehicles",
+    "subCategory": "motorcycles_scooters",
+    "brand": "KTM",
+    "model": "Duke 125",
+    "price": 235000,
+    "originalPrice": 265000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Personally used 2022 KTM Duke 125cc naked street motorcycle in orange with ~8,000+ km driven and updated documents. Contact via MarketBD chat.",
+    "features": [
+      "125cc Street Naked",
+      "8,000+ km Driven",
+      "Updated Tax Token",
+      "Clean Condition"
+    ],
+    "specifications": {
+      "Make": "KTM",
+      "Engine": "125cc",
+      "Year": "2022",
+      "Color": "Orange"
+    },
+    "images": [
+      "/assets/catalog/mbd_orange_street_bike.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Rajbari",
+      "thana": "Rajbari Sadar"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Rajbari",
+        "thana": "Rajbari Sadar"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 172,
+    "likes": 7,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-23",
+    "slug": "toyota-noah-hybrid-2021-silver-7-seater",
+    "title": "Toyota Noah 1.8 FWD Hybrid 2021 Silver (7-Seater)",
+    "category": "vehicles",
+    "subCategory": "buses_microbuses",
+    "brand": "Toyota",
+    "model": "Noah Hybrid 2021",
+    "price": 3450000,
+    "originalPrice": 3650000,
+    "condition": "used_like_new",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "Foreign-used 2021 Toyota Noah 1.8L FWD Hybrid 7-seater silver MPV with LED headlights, reverse camera, CarPlay, and Android Auto. Contact via MarketBD chat.",
+    "features": [
+      "1.8L Hybrid",
+      "7-Seater MPV",
+      "CarPlay & Android Auto",
+      "Reverse Camera"
+    ],
+    "specifications": {
+      "Make": "Toyota",
+      "Year": "2021",
+      "Seats": "7",
+      "Fuel": "Hybrid"
+    },
+    "images": [
+      "/assets/catalog/mbd_silver_mpv.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Tejgaon"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Tejgaon"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 179,
+    "likes": 8,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
+    "id": "prod-mbd-clean-24",
+    "slug": "mitsubishi-freezer-van-660cc-white",
+    "title": "Mitsubishi Freezer Van 660cc White",
+    "category": "vehicles",
+    "subCategory": "trucks_heavy_vehicles",
+    "brand": "Mitsubishi",
+    "model": "Freezer Van 660cc",
+    "price": 760000,
+    "originalPrice": 850000,
+    "condition": "used_good",
+    "isNegotiable": true,
+    "isDeliveryAvailable": true,
+    "isFeatured": false,
+    "status": "active",
+    "moderationStatus": "approved",
+    "description": "2013 Mitsubishi 660cc white refrigerated commercial freezer van with working AC freezer compartment. Contact via MarketBD chat.",
+    "features": [
+      "AC Freezer Box",
+      "660cc Petrol",
+      "Manual Gear",
+      "Ready for Delivery"
+    ],
+    "specifications": {
+      "Make": "Mitsubishi",
+      "Engine": "660cc",
+      "Year": "2013",
+      "Color": "White"
+    },
+    "images": [
+      "/assets/catalog/mbd_freezer_van.jpg"
+    ],
+    "location": {
+      "division": "Dhaka",
+      "district": "Dhaka",
+      "thana": "Mirpur"
+    },
+    "seller": {
+      "id": "seller-marketbd-catalog",
+      "name": "MarketBD Verified Seller",
+      "phone": "",
+      "email": "",
+      "hidePhone": true,
+      "showPhoneNumber": false,
+      "isVerified": true,
+      "isOnline": true,
+      "rating": 4.8,
+      "totalReviews": 24,
+      "responseRate": "98%",
+      "responseTime": "Within 15 minutes",
+      "memberSince": "MarketBD Member",
+      "badge": "Verified Seller",
+      "avatar": "/icon-192.png",
+      "location": {
+        "division": "Dhaka",
+        "district": "Dhaka",
+        "thana": "Mirpur"
+      }
+    },
+    "sellerId": "seller-marketbd-catalog",
+    "postedAt": "2026-12-19T06:00:00.000Z",
+    "views": 186,
+    "likes": 9,
+    "adType": "regular",
+    "isActive": true,
+    "isApproved": true
+  },
+  {
     "id": "prod-live-iphone17pm",
     "title": "iPhone 17 Pro Max 512GB - Titanium Orange",
     "slug": "iphone-17-pro-max-512gb-titanium-orange-dhaka",
@@ -99,9 +1707,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_iphone_pro_1797173181542.jpg",
       "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_iphone_pro_1797173181542.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -753,8 +2360,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -1185,8 +2791,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -1405,7 +3011,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
@@ -1479,8 +3084,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "MagSafe 3 Fast Charging"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Dhaka",
@@ -1768,7 +3372,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
+      "/assets/catalog/studio_android_emerald.jpg",
       "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
@@ -2060,8 +3664,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_blue.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -2349,8 +3952,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -2564,9 +4166,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Dhaka Metro Registration (Valid till 2026)"
     ],
     "images": [
-      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
       "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -2639,8 +4240,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_emerald.jpg"
     ],
     "location": {
       "division": "Rajshahi",
@@ -2928,8 +4528,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -3001,8 +4600,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "HDR10 & HLG Support"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1461151304267-38535e780c79?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1461151304267-38535e780c79?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Chattogram",
@@ -3215,8 +4813,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -3363,8 +4960,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_blue.jpg"
     ],
     "location": {
       "division": "Rangpur",
@@ -3510,8 +5106,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Mymensingh",
@@ -3587,8 +5182,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3664,8 +5258,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -3741,8 +5334,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_emerald.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -3818,8 +5410,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_blue.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -3895,8 +5486,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_modern_1797200001.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -3972,8 +5562,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -4049,8 +5638,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_emerald.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -4126,8 +5714,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -4203,8 +5790,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_android_modern_1797200001.jpg",
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_android_blue.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -4280,8 +5866,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -4434,8 +6019,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_feature_phones_1794926944480.jpg",
-      "/assets/catalog/sub_combo_feature_phones.jpg"
+      "/assets/catalog/sub_combo_feature_phones.jpg",
+      "/assets/catalog/sub_feature_phones_1794926944480.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -4511,8 +6096,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_feature_phones_1794926944480.jpg",
-      "/assets/catalog/sub_combo_feature_phones.jpg"
+      "/assets/catalog/sub_feature_phones_1794926944480.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -4588,8 +6172,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_feature_phones_1794926944480.jpg",
-      "/assets/catalog/sub_combo_feature_phones.jpg"
+      "/assets/catalog/sub_feature_phones_1794926944480.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -4665,8 +6248,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_feature_phones_1794926944480.jpg",
-      "/assets/catalog/sub_combo_feature_phones.jpg"
+      "/assets/catalog/sub_feature_phones_1794926944480.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -4820,9 +6402,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_tablets.jpg"
+      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -4898,8 +6479,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_tablets.jpg"
     ],
     "location": {
@@ -4976,9 +6555,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_tablets.jpg"
+      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5054,9 +6631,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_tablets.jpg"
+      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -5132,9 +6707,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_tablets.jpg"
+      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -5210,9 +6783,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_tablets.jpg"
+      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -5365,8 +6936,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5442,8 +7013,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5519,8 +7089,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -5596,8 +7165,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -5673,8 +7241,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -5750,8 +7317,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -5905,9 +7471,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_earbuds_headphones.jpg"
+      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -5983,9 +7548,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_earbuds_headphones.jpg"
+      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -6061,8 +7624,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_earbuds_headphones.jpg"
     ],
     "location": {
@@ -6139,9 +7700,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_earbuds_headphones.jpg"
+      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -6217,9 +7776,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_earbuds_headphones.jpg"
+      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -6373,9 +7930,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_chargers_cables.jpg"
+      "https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -6451,9 +8006,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_chargers_cables.jpg"
+      "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -6529,8 +8083,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_chargers_cables.jpg"
     ],
     "location": {
@@ -6684,8 +8236,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_mobile_cases_1794926969537.jpg",
-      "/assets/catalog/sub_combo_mobile_cases_parts.jpg"
+      "/assets/catalog/sub_combo_mobile_cases_parts.jpg",
+      "/assets/catalog/sub_mobile_cases_1794926969537.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -6761,8 +8313,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_mobile_cases_1794926969537.jpg",
-      "/assets/catalog/sub_combo_mobile_cases_parts.jpg"
+      "/assets/catalog/sub_mobile_cases_1794926969537.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -6838,8 +8389,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_mobile_cases_1794926969537.jpg",
-      "/assets/catalog/sub_combo_mobile_cases_parts.jpg"
+      "/assets/catalog/sub_mobile_cases_1794926969537.jpg"
     ],
     "location": {
       "division": "Rajshahi",
@@ -6916,8 +8466,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -6993,9 +8542,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7071,9 +8618,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1611078489935-0cb964de46d6?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1611078489935-0cb964de46d6?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7149,9 +8694,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7227,9 +8770,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -7305,9 +8847,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -7383,7 +8923,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_laptops.jpg"
     ],
     "location": {
@@ -7460,9 +8999,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_desktop_computers.jpg"
+      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7538,9 +9076,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_desktop_computers.jpg"
+      "/assets/catalog/sub_combo_desktop_computers.jpg",
+      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7616,9 +9153,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_desktop_computers.jpg"
+      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7694,8 +9229,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_desktop_computers.jpg"
+      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -7771,8 +9305,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_desktop_computers.jpg"
+      "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -7926,9 +9459,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_computer_components.jpg"
+      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -8004,8 +9536,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_computer_components.jpg"
     ],
     "location": {
@@ -8082,8 +9612,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_computer_components.jpg"
+      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -8159,9 +9688,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_computer_components.jpg"
+      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -8237,8 +9764,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_computer_components.jpg"
+      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -8392,8 +9918,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_ram_storage.jpg"
+      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -8469,9 +9994,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_ram_storage.jpg"
+      "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -8547,7 +10070,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_ram_storage.jpg"
     ],
     "location": {
@@ -8702,9 +10224,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_monitors.jpg"
+      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -8780,7 +10301,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_monitors.jpg"
     ],
     "location": {
@@ -8857,9 +10377,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_monitors.jpg"
+      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -9013,9 +10531,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_routers_networking.jpg"
+      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -9091,7 +10608,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_routers_networking.jpg"
     ],
     "location": {
@@ -9168,8 +10684,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_routers_networking.jpg"
+      "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -9323,9 +10838,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_printers_peripherals.jpg"
+      "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -9401,8 +10914,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_printers_peripherals.jpg"
+      "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -9553,7 +11065,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_printers_peripherals.jpg"
     ],
     "location": {
@@ -9631,8 +11142,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -9708,9 +11218,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -9786,8 +11295,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_televisions.jpg"
     ],
     "location": {
@@ -9864,9 +11371,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -9942,9 +11447,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -10094,8 +11597,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -10249,9 +11751,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_audio_sound.jpg"
+      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -10327,8 +11828,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_audio_sound.jpg"
     ],
     "location": {
@@ -10405,8 +11904,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_audio_sound.jpg"
+      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -10482,8 +11980,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_audio_sound.jpg"
+      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -10559,8 +12056,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_audio_sound.jpg"
+      "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -10635,8 +12131,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "WiFi App Connected"
     ],
     "images": [
-      "/assets/catalog/flagship_air_purifier_1796574688092.jpg",
-      "/assets/catalog/sub_combo_skin_care.jpg"
+      "/assets/catalog/flagship_air_purifier_1796574688092.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -10788,9 +12283,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cameras_drones.jpg"
+      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -10866,9 +12360,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cameras_drones.jpg"
+      "https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -10944,8 +12436,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cameras_drones.jpg"
     ],
     "location": {
@@ -11022,8 +12512,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cameras_drones.jpg"
+      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -11099,8 +12588,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_air_conditioner_1794926945829.jpg",
-      "/assets/catalog/sub_combo_air_conditioners.jpg"
+      "/assets/catalog/sub_combo_air_conditioners.jpg",
+      "/assets/catalog/sub_air_conditioner_1794926945829.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -11176,8 +12665,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_air_conditioner_1794926945829.jpg",
-      "/assets/catalog/sub_combo_air_conditioners.jpg"
+      "/assets/catalog/sub_air_conditioner_1794926945829.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -11253,8 +12741,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_books.jpg"
+      "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Dhaka",
@@ -11328,8 +12815,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_air_conditioner_1794926945829.jpg",
-      "/assets/catalog/sub_combo_air_conditioners.jpg"
+      "/assets/catalog/sub_air_conditioner_1794926945829.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -11405,8 +12891,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_air_conditioner_1794926945829.jpg",
-      "/assets/catalog/sub_combo_air_conditioners.jpg"
+      "/assets/catalog/sub_air_conditioner_1794926945829.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -11560,9 +13045,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_refrigerators.jpg"
+      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -11638,8 +13122,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_refrigerators.jpg"
     ],
     "location": {
@@ -11716,9 +13198,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_refrigerators.jpg"
+      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -11946,9 +13426,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_gaming_consoles.jpg"
+      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -12024,8 +13503,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gaming_consoles.jpg"
     ],
     "location": {
@@ -12102,8 +13579,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_gaming_consoles.jpg"
+      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -12179,8 +13655,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_gaming_consoles.jpg"
+      "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -12334,9 +13809,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cctv_security.jpg"
+      "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -12411,9 +13885,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Playful & Friendly Temperament"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=1200&q=85",
       "https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_cats.jpg"
+      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Dhaka",
@@ -12488,8 +13961,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cctv_security.jpg"
     ],
     "location": {
@@ -12566,9 +14037,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cctv_security.jpg"
+      "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -12645,8 +14114,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -12722,9 +14190,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -12800,9 +14266,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -12878,9 +14342,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -12956,8 +14418,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -13033,7 +14494,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
@@ -13110,9 +14570,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -13188,9 +14646,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -13266,9 +14722,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -13344,8 +14798,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -13421,8 +14874,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -13498,8 +14950,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -13575,8 +15026,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -13652,8 +15102,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -13730,8 +15179,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -13807,8 +15255,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
       "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
@@ -13885,9 +15331,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_red.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -13963,9 +15407,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_silver.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -14041,9 +15483,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
       "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg"
     ],
     "location": {
       "division": "Rajshahi",
@@ -14119,9 +15560,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_red.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -14197,9 +15636,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -14275,9 +15712,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_silver.jpg"
     ],
     "location": {
       "division": "Rangpur",
@@ -14353,9 +15788,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
-      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg"
     ],
     "location": {
       "division": "Mymensingh",
@@ -14431,9 +15864,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -14509,9 +15940,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_red.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -14664,9 +16093,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
-      "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_commuter_bike_silver.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -14742,8 +16169,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_scooter_vespa_1797173180430.jpg",
-      "/assets/catalog/studio_modern_scooter_1797173417939.jpg"
+      "/assets/catalog/studio_modern_scooter_1797173417939.jpg",
+      "/assets/catalog/studio_scooter_vespa_1797173180430.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -14896,8 +16323,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_buses_microbuses.jpg"
+      "/assets/catalog/sub_combo_buses_microbuses.jpg",
+      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -14973,8 +16400,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_buses_microbuses.jpg"
+      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -15050,8 +16476,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_buses_microbuses.jpg"
+      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -15127,8 +16552,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_buses_microbuses.jpg"
+      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -15358,8 +16782,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80",
-      "/assets/catalog/sub_combo_vehicle_parts_accessories.jpg"
+      "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -15512,8 +16935,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_auto_parts_1797173180642.jpg",
-      "/assets/catalog/sub_auto_parts_1794926945153.jpg"
+      "/assets/catalog/studio_auto_parts_1797173180642.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -15589,8 +17011,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_auto_parts_1797173180642.jpg",
-      "/assets/catalog/sub_auto_parts_1794926945153.jpg"
+      "/assets/catalog/studio_auto_parts_1797173180642.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -15666,7 +17087,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_auto_parts_1794926945153.jpg",
       "/assets/catalog/sub_combo_vehicle_parts_accessories.jpg"
     ],
     "location": {
@@ -15820,8 +17240,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
+      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg",
+      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -15897,8 +17317,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
+      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -15974,8 +17393,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
+      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -16051,8 +17469,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
+      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -16359,7 +17776,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_mountain_bike_1797173180730.jpg",
       "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
@@ -16436,8 +17852,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=600&q=80",
-      "https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=600&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -16513,8 +17929,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_mountain_bike_1797173180730.jpg",
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/studio_mountain_bike_1797173180730.jpg"
     ],
     "location": {
       "division": "Mymensingh",
@@ -16667,8 +18082,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_three_wheelers_1794926944301.jpg",
-      "/assets/catalog/sub_combo_three_wheelers.jpg"
+      "/assets/catalog/sub_combo_three_wheelers.jpg",
+      "/assets/catalog/sub_three_wheelers_1794926944301.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -16744,8 +18159,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_three_wheelers_1794926944301.jpg",
-      "/assets/catalog/sub_combo_three_wheelers.jpg"
+      "/assets/catalog/sub_three_wheelers_1794926944301.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -16821,8 +18235,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_three_wheelers_1794926944301.jpg",
-      "/assets/catalog/sub_combo_three_wheelers.jpg"
+      "/assets/catalog/sub_three_wheelers_1794926944301.jpg"
     ],
     "location": {
       "division": "Rangpur",
@@ -16975,8 +18388,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
-      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
+      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80",
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -17052,8 +18465,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
-      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
     ],
     "location": {
       "division": "Rangpur",
@@ -17129,8 +18541,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg",
-      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/sub_combo_tractors_agricultural_vehicles.jpg"
     ],
     "location": {
       "division": "Mymensingh",
@@ -17283,8 +18694,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_water_transport_1794926943794.jpg",
-      "/assets/catalog/sub_combo_water_transport.jpg"
+      "/assets/catalog/sub_combo_water_transport.jpg",
+      "/assets/catalog/sub_water_transport_1794926943794.jpg"
     ],
     "location": {
       "division": "Rangpur",
@@ -17360,8 +18771,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_water_transport_1794926943794.jpg",
-      "/assets/catalog/sub_combo_water_transport.jpg"
+      "/assets/catalog/sub_water_transport_1794926943794.jpg"
     ],
     "location": {
       "division": "Mymensingh",
@@ -17437,8 +18847,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_water_transport_1794926943794.jpg",
-      "/assets/catalog/sub_combo_water_transport.jpg"
+      "/assets/catalog/sub_water_transport_1794926943794.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -17514,8 +18923,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_apartments_sale.jpg"
+      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -17591,8 +18999,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_apartments_sale.jpg"
+      "/assets/catalog/sub_combo_apartments_sale.jpg",
+      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -17668,8 +19076,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_apartments_sale.jpg"
+      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -17822,8 +19229,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_apartments_rent.jpg"
+      "/assets/catalog/sub_combo_apartments_rent.jpg",
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -17899,8 +19306,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_apartments_rent.jpg"
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -17976,8 +19382,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_land.jpg"
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -18053,8 +19458,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_land.jpg"
+      "/assets/catalog/sub_combo_land.jpg",
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -18207,8 +19612,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_commercial.jpg"
+      "/assets/catalog/sub_combo_commercial.jpg",
+      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -18284,8 +19689,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_commercial.jpg"
+      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -18438,8 +19842,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_houses.jpg"
+      "/assets/catalog/sub_combo_houses.jpg",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -18515,8 +19919,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_houses.jpg"
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -18593,8 +19996,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_sofas.jpg"
+      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -18670,9 +20072,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_sofas.jpg"
+      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -18749,8 +20150,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_beds.jpg"
+      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -18826,9 +20226,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_beds.jpg"
+      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -18982,9 +20381,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=400&q=80",
       "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_wardrobes.jpg"
+      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -19060,8 +20458,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_wardrobes.jpg"
     ],
     "location": {
@@ -19138,8 +20534,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_dining_tables.jpg"
+      "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -19215,8 +20610,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_dining_tables.jpg"
+      "/assets/catalog/sub_combo_dining_tables.jpg",
+      "https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -19369,8 +20764,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_office_furniture_1794926946106.jpg",
-      "/assets/catalog/sub_combo_office_furniture.jpg"
+      "/assets/catalog/sub_combo_office_furniture.jpg",
+      "/assets/catalog/sub_office_furniture_1794926946106.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -19446,8 +20841,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_office_furniture_1794926946106.jpg",
-      "/assets/catalog/sub_combo_office_furniture.jpg"
+      "/assets/catalog/sub_office_furniture_1794926946106.jpg"
     ],
     "location": {
       "division": "Barishal",
@@ -19601,8 +20995,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_jeans_trousers_1794927046573.jpg",
-      "/assets/catalog/sub_combo_mens_clothing.jpg"
+      "/assets/catalog/sub_jeans_trousers_1794927046573.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -19678,9 +21071,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_mens_clothing.jpg"
+      "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -19757,8 +21148,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/flagship_silk_saree_1796574669003.jpg",
-      "/assets/catalog/sub_combo_womens_clothing.jpg"
+      "/assets/catalog/flagship_silk_saree_1796574669003.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -19834,8 +21224,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_womens_clothing.jpg",
-      "/assets/catalog/flagship_silk_saree_1796574669003.jpg"
+      "/assets/catalog/sub_combo_womens_clothing.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -19911,8 +21300,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_abaya_hijab_1797200002.jpg",
-      "/assets/catalog/sub_combo_womens_clothing.jpg"
+      "/assets/catalog/studio_abaya_hijab_1797200002.jpg"
     ],
     "location": {
       "division": "Rajshahi",
@@ -19988,8 +21376,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/sub_combo_womens_clothing.jpg"
+      "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -20065,8 +21452,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1533867617858-e7b97e060509?auto=format&fit=crop&w=400&q=80",
-      "/assets/catalog/sub_combo_shoes.jpg"
+      "https://images.unsplash.com/photo-1533867617858-e7b97e060509?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -20142,8 +21528,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/studio_ladies_heels_1797200003.jpg",
-      "/assets/catalog/sub_combo_shoes.jpg"
+      "/assets/catalog/studio_ladies_heels_1797200003.jpg"
     ],
     "location": {
       "division": "Khulna",
@@ -20297,9 +21682,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_watches.jpg"
+      "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -20375,9 +21758,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_watches.jpg"
+      "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=400&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -20453,8 +21834,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_skin_care.jpg"
+      "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -20530,8 +21910,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_skin_care.jpg"
+      "/assets/catalog/sub_combo_skin_care.jpg",
+      "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -20608,8 +21988,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_perfumes.jpg"
+      "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -20685,8 +22064,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_perfumes.jpg"
+      "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -20840,8 +22218,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_makeup.jpg"
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -20917,7 +22294,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_makeup.jpg"
     ],
     "location": {
@@ -21071,8 +22447,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_hair_care.jpg"
+      "/assets/catalog/sub_combo_hair_care.jpg",
+      "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -21226,8 +22602,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_toys.jpg"
+      "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -21303,7 +22678,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_toys.jpg"
     ],
     "location": {
@@ -21380,8 +22754,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_strollers.jpg"
+      "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -21457,8 +22830,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_strollers.jpg"
+      "/assets/catalog/sub_combo_strollers.jpg",
+      "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -21611,8 +22984,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_baby_clothing.jpg"
+      "/assets/catalog/sub_combo_baby_clothing.jpg",
+      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -21688,8 +23061,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_baby_clothing.jpg"
+      "https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -21765,8 +23137,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_books.jpg"
+      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rajshahi",
@@ -21842,8 +23213,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_books.jpg"
+      "/assets/catalog/sub_combo_books.jpg",
+      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Khulna",
@@ -21919,8 +23290,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_books.jpg"
+      "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -21996,8 +23366,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_sports_equipment.jpg"
+      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -22073,8 +23442,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_sports_equipment.jpg"
+      "/assets/catalog/sub_combo_sports_equipment.jpg",
+      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -22228,8 +23597,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_gym_equipment.jpg"
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -22305,7 +23673,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_gym_equipment.jpg"
     ],
     "location": {
@@ -22460,8 +23827,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_musical_instruments.jpg"
+      "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -22537,7 +23903,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_musical_instruments.jpg"
     ],
     "location": {
@@ -22614,8 +23979,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cattle.jpg"
+      "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Barishal",
@@ -22691,8 +24055,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cattle.jpg"
+      "/assets/catalog/sub_combo_cattle.jpg",
+      "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -22846,8 +24210,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_goats.jpg"
+      "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Rangpur",
@@ -22923,7 +24286,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_goats.jpg"
     ],
     "location": {
@@ -23000,8 +24362,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cats.jpg"
+      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -23077,8 +24438,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cats.jpg"
+      "/assets/catalog/sub_combo_cats.jpg",
+      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -23231,8 +24592,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_birds_pets_1794926967942.jpg",
-      "/assets/catalog/sub_combo_birds.jpg"
+      "/assets/catalog/sub_combo_birds.jpg",
+      "/assets/catalog/sub_birds_pets_1794926967942.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -23308,8 +24669,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_birds_pets_1794926967942.jpg",
-      "/assets/catalog/sub_combo_birds.jpg"
+      "/assets/catalog/sub_birds_pets_1794926967942.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -23690,8 +25050,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_combo_farm_machinery.jpg",
-      "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80"
+      "/assets/catalog/sub_combo_farm_machinery.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -23844,8 +25203,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_fertilizers_feed_1794926968218.jpg",
-      "/assets/catalog/sub_combo_fertilizers.jpg"
+      "/assets/catalog/sub_combo_fertilizers.jpg",
+      "/assets/catalog/sub_fertilizers_feed_1794926968218.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -23921,8 +25280,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_fertilizers_feed_1794926968218.jpg",
-      "/assets/catalog/sub_combo_fertilizers.jpg"
+      "/assets/catalog/sub_fertilizers_feed_1794926968218.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -24075,8 +25433,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_industrial_machines.jpg"
+      "/assets/catalog/sub_combo_industrial_machines.jpg",
+      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Mymensingh",
@@ -24152,8 +25510,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_industrial_machines.jpg"
+      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24306,8 +25663,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_shop_pos_1794926946004.jpg",
-      "/assets/catalog/sub_combo_shop_equipment.jpg"
+      "/assets/catalog/sub_combo_shop_equipment.jpg",
+      "/assets/catalog/sub_shop_pos_1794926946004.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -24383,8 +25740,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_shop_pos_1794926946004.jpg",
-      "/assets/catalog/sub_combo_shop_equipment.jpg"
+      "/assets/catalog/sub_shop_pos_1794926946004.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -24460,8 +25816,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_restaurant_equipment.jpg"
+      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24537,8 +25892,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_restaurant_equipment.jpg"
+      "/assets/catalog/sub_combo_restaurant_equipment.jpg",
+      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24614,8 +25969,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_home_repair.jpg"
+      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24691,8 +26045,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_home_repair.jpg"
+      "/assets/catalog/sub_combo_home_repair.jpg",
+      "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24845,8 +26199,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_website_development.jpg"
+      "/assets/catalog/sub_combo_website_development.jpg",
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -24922,8 +26276,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_website_development.jpg"
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -25076,8 +26429,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_delivery_services.jpg"
+      "/assets/catalog/sub_combo_delivery_services.jpg",
+      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -25153,8 +26506,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_delivery_services.jpg"
+      "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -25230,8 +26582,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_it_jobs.jpg"
+      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -25307,8 +26658,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_it_jobs.jpg"
+      "/assets/catalog/sub_combo_it_jobs.jpg",
+      "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -25461,8 +26812,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_sales_jobs_1794926968772.jpg",
-      "/assets/catalog/sub_combo_sales_jobs.jpg"
+      "/assets/catalog/sub_combo_sales_jobs.jpg",
+      "/assets/catalog/sub_sales_jobs_1794926968772.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -25538,8 +26889,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_sales_jobs_1794926968772.jpg",
-      "/assets/catalog/sub_combo_sales_jobs.jpg"
+      "/assets/catalog/sub_sales_jobs_1794926968772.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -25692,8 +27042,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_office_jobs.jpg"
+      "/assets/catalog/sub_combo_office_jobs.jpg",
+      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -25769,8 +27119,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_office_jobs.jpg"
+      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -26074,8 +27423,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_antiques_1794926968955.jpg",
-      "/assets/catalog/sub_combo_antiques.jpg"
+      "/assets/catalog/sub_antiques_1794926968955.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -26151,8 +27499,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_antiques_1794926968955.jpg",
-      "/assets/catalog/sub_combo_antiques.jpg"
+      "/assets/catalog/sub_combo_antiques.jpg",
+      "/assets/catalog/sub_antiques_1794926968955.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -26305,8 +27653,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_surplus_misc_1794926968901.jpg",
-      "/assets/catalog/sub_combo_miscellaneous.jpg"
+      "/assets/catalog/sub_combo_miscellaneous.jpg",
+      "/assets/catalog/sub_surplus_misc_1794926968901.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -26382,8 +27730,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_online_courses.jpg"
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -26459,8 +27806,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_online_courses.jpg"
+      "/assets/catalog/sub_combo_online_courses.jpg",
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -26613,8 +27960,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_language_learning.jpg"
+      "/assets/catalog/sub_combo_language_learning.jpg",
+      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -26690,8 +28037,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_language_learning.jpg"
+      "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -26844,8 +28190,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_admission_coaching.jpg"
+      "/assets/catalog/sub_combo_admission_coaching.jpg",
+      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -26921,8 +28267,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_admission_coaching.jpg"
+      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -27075,7 +28420,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_domestic_tours_1794926946621.jpg",
       "/assets/catalog/sub_combo_domestic_tours.jpg"
     ],
     "location": {
@@ -27229,8 +28573,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_international_tours.jpg"
+      "/assets/catalog/sub_combo_international_tours.jpg",
+      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -27306,8 +28650,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_international_tours.jpg"
+      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -27460,8 +28803,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_hajj_umrah_1794926967162.jpg",
-      "/assets/catalog/sub_combo_hajj_umrah.jpg"
+      "/assets/catalog/sub_combo_hajj_umrah.jpg",
+      "/assets/catalog/sub_hajj_umrah_1794926967162.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -27537,8 +28880,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/sub_hajj_umrah_1794926967162.jpg",
-      "/assets/catalog/sub_combo_hajj_umrah.jpg"
+      "/assets/catalog/sub_hajj_umrah_1794926967162.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -27615,8 +28957,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=500&q=80",
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_restaurants.jpg"
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Dhaka",
@@ -27692,9 +29033,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=500&q=80",
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_restaurants.jpg"
+      "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -27848,8 +29188,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_fast_food.jpg"
+      "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -27925,7 +29264,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=500&q=80",
       "/assets/catalog/sub_combo_fast_food.jpg"
     ],
     "location": {
@@ -28003,8 +29341,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_cakes_bakery.jpg"
+      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -28080,8 +29417,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "/assets/catalog/flagship_bengali_sweets_1796574667076.jpg",
-      "/assets/catalog/sub_combo_cakes_bakery.jpg"
+      "/assets/catalog/flagship_bengali_sweets_1796574667076.jpg"
     ],
     "location": {
       "division": "Chittagong",
@@ -28157,8 +29493,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_concert_tickets.jpg"
+      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -28234,8 +29569,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_concert_tickets.jpg"
+      "/assets/catalog/sub_combo_concert_tickets.jpg",
+      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -28388,8 +29723,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_wedding_services.jpg"
+      "/assets/catalog/sub_combo_wedding_services.jpg",
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -28465,8 +29800,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_wedding_services.jpg"
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Sylhet",
@@ -28542,8 +29876,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Safe Inspection on Delivery"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=500&q=80",
-      "/assets/catalog/sub_combo_seminars_workshops.jpg"
+      "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=500&q=80"
     ],
     "location": {
       "division": "Chittagong",
@@ -28725,8 +30058,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "likes": 67,
     "brand": "Navana Furniture (নভানা)",
     "images": [
-      "/assets/catalog/sub_office_furniture_1794926946106.jpg",
-      "/assets/catalog/sub_combo_office_furniture.jpg"
+      "/assets/catalog/sub_office_furniture_1794926946106.jpg"
     ],
     "specifications": {
       "Brand": "Navana",
@@ -28792,8 +30124,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "price": 9200,
     "category": "home_furniture",
     "images": [
-      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_wardrobes.jpg"
+      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=85"
     ],
     "originalPrice": 11500,
     "location": {
@@ -28819,9 +30150,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "isNegotiable": true,
     "model": "Otobi 6 Seater Wooden Dining Table Set",
     "images": [
-      "https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=1200&q=85",
       "https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_dining_tables.jpg"
+      "https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=1200&q=85"
     ],
     "category": "home_furniture",
     "id": "prod-furniture-otobi-dining",
@@ -28937,8 +30267,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Material": "Teak Wood"
     },
     "images": [
-      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_beds.jpg"
+      "/assets/catalog/sub_combo_beds.jpg",
+      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=85"
     ],
     "brand": "Hatil (হাতিলে)",
     "showPhoneNumber": true,
@@ -28953,7 +30283,6 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "isNegotiable": true,
     "images": [
       "/assets/catalog/studio_iphone_pro_1797173181542.jpg",
-      "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80",
       "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80"
     ],
     "brand": "Apple",
@@ -29004,7 +30333,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "postedAt": "2026-09-02T05:45:00.000Z",
     "description": "iPhone 17 Pro Max 512GB Titanium Orange edition. Used for 2 months only with 10 months official Apple warranty remaining. Comes with cash memo, original box, and gratis Spigen armored case.",
     "category": "mobiles",
-    "id": "prod-bikroy-iphone17pm",
+    "id": "prod-mbd-iphone17pm",
     "model": "iPhone 17 Pro Max",
     "subCategory": "smartphones",
     "location": {
@@ -29061,9 +30390,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "model": "MacBook Pro 14",
     "slug": "macbook-pro-14-m3-pro-18gb-512gb-space-black-dhaka",
     "images": [
-      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=85",
       "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Dhaka",
@@ -29079,7 +30407,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "postedAt": "2026-09-02T05:25:00.000Z",
     "isNegotiable": true,
     "price": 225000,
-    "id": "prod-bikroy-macbook-m3",
+    "id": "prod-mbd-macbook-m3",
     "status": "active",
     "description": "Apple MacBook Pro 14 Inch M3 Pro Chip (11-Core CPU, 14-Core GPU), 18GB Unified Memory, 512GB SSD Storage, Space Black Color. Battery cycle count only 18. Apple Care Plus warranty valid till September 2026.",
     "showPhoneNumber": true,
@@ -29107,13 +30435,12 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "images": [
       "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_apartments_sale.jpg"
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85"
     ],
     "isNegotiable": true,
     "adType": "featured",
     "likes": 198,
-    "id": "prod-bikroy-apartment-uttara",
+    "id": "prod-mbd-apartment-uttara",
     "views": 1820,
     "slug": "luxury-2200-sft-4-bhk-apartment-sale-uttara-sector-11",
     "seller": {
@@ -29206,7 +30533,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "isOnline": true
     },
     "model": "Bravia XR 55A80L",
-    "id": "prod-bikroy-sony-tv-55",
+    "id": "prod-mbd-sony-tv-55",
     "features": [
       "Cognitive Processor XR",
       "OLED Pure Black & Brightness",
@@ -29215,8 +30542,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "2 Years Official Sony Warranty"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1200&q=85"
     ],
     "title": "Sony Bravia 55 Inch 4K Ultra HD Smart Google OLED TV",
     "showPhoneNumber": true,
@@ -29245,8 +30571,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "category": "property",
     "originalPrice": 19500000,
     "images": [
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_land.jpg"
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85"
     ],
     "location": {
       "division": "Dhaka",
@@ -29259,7 +30584,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Facing": "South"
     },
     "isNegotiable": true,
-    "id": "prod-bikroy-land-purbachal",
+    "id": "prod-mbd-land-purbachal",
     "adType": "top_ad",
     "seller": {
       "hidePhone": false,
@@ -29312,7 +30637,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "description": "Toyota Axio Hybrid X Grade 2019 Model, Reg 2022. Pearl White Color, Octane + Hybrid driven 42000 km. DVD Player with Reverse Camera, Airbags, ABS, Chilled AC. First owner user car.",
     "views": 740,
     "originalPrice": 2280000,
-    "id": "prod-bikroy-axio-hybrid",
+    "id": "prod-mbd-axio-hybrid",
     "likes": 85,
     "isNegotiable": true,
     "location": {
@@ -29321,8 +30646,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "district": "Dhaka"
     },
     "images": [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_cars.jpg"
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85"
     ],
     "slug": "toyota-axio-hybrid-x-grade-2019-fresh-condition-dhaka",
     "model": "Axio Hybrid",
@@ -29402,13 +30726,12 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Capacity": "5 Seater"
     },
     "images": [
-      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85",
       "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_sofas.jpg"
+      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85"
     ],
     "category": "home_furniture",
     "condition": "used_like_new",
-    "id": "prod-bikroy-sofa-set",
+    "id": "prod-mbd-sofa-set",
     "title": "Exclusive Genuine Teak Wood (সেগুন কাঠ) 5 Seater L-Shape Sofa Set",
     "subCategory": "sofas",
     "slug": "exclusive-genuine-teak-wood-5-seater-l-shape-sofa-set-dhaka",
@@ -29472,8 +30795,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "1 Year Official Xiaomi Warranty"
     ],
     "images": [
-      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/studio_android_modern_1797200001.jpg"
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=85"
     ],
     "originalPrice": 39999,
     "description": "Xiaomi Redmi Note 15 Pro 5G with 200MP OIS Camera, 1.5K 120Hz Curved AMOLED Display, Dimensity 7200 Ultra Processor, 5000mAh Battery with 120W HyperCharge. 1 Year Official Warranty.",
@@ -29481,7 +30803,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "condition": "brand_new",
     "title": "Xiaomi Redmi Note 15 Pro 5G - 12GB/256GB Curved AMOLED",
     "isDeliveryAvailable": true,
-    "id": "prod-bikroy-redmi-note15",
+    "id": "prod-mbd-redmi-note15",
     "model": "Redmi Note 15 Pro",
     "location": {
       "division": "Chattogram",
@@ -29537,14 +30859,13 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "likes": 64,
     "images": [
-      "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_shoes.jpg"
+      "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1200&q=85"
     ],
     "views": 430,
     "slug": "original-nike-air-jordan-1-retro-high-og-size-42-dhaka",
     "postedAt": "2026-09-02T03:05:00.000Z",
     "originalPrice": 17000,
-    "id": "prod-bikroy-fashion-sneakers",
+    "id": "prod-mbd-fashion-sneakers",
     "description": "100% Original Nike Air Jordan 1 Retro High OG Chicago colorway. Size EU 42 (UK 8). Brand new in box with extra laces and receipt from official Nike outlet store.",
     "location": {
       "division": "Dhaka",
@@ -29568,7 +30889,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "price": 18500,
     "subCategory": "perfumes",
-    "id": "prod-bikroy-dior-sauvage",
+    "id": "prod-mbd-dior-sauvage",
     "likes": 82,
     "status": "active",
     "views": 510,
@@ -29621,8 +30942,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "district": "Dhaka"
     },
     "images": [
-      "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_perfumes.jpg"
+      "/assets/catalog/sub_combo_perfumes.jpg",
+      "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1200&q=85"
     ],
     "showPhoneNumber": true,
     "createdAt": "2026-09-02T02:45:00.000Z",
@@ -29636,12 +30957,11 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "condition": "brand_new",
     "title": "Senior Full-Stack React & Node.js Developer Needed",
     "images": [
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_it_jobs.jpg"
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85"
     ],
     "description": "Leading software agency hiring Senior Full-Stack Developer with 3+ years experience in React, TypeScript, Node.js, and PostgreSQL. Office location at Banani, Dhaka. 5 Days a week.",
     "isDeliveryAvailable": false,
-    "id": "prod-bikroy-job-react",
+    "id": "prod-mbd-job-react",
     "originalPrice": 100000,
     "specifications": {
       "Role": "Senior Developer",
@@ -29706,7 +31026,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "isDeliveryAvailable": true,
     "status": "active",
-    "id": "prod-bikroy-chicco-stroller",
+    "id": "prod-mbd-chicco-stroller",
     "features": [
       "Stroller + Infant Car Seat Included",
       "One-hand Smart Fold Mechanism",
@@ -29752,8 +31072,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "district": "Dhaka"
     },
     "images": [
-      "/assets/catalog/sub_baby_stroller_1794926968956.jpg",
-      "/assets/catalog/sub_combo_strollers.jpg"
+      "/assets/catalog/sub_baby_stroller_1794926968956.jpg"
     ],
     "condition": "used_like_new",
     "likes": 49,
@@ -29771,8 +31090,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "postedAt": "2026-09-02T01:45:00.000Z",
     "views": 520,
     "images": [
-      "/assets/catalog/flagship_red_cow_1796574667036.jpg",
-      "/assets/catalog/sub_combo_cattle.jpg"
+      "/assets/catalog/flagship_red_cow_1796574667036.jpg"
     ],
     "description": "Healthy and organic pure Red Chittagong Cow (লাল ষাঁড়) raised on natural grass feed. Estimated meat weight 320KG - 350KG. Total body weight approximately 450KG.",
     "price": 280000,
@@ -29822,7 +31140,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     ],
     "originalPrice": 310000,
     "slug": "pure-red-chittagong-cow-qurbani-2026-450kg-sylhet",
-    "id": "prod-bikroy-cow-qurbani",
+    "id": "prod-mbd-cow-qurbani",
     "condition": "brand_new",
     "showPhoneNumber": true,
     "createdAt": "2026-09-02T01:45:00.000Z",
@@ -29835,11 +31153,10 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "title": "Original CA Plus 15000 Dragon English Willow Cricket Bat",
     "images": [
-      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_sports_equipment.jpg"
+      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=85"
     ],
     "isDeliveryAvailable": true,
-    "id": "prod-bikroy-ca-cricket-bat",
+    "id": "prod-mbd-ca-cricket-bat",
     "seller": {
       "hidePhone": false,
       "isVerified": true,
@@ -29904,8 +31221,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "views": 620,
     "postedAt": "2026-09-02T01:05:00.000Z",
     "images": [
-      "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_farm_machinery.jpg"
+      "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=85"
     ],
     "brand": "Kubota",
     "price": 850000,
@@ -29937,7 +31253,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "thana": "Bogra Sadar",
       "district": "Bogra"
     },
-    "id": "prod-bikroy-farm-tractor",
+    "id": "prod-mbd-farm-tractor",
     "adType": "featured",
     "category": "agriculture",
     "isNegotiable": true,
@@ -30014,8 +31330,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "originalPrice": 360000,
     "adType": "featured",
     "images": [
-      "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_restaurant_equipment.jpg"
+      "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=1200&q=85"
     ],
     "category": "business_equipment",
     "price": 320000,
@@ -30024,7 +31339,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "thana": "Gulshan",
       "district": "Dhaka"
     },
-    "id": "prod-bikroy-espresso-machine",
+    "id": "prod-mbd-espresso-machine",
     "showPhoneNumber": true,
     "createdAt": "2026-09-02T00:45:00.000Z",
     "updatedAt": "2026-09-02T00:45:00.000Z",
@@ -30034,7 +31349,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "moderationStatus": "approved"
   },
   {
-    "id": "prod-bikroy-ac-service",
+    "id": "prod-mbd-ac-service",
     "views": 1120,
     "likes": 140,
     "description": "Expert certified HVAC technician team providing instant home/office AC master Jet wash cleaning, R22/R410A/R32 gas refill, leak repair, and PCB circuit board fixing across Dhaka city.",
@@ -30085,8 +31400,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "district": "Dhaka"
     },
     "images": [
-      "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_home_repair.jpg"
+      "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=85"
     ],
     "slug": "professional-home-office-ac-servicing-repair-gas-refill-dhaka",
     "originalPrice": 1500,
@@ -30102,13 +31416,12 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "isDeliveryAvailable": true,
     "images": [
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_online_courses.jpg"
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=85"
     ],
     "postedAt": "2026-09-02T00:05:00.000Z",
     "likes": 115,
     "views": 920,
-    "id": "prod-bikroy-web-course",
+    "id": "prod-mbd-web-course",
     "seller": {
       "hidePhone": false,
       "isVerified": true,
@@ -30194,8 +31507,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "price": 5500,
     "description": "Experience clouds in Sajek Valley! 3 Days 2 Nights premium package including AC bus travel from Dhaka, 4x4 Chander Gari mountain safari, resort stay with balcony cloud view, and 6 meals.",
     "images": [
-      "/assets/catalog/flagship_sajek_valley_1796574688341.jpg",
-      "/assets/catalog/sub_domestic_tours_1794926946621.jpg"
+      "/assets/catalog/flagship_sajek_valley_1796574688341.jpg"
     ],
     "views": 810,
     "likes": 104,
@@ -30206,7 +31518,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "6 Traditional Meals Included"
     ],
     "isNegotiable": true,
-    "id": "prod-bikroy-sajek-tour",
+    "id": "prod-mbd-sajek-tour",
     "originalPrice": 6500,
     "postedAt": "2026-09-01T23:45:00.000Z",
     "category": "travel_tours",
@@ -30241,7 +31553,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Rich in Natural Antioxidants",
       "Cash on Home Delivery Nationwide"
     ],
-    "id": "prod-bikroy-sundarban-honey",
+    "id": "prod-mbd-sundarban-honey",
     "isDeliveryAvailable": true,
     "likes": 98,
     "isNegotiable": true,
@@ -30254,8 +31566,8 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "Weight": "1 KG"
     },
     "images": [
-      "/assets/catalog/flagship_sundarban_honey_1796574599576.jpg",
-      "/assets/catalog/sub_combo_cakes_bakery.jpg"
+      "/assets/catalog/sub_combo_cakes_bakery.jpg",
+      "/assets/catalog/flagship_sundarban_honey_1796574599576.jpg"
     ],
     "adType": "featured",
     "title": "100% Organic Pure Sundarban Wild Flower Honey (সুন্দরবনের প্রাকৃতিক মধু) 1KG",
@@ -30301,7 +31613,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "price": 2500,
     "postedAt": "2026-09-01T23:05:00.000Z",
-    "id": "prod-bikroy-concert-pass",
+    "id": "prod-mbd-concert-pass",
     "category": "events_tickets",
     "isDeliveryAvailable": true,
     "status": "active",
@@ -30346,8 +31658,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "originalPrice": 3000,
     "description": "Official VIP Front Zone Entry Pass for Bangladesh Rock Fest 2026 at International Convention City Bashundhara (ICCB). Featuring Artcell, Warfaze, Shironamhin & Nemesis live on stage.",
     "images": [
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=85",
-      "/assets/catalog/sub_combo_concert_tickets.jpg"
+      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=85"
     ],
     "title": "VIP Zone Ticket Pass - Bangladesh Rock Fest 2026 Live Concert",
     "features": [
@@ -30373,7 +31684,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "subCategory": "antiques",
     "category": "others",
     "originalPrice": 11000,
-    "id": "prod-bikroy-vintage-watch",
+    "id": "prod-mbd-vintage-watch",
     "location": {
       "division": "Dhaka",
       "thana": "Old Dhaka",
@@ -30411,8 +31722,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "views": 420,
     "adType": "featured",
     "images": [
-      "/assets/catalog/flagship_vintage_pocket_watch_1796574598989.jpg",
-      "/assets/catalog/sub_combo_antiques.jpg"
+      "/assets/catalog/flagship_vintage_pocket_watch_1796574598989.jpg"
     ],
     "condition": "used_good",
     "price": 8500,

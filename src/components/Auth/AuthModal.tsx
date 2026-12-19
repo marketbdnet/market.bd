@@ -1255,21 +1255,22 @@ export const AuthModal: React.FC = () => {
           errCode === 'auth/wrong-password' ||
           errCode === 'auth/invalid-credential' ||
           existingByIdentifier ||
-          remoteLookup?.registered
+          remoteLookup?.registered ||
+          Boolean(canonicalLoginPhone)
         ) {
           setErrorMsg(
             language === 'bn'
-              ? '❌ পাসওয়ার্ড ভুল হয়েছে অথবা অ্যাকাউন্টটি আগে SMS OTP দিয়ে খোলা হয়েছে। সঠিক পাসওয়ার্ড দিন অথবা "SMS OTP লগইন" / "পাসওয়ার্ড ভুলে গেছেন?" ব্যবহার করুন।'
-              : '❌ Incorrect password, or this account was created via SMS OTP. Check your password or use "SMS OTP Login" / "Forgot Password".'
+              ? '❌ এই নম্বর বা ইমেইলের পাসওয়ার্ড মেলেনি অথবা অ্যাকাউন্টটি আগে SMS OTP / Google দিয়ে খোলা হয়েছিল। সঠিক পাসওয়ার্ড দিন অথবা নিচের "SMS OTP দিয়ে সরাসরি লগইন করুন" বাটনে চাপ দিয়ে OTP নিন।'
+              : '❌ Incorrect password, or this account was created via SMS OTP / Google. Check your password or tap "Switch to SMS OTP Login" below to receive an OTP.'
           );
           return;
         }
 
-        if (errCode === 'auth/user-not-found' || !existingByIdentifier) {
+        if (errCode === 'auth/user-not-found' && !existingByIdentifier && !remoteLookup?.registered) {
           setErrorMsg(
             language === 'bn'
-              ? '❌ এই নম্বর বা ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি! আসল নাম, পাসওয়ার্ড ও ওটিপি দিয়ে প্রথমে রেজিস্ট্রেশন সম্পন্ন করুন।'
-              : '❌ No registered account found with this phone or email! Please register first with valid credentials.'
+              ? '❌ এই ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি! সঠিক ইমেইল/মোবাইল নম্বর দিন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।'
+              : '❌ No registered account found with this email! Enter a valid registered email/mobile number or register first.'
           );
           return;
         }
@@ -1339,11 +1340,11 @@ export const AuthModal: React.FC = () => {
         return;
       }
 
-      if (!matchedUser && !isBuiltInAdmin && !remoteLookup?.registered) {
+      if (!matchedUser && !isBuiltInAdmin && !remoteLookup?.registered && !canonicalForgotPhone) {
         setErrorMsg(
           language === 'bn'
-            ? '❌ এই মোবাইল নম্বর বা ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি! অনুগ্রহ করে সঠিক রেজিস্টার্ড তথ্য দিন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।'
-            : '❌ No registered account found with this phone number or email. Please register first.'
+            ? '❌ এই ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি! আপনার রেজিস্টার্ড ১১ ডিজিটের মোবাইল নম্বর দিয়ে চেষ্টা করুন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।'
+            : '❌ No registered account found with this email. Try your registered 11-digit mobile number or register first.'
         );
         return;
       }
@@ -1791,10 +1792,23 @@ export const AuthModal: React.FC = () => {
                   {mode === 'login' && loginMethod === 'password' && (
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         setLoginMethod('otp');
                         setOtpChannel('sms');
                         setErrorMsg('');
+                        const quickPhone = toCanonicalBDPhone(phoneOrEmail);
+                        if (quickPhone) {
+                          const quickHint = await lookupCrossDeviceAccount(quickPhone).catch(() => null);
+                          if (quickHint?.isBlocked) {
+                            setErrorMsg(
+                              language === 'bn'
+                                ? `🚫 এই অ্যাকাউন্টটি এডমিন কর্তৃক ব্লক করা হয়েছে! কারণ: ${quickHint.blockedReason || 'অ্যাডমিন পলিসি লঙ্ঘন'}`
+                                : `🚫 This account has been blocked by Admin! Reason: ${quickHint.blockedReason || 'Policy violation'}`
+                            );
+                            return;
+                          }
+                          await handleSendOtp('sms', quickPhone, quickHint?.authEmailHint);
+                        }
                       }}
                       className="w-full py-2 px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                     >

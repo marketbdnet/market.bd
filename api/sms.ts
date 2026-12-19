@@ -381,7 +381,7 @@ async function lookupAccountInFirestoreRest(
   // 3) Real user-submitted products in Firestore (non-mock sellers)
   if (phone) {
     try {
-      const r = await fetchWithTimeout(`${FIRESTORE_DOC_BASE}/products?pageSize=120`, {}, 2800);
+      const r = await fetchWithTimeout(`${FIRESTORE_DOC_BASE}/products?pageSize=300`, {}, 2800);
       if (r.ok) {
         const docJson: any = await r.json();
         const docs = Array.isArray(docJson?.documents) ? docJson.documents : [];
@@ -495,7 +495,9 @@ export function normalizePhone(raw?: string | null): string | null {
   const ascii = String(raw || '').replace(/[০-৯]/g, d => bnMap[d] || d);
   const digits = ascii.replace(/\D/g, '');
   let local = digits;
-  if (local.startsWith('880')) local = local.slice(2);
+  if (local.startsWith('00880')) local = local.slice(4);
+  else if (local.startsWith('880')) local = local.slice(2);
+  else if (local.startsWith('88') && local.length >= 12) local = local.slice(2);
   if (local.length === 10 && local.startsWith('1')) local = '0' + local;
   return /^01[3-9]\d{8}$/.test(local) ? local : null;
 }

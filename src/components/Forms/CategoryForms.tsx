@@ -1308,7 +1308,7 @@ export const CategoryForms: React.FC = () => {
 
   return (
     <div className="max-w-3xl mx-auto py-6 sm:py-8 px-4">
-      {/* Compact Header & Bikroy-Style Stepper */}
+      {/* Compact Header & MarketBD-Style Stepper */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <button
@@ -1415,7 +1415,7 @@ export const CategoryForms: React.FC = () => {
         }
       })()}
 
-      {/* STEP 1: Clean 16-Category Selector (Bikroy-style direct 1-tap list) */}
+      {/* STEP 1: Clean 16-Category Selector (MarketBD-style direct 1-tap list) */}
       {step === 1 && (
         <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">
@@ -1465,7 +1465,7 @@ export const CategoryForms: React.FC = () => {
         </div>
       )}
 
-      {/* STEP 2: Bikroy.com-Style Simplified Product Posting Form */}
+      {/* STEP 2: MarketBD Simplified Product Posting Form */}
       {step === 2 && (() => {
         const currentCatObj = CATEGORIES.find(c => c.id === category);
         const categoryName = currentCatObj
@@ -1505,7 +1505,7 @@ export const CategoryForms: React.FC = () => {
               </button>
             </div>
 
-            {/* 1. PHOTOS SECTION (Bikroy-style: Clear Take Photo & Upload Photo at top) */}
+            {/* 1. PHOTOS SECTION (MarketBD: Clear Take Photo & Upload Photo at top) */}
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -1672,7 +1672,7 @@ export const CategoryForms: React.FC = () => {
                 )}
               </div>
 
-              {/* Condition, Price & Description (Clean Bikroy-style upfront flow) */}
+              {/* Condition, Price & Description (Clean MarketBD upfront flow) */}
               <div className="space-y-4 pt-1">
                 <div>
                   <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mb-1.5">

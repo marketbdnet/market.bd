@@ -172,8 +172,8 @@ export function validateAdImagesClient(params: {
   const existingFpMap = new Map<string, { id: string; category: string; title: string }>();
   for (const prod of existingProducts) {
     if (!prod || prod.id === currentAdId) continue;
-    // Allow shared catalog stock references only among canonical prod-live entries
-    if (String(prod.id).startsWith('prod-live-') || String(prod.id).startsWith('prod-bikroy-')) continue;
+    // Allow shared catalog stock references only among canonical prod-live/prod-mbd entries
+    if (String(prod.id).startsWith('prod-live-') || String(prod.id).startsWith('prod-mbd-')) continue;
     for (const img of prod.images || []) {
       if (typeof img === 'string' && img.startsWith('data:image/')) {
         existingFpMap.set(computeImageFingerprint(img), {

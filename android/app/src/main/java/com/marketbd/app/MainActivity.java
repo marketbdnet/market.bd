@@ -949,7 +949,7 @@ public class MainActivity extends AppCompatActivity {
         loadingSpinner.setVisibility(View.GONE);
 
         loadingStatusText = new TextView(this);
-        loadingStatusText.setText("\u09b2\u09cb\u09a1 \u09b9\u099a\u09cd\u099b\u09c7...");
+        loadingStatusText.setText("");
         loadingStatusText.setTextColor(Color.parseColor("#94A3B8"));
         loadingStatusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         loadingStatusText.setGravity(Gravity.CENTER);
@@ -1022,13 +1022,16 @@ public class MainActivity extends AppCompatActivity {
         if (nativeSplashCompleted) {
             if (loadingSpinner != null) loadingSpinner.setVisibility(View.VISIBLE);
             if (loadingStatusText != null) {
-                loadingStatusText.setVisibility(View.VISIBLE);
-                loadingStatusText.setText("\u09b2\u09cb\u09a1 \u09b9\u099a\u09cd\u099b\u09c7...");
+                loadingStatusText.setText("");
+                loadingStatusText.setVisibility(View.GONE);
             }
             if (skipIntroButton != null) skipIntroButton.setVisibility(View.GONE);
         } else {
             if (loadingSpinner != null) loadingSpinner.setVisibility(View.GONE);
-            if (loadingStatusText != null) loadingStatusText.setVisibility(View.GONE);
+            if (loadingStatusText != null) {
+                loadingStatusText.setText("");
+                loadingStatusText.setVisibility(View.GONE);
+            }
             if (skipIntroButton != null) skipIntroButton.setVisibility(View.VISIBLE);
         }
     }
@@ -1091,10 +1094,12 @@ public class MainActivity extends AppCompatActivity {
             autoRetryCount++;
             long backoffMs = 1500L * autoRetryCount;
             if (loadingOverlay != null && loadingOverlay.getVisibility() == View.VISIBLE) {
-                if (loadingSpinner != null) loadingSpinner.setVisibility(View.VISIBLE);
+                if (loadingSpinner != null && nativeSplashCompleted) {
+                    loadingSpinner.setVisibility(View.VISIBLE);
+                }
                 if (loadingStatusText != null) {
-                    loadingStatusText.setVisibility(View.VISIBLE);
-                    loadingStatusText.setText("\u09b8\u09be\u09b0\u09cd\u09ad\u09be\u09b0\u09c7\u09b0 \u09b8\u09be\u09a5\u09c7 \u09aa\u09c1\u09a8\u09b0\u09be\u09df \u09b8\u0982\u09af\u09cb\u0997 \u0995\u09b0\u09be \u09b9\u099a\u09cd\u099b\u09c7 (" + autoRetryCount + "/" + MAX_AUTO_RETRIES + ")...");
+                    loadingStatusText.setText("");
+                    loadingStatusText.setVisibility(View.GONE);
                 }
             }
             cancelAutoRetryTimers();
@@ -1123,8 +1128,8 @@ public class MainActivity extends AppCompatActivity {
         if (loadingStatusText != null) {
             loadingStatusText.setVisibility(View.VISIBLE);
             loadingStatusText.setText(isNetworkAvailable()
-                    ? "\u09b8\u09be\u09b0\u09cd\u09ad\u09be\u09b0\u09c7\u09b0 \u09b8\u09be\u09a5\u09c7 \u09b8\u0982\u09af\u09cb\u0997 \u09b9\u09a4\u09c7 \u09b8\u09ae\u09df \u09b2\u09be\u0997\u099b\u09c7\u0964 \u09b8\u09cd\u09ac\u09df\u0982\u0995\u09cd\u09b0\u09bf\u09df\u09ad\u09be\u09ac\u09c7 \u099a\u09c7\u09b7\u09cd\u099f\u09be \u099a\u09b2\u099b\u09c7 \u2014 \u0985\u09a5\u09ac\u09be Retry \u099a\u09be\u09aa\u09c1\u09a8\u0964"
-                    : "\u0987\u09a8\u09cd\u099f\u09be\u09b0\u09a8\u09c7\u099f \u09b8\u0982\u09af\u09cb\u0997 \u09a8\u09c7\u0987\u0964 \u0993\u09df\u09be\u0987\u09ab\u09be\u0987 \u09ac\u09be \u09ae\u09cb\u09ac\u09be\u0987\u09b2 \u09a1\u09be\u099f\u09be \u099a\u09be\u09b2\u09c1 \u09b9\u09b2\u09c7\u0987 \u0985\u099f\u09cb\u09ae\u09c7\u099f\u09bf\u0995 \u099a\u09be\u09b2\u09c1 \u09b9\u09ac\u09c7\u0964");
+                    ? "Connection timed out. Auto-retrying or tap Retry."
+                    : "No internet connection. Tap Retry once online.");
         }
         scheduleBackgroundRecoveryRetry();
     }
