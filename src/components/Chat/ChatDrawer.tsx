@@ -6,6 +6,7 @@ import { formatChatTimestamp, isOwnChatMessage } from '../../utils/chatUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin, getApiAuthHeaders } from '../../utils/authOwnership';
 import { getSafeCustomerDisplaySellerName } from '../../utils/sellerSanitizer';
 import { storage } from '../../utils/storage';
+import { registerBackHandler } from '../../utils/backNavigationRegistry';
 import {
   WHATSAPP_CHAT_THEMES,
   DEFAULT_CHAT_THEME_ID,
@@ -118,6 +119,14 @@ export const ChatDrawer: React.FC = () => {
   const chatProtectionActive = !isAdminViewer;
   const isReplyLocked = Boolean(activeChat?.replyDisabled) && !isAdminViewer;
   const activeTheme = getWhatsAppThemeById(chatThemeId);
+
+  useEffect(() => {
+    if (!activeChat) return;
+    return registerBackHandler(() => {
+      setActiveChat(null);
+      return true;
+    });
+  }, [activeChat, setActiveChat]);
 
   const themeStorageKey = `marketbd_chat_theme_${currentUser?.id || 'guest'}`;
 
@@ -1180,17 +1189,15 @@ export const ChatDrawer: React.FC = () => {
 
               {isReplyLocked ? (
                 /* ===================== ONE-WAY NO-REPLY LOCKED FOOTER ===================== */
-                <div className="p-3.5 bg-amber-500/15 border-t border-amber-500/35 shrink-0">
-                  <div className="flex items-center justify-center gap-2 text-center">
-                    <div className="w-7 h-7 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                      <ShieldAlert className="w-4 h-4" />
-                    </div>
-                    <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200 leading-snug">
+                <div className="px-4 py-3.5 bg-zinc-900 text-zinc-200 border-t border-white/10 shrink-0">
+                  <div className="flex items-center justify-center gap-2.5 text-center">
+                    <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+                    <p className="text-xs font-semibold text-zinc-100 leading-snug">
                       {language === 'bn'
                         ? activeChat.replyDisabledNoticeBn ||
-                          'এটি মার্কেটবিডি এডমিনের পক্ষ থেকে একমুখী বার্তা — এই চ্যাটে রিপ্লাই অপশন বন্ধ রয়েছে।'
+                          'প্রেরক উত্তর গ্রহণ করেন না। এই বার্তায় রিপ্লাই দেওয়ার কোনো অপশন নেই।'
                         : activeChat.replyDisabledNoticeEn ||
-                          'This is a one-way message from MarketBD Admin — replies are disabled for this chat.'}
+                          "Sender can't accept replies. Replies are disabled for this message."}
                     </p>
                   </div>
                 </div>

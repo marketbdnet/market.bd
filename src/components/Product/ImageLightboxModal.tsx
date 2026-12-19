@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, ShieldCheck } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, ShieldCheck, Box } from 'lucide-react';
 import { WatermarkedImage } from './WatermarkedImage';
 import { getOptimizedImageUrl, DEFAULT_FALLBACK_IMAGE } from '../../utils/imageUtils';
 import { registerBackHandler } from '../../utils/backNavigationRegistry';
@@ -16,10 +16,17 @@ interface ImageLightboxModalProps {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.5;
+const MAX_TILT_DEG = 16;
 
 function toBnDigits(val: number | string): string {
   const map = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return String(val).replace(/\d/g, d => map[Number(d)] ?? d);
+}
+
+function getTouchDistance(t1: React.Touch, t2: React.Touch): number {
+  const dx = t1.clientX - t2.clientX;
+  const dy = t1.clientY - t2.clientY;
+  return Math.hypot(dx, dy);
 }
 
 export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
@@ -35,12 +42,27 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     Math.min(Math.max(0, initialIndex), safeImages.length - 1)
   );
   const [zoom, setZoom] = useState(1);
+  const [is3DEnabled, setIs3DEnabled] = useState(true);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const [shieldActive, setShieldActive] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const touchStartAt = useRef<number>(0);
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartZoom = useRef<number>(1);
+  const panStartRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const shieldTimerRef = useRef<number | null>(null);
 
-  const goPrev = () => {
+  const resetView = () => {
     setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  };
+
+  const goPrev = () => {
+    resetView();
     setIndex(prev => {
       const next = prev === 0 ? safeImages.length - 1 : prev - 1;
       onIndexChange?.(next);
@@ -49,7 +71,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
   };
 
   const goNext = () => {
-    setZoom(1);
+    resetView();
     setIndex(prev => {
       const next = prev === safeImages.length - 1 ? 0 : prev + 1;
       onIndexChange?.(next);
@@ -57,10 +79,35 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     });
   };
 
+  const applyZoom = (nextZoomRaw: number) => {
+    const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +nextZoomRaw.toFixed(2)));
+    setZoom(clamped);
+    if (clamped <= 1.01) {
+      setPan({ x: 0, y: 0 });
+    } else {
+      setTilt(prev => (prev.active ? { rx: 0, ry: 0, gx: 50, gy: 50, active: false } : prev));
+    }
+  };
+
   const triggerShield = () => {
     setShieldActive(true);
     if (shieldTimerRef.current) window.clearTimeout(shieldTimerRef.current);
     shieldTimerRef.current = window.setTimeout(() => setShieldActive(false), 1800);
+  };
+
+  const updateTiltFromPointer = (clientX: number, clientY: number) => {
+    if (!is3DEnabled || zoom > 1.01 || !stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const px = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const py = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    setTilt({
+      rx: +((0.5 - py) * 2 * MAX_TILT_DEG).toFixed(2),
+      ry: +((px - 0.5) * 2 * MAX_TILT_DEG).toFixed(2),
+      gx: +(px * 100).toFixed(1),
+      gy: +(py * 100).toFixed(1),
+      active: true,
+    });
   };
 
   // Register close handler for Android hardware back button
@@ -85,11 +132,11 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
       } else if (e.key === 'ArrowRight' && safeImages.length > 1) {
         goNext();
       } else if (e.key === '+' || e.key === '=') {
-        setZoom(z => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)));
+        applyZoom(zoom + ZOOM_STEP);
       } else if (e.key === '-') {
-        setZoom(z => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)));
+        applyZoom(zoom - ZOOM_STEP);
       } else if (e.key === '0') {
-        setZoom(1);
+        resetView();
       } else if (
         e.key === 'PrintScreen' ||
         ((e.ctrlKey || e.metaKey) && ['s', 'p', 'c', 'x', 'u'].includes(e.key.toLowerCase())) ||
@@ -107,25 +154,87 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
       window.removeEventListener('keydown', onKeyDown, true);
       if (shieldTimerRef.current) window.clearTimeout(shieldTimerRef.current);
     };
-  }, [safeImages.length]);
+  }, [safeImages.length, zoom]);
 
   const activeSrc = safeImages[index] || DEFAULT_FALLBACK_IMAGE;
   const fallbackSrcs = safeImages.filter((_, i) => i !== index);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (zoom > 1 || e.touches.length !== 1) return;
-    touchStartX.current = e.touches[0].clientX;
+    if (e.touches.length === 2) {
+      pinchStartDist.current = getTouchDistance(e.touches[0], e.touches[1]);
+      pinchStartZoom.current = zoom;
+      touchStartX.current = null;
+      return;
+    }
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (zoom > 1.01) {
+        panStartRef.current = { x: pan.x, y: pan.y, px: t.clientX, py: t.clientY };
+      } else {
+        touchStartX.current = t.clientX;
+        touchStartAt.current = Date.now();
+        updateTiltFromPointer(t.clientX, t.clientY);
+      }
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && pinchStartDist.current) {
+      const dist = getTouchDistance(e.touches[0], e.touches[1]);
+      if (pinchStartDist.current > 0) {
+        applyZoom(pinchStartZoom.current * (dist / pinchStartDist.current));
+      }
+      return;
+    }
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (zoom > 1.01 && panStartRef.current) {
+        setPan({
+          x: panStartRef.current.x + (t.clientX - panStartRef.current.px),
+          y: panStartRef.current.y + (t.clientY - panStartRef.current.py),
+        });
+      } else {
+        updateTiltFromPointer(t.clientX, t.clientY);
+      }
+    }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (zoom > 1 || touchStartX.current === null || safeImages.length <= 1) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(dx) > 48) {
-      if (dx < 0) goNext();
-      else goPrev();
+    pinchStartDist.current = null;
+    panStartRef.current = null;
+    setTilt(prev => (prev.active ? { rx: 0, ry: 0, gx: 50, gy: 50, active: false } : prev));
+
+    if (zoom <= 1.01 && touchStartX.current !== null && safeImages.length > 1 && e.changedTouches.length > 0) {
+      const dx = e.changedTouches[0].clientX - touchStartX.current;
+      const dt = Date.now() - touchStartAt.current;
+      touchStartX.current = null;
+      // Quick swipe switches photo; slow drag stays in 3D inspection mode
+      if (Math.abs(dx) > 65 && dt < 380) {
+        if (dx < 0) goNext();
+        else goPrev();
+      }
     }
   };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (zoom > 1.01 && panStartRef.current) {
+      setPan({
+        x: panStartRef.current.x + (e.clientX - panStartRef.current.px),
+        y: panStartRef.current.y + (e.clientY - panStartRef.current.py),
+      });
+    } else {
+      updateTiltFromPointer(e.clientX, e.clientY);
+    }
+  };
+
+  const imageTransform =
+    zoom > 1.01
+      ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`
+      : is3DEnabled
+      ? `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale3d(${
+          tilt.active ? 1.04 : 1
+        }, ${tilt.active ? 1.04 : 1}, 1)`
+      : 'scale(1)';
 
   return (
     <div
@@ -139,7 +248,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
       onCut={e => e.preventDefault()}
     >
       {/* Top Toolbar */}
-      <div className="flex items-center justify-between gap-3 px-3 sm:px-5 py-3 border-b border-white/10 bg-slate-950/80 z-20 pt-[max(12px,env(safe-area-inset-top,0px))]">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 border-b border-white/10 bg-slate-950/85 z-20 pt-[max(12px,env(safe-area-inset-top,0px))]">
         <div className="min-w-0 flex-1">
           <p className="text-white text-xs sm:text-sm font-bold truncate">
             {title || (isBn ? 'বিজ্ঞাপনের ছবি' : 'Listing Photo')}
@@ -153,39 +262,56 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
             <span className="text-white/30">•</span>
             <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
               <ShieldCheck className="w-3 h-3" />
-              {isBn ? 'সুরক্ষিত ভিউ' : 'Protected View'}
+              {isBn ? 'সুরক্ষিত ৩ডি ভিউ' : 'Protected 3D View'}
             </span>
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setZoom(z => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)))}
+            onClick={() => {
+              setIs3DEnabled(v => !v);
+              setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+            }}
+            aria-label={isBn ? '৩ডি ভিউ চালু/বন্ধ' : 'Toggle 3D tilt view'}
+            className={`h-9 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1 transition cursor-pointer border ${
+              is3DEnabled
+                ? 'bg-sky-500/25 border-sky-400/70 text-sky-200 shadow-sm'
+                : 'bg-white/10 border-white/15 text-slate-300 hover:bg-white/20'
+            }`}
+          >
+            <Box className="w-3.5 h-3.5" />
+            <span>3D</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => applyZoom(zoom - ZOOM_STEP)}
             disabled={zoom <= MIN_ZOOM}
             aria-label={isBn ? 'ছোট করুন' : 'Zoom out'}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center transition cursor-pointer"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-xs font-bold text-white min-w-[40px] text-center tabular-nums">
+          <span className="text-[11px] sm:text-xs font-bold text-white min-w-[36px] text-center tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
-            onClick={() => setZoom(z => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)))}
+            onClick={() => applyZoom(zoom + ZOOM_STEP)}
             disabled={zoom >= MAX_ZOOM}
             aria-label={isBn ? 'বড় করুন' : 'Zoom in'}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center transition cursor-pointer"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
-          {zoom > 1 && (
+          {(zoom > 1 || pan.x !== 0 || pan.y !== 0) && (
             <button
               type="button"
-              onClick={() => setZoom(1)}
-              aria-label={isBn ? 'রিসেট জুম' : 'Reset zoom'}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+              onClick={resetView}
+              aria-label={isBn ? 'রিসেট ভিউ' : 'Reset view'}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -194,30 +320,56 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
-            className="w-9 h-9 rounded-full bg-[#E60000] hover:bg-red-700 text-white flex items-center justify-center transition cursor-pointer shadow-lg ml-1"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#E60000] hover:bg-red-700 text-white flex items-center justify-center transition cursor-pointer shadow-lg ml-0.5"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
       </div>
 
-      {/* Main Protected Image Stage */}
+      {/* Main Protected 3D & Zoom Image Stage */}
       <div
-        className="relative flex-1 flex items-center justify-center overflow-auto p-2 sm:p-6 touch-pan-y"
+        ref={stageRef}
+        className={`relative flex-1 flex items-center justify-center overflow-hidden p-3 sm:p-6 ${
+          zoom > 1.01 ? 'cursor-grab active:cursor-grabbing' : is3DEnabled ? 'cursor-move' : 'cursor-zoom-in'
+        }`}
+        onMouseDown={e => {
+          if (zoom > 1.01) {
+            panStartRef.current = { x: pan.x, y: pan.y, px: e.clientX, py: e.clientY };
+          }
+        }}
+        onMouseMove={handleMouseMove}
+        onMouseUp={() => {
+          panStartRef.current = null;
+        }}
+        onMouseLeave={() => {
+          panStartRef.current = null;
+          setTilt(prev => (prev.active ? { rx: 0, ry: 0, gx: 50, gy: 50, active: false } : prev));
+        }}
+        onWheel={e => {
+          e.preventDefault();
+          applyZoom(zoom + (e.deltaY < 0 ? 0.25 : -0.25));
+        }}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onDoubleClick={() => setZoom(z => (z > 1 ? 1 : 2))}
+        onTouchCancel={handleTouchEnd}
+        onDoubleClick={() => applyZoom(zoom > 1.01 ? 1 : 2)}
         onClick={e => {
-          if (e.target === e.currentTarget) onClose();
+          if (e.target === e.currentTarget && zoom <= 1.01) onClose();
         }}
       >
         <div
-          className={`relative max-w-full max-h-full flex items-center justify-center transition-transform duration-200 ease-out ${
+          className={`relative max-w-full max-h-full flex items-center justify-center rounded-2xl shadow-2xl ${
             shieldActive ? 'blur-xl scale-95 opacity-25' : ''
           }`}
           style={{
-            transform: `scale(${zoom})`,
-            transformOrigin: 'center center',
+            transform: imageTransform,
+            transition:
+              tilt.active || panStartRef.current
+                ? 'transform 70ms ease-out'
+                : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+            willChange: 'transform',
           }}
         >
           <WatermarkedImage
@@ -227,9 +379,21 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
             alt={title || 'Product Photo'}
             loading="eager"
             watermarkSize="lg"
-            imgClassName="max-h-[78vh] max-w-[94vw] w-auto h-auto object-contain rounded-xl pointer-events-none select-none"
+            imgClassName="max-h-[76vh] max-w-[92vw] w-auto h-auto object-contain rounded-2xl pointer-events-none select-none shadow-[0_24px_70px_rgba(0,0,0,0.6)]"
             className="pointer-events-none select-none"
           />
+
+          {/* Specular 3D lighting sheen following cursor/finger */}
+          {is3DEnabled && zoom <= 1.01 && tilt.active && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-2xl z-20"
+              style={{
+                background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.24), rgba(255,255,255,0) 56%)`,
+              }}
+            />
+          )}
+
           {/* Transparent anti-save shield overlay blocking long-press image save on mobile */}
           <div
             className="absolute inset-0 z-30"
@@ -238,6 +402,15 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
             aria-hidden="true"
           />
         </div>
+
+        {/* Helpful subtle hint */}
+        {is3DEnabled && zoom <= 1.01 && (
+          <div className="pointer-events-none fixed bottom-20 sm:bottom-22 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-slate-900/75 border border-white/15 text-[11px] text-slate-200 whitespace-nowrap">
+            {isBn
+              ? '৩ডি ভিউ: মাউস বা আঙুল ঘোরান • ডাবল-ট্যাপে জুম'
+              : '3D View: Drag or hover • Double-tap to zoom'}
+          </div>
+        )}
 
         {/* Protective message when capture/print shortcut is intercepted */}
         {shieldActive && (
@@ -285,7 +458,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
               key={`${img}-${i}`}
               type="button"
               onClick={() => {
-                setZoom(1);
+                resetView();
                 setIndex(i);
                 onIndexChange?.(i);
               }}

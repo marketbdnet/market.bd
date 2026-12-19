@@ -13,6 +13,7 @@ import { ShareModal } from './ShareModal';
 import { CallOptionsModal } from './CallOptionsModal';
 import { WatermarkedImage } from './WatermarkedImage';
 import { ImageLightboxModal } from './ImageLightboxModal';
+import { Tilt3DImageStage } from './Tilt3DImageStage';
 import { SEOHelmet } from '../SEO/SEOHelmet';
 import { isPhoneVisibleToBuyers, formatPhoneDisplay, maskPhoneNumber } from '../../utils/phoneUtils';
 import { isEffectiveLoggedIn, isEffectiveAdmin, isAdOwner } from '../../utils/authOwnership';
@@ -539,16 +540,18 @@ export const ProductDetailModal: React.FC = () => {
                 aria-label={isBn ? 'ছবি বড় করে দেখুন' : 'View full-size photo'}
                 className="mbd-glass-stage relative w-full h-[270px] sm:h-[390px] rounded-[20px] overflow-hidden cursor-zoom-in group"
               >
-                <WatermarkedImage
-                  src={getOptimizedImageUrl(currentImage, 960)}
-                  fallbackSrc={getOptimizedImageUrl(heroFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 960)}
-                  fallbackSrcs={heroFallbacks.map(u => getOptimizedImageUrl(u, 960))}
-                  alt={selectedProduct.title || 'Product'}
-                  loading="eager"
-                  watermarkSize="lg"
-                  imgClassName="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-                  className="w-full h-full pointer-events-none select-none"
-                />
+                <Tilt3DImageStage className="w-full h-full" maxTiltDeg={12}>
+                  <WatermarkedImage
+                    src={getOptimizedImageUrl(currentImage, 960)}
+                    fallbackSrc={getOptimizedImageUrl(heroFallbacks[0] || DEFAULT_FALLBACK_IMAGE, 960)}
+                    fallbackSrcs={heroFallbacks.map(u => getOptimizedImageUrl(u, 960))}
+                    alt={selectedProduct.title || 'Product'}
+                    loading="eager"
+                    watermarkSize="lg"
+                    imgClassName="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                    className="w-full h-full pointer-events-none select-none"
+                  />
+                </Tilt3DImageStage>
 
                 {/* Top Floating Glass Controls (Back on left, Share & Save on right) */}
                 <button

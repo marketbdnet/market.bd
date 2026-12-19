@@ -386,11 +386,11 @@ export const OneWayCustomerSmsModal: React.FC<OneWayCustomerSmsModalProps> = ({
             <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed">
               {isMasking
                 ? bn
-                  ? `ব্র্যান্ড মাসকিং Sender ID (${currentSenderId}) সক্রিয় থাকায় গ্রাহকের অ্যান্ড্রয়েড/আইফোন মেসেজ অ্যাপে রিপ্লাই লেখার বক্স সম্পূর্ণ বন্ধ থাকবে। ব্যক্তিগত মোবাইল নম্বর Sender ID হিসেবে ব্লক করা আছে।`
-                  : `Masking Brand Sender ID (${currentSenderId}) disables the reply box inside customer mobile SMS apps. Personal mobile numbers are strictly blocked.`
+                  ? `ব্র্যান্ড মাসকিং Sender ID (${currentSenderId}) সক্রিয় থাকায় গ্রাহকের অ্যান্ড্রয়েড/আইফোন মেসেজ অ্যাপে সরাসরি "Sender can't accept replies" দেখাবে এবং রিপ্লাই লেখার বক্স সম্পূর্ণ বন্ধ থাকবে।`
+                  : `Masking Brand Sender ID (${currentSenderId}) triggers "Sender can't accept replies" inside Android/iOS Messages apps with no reply box.`
                 : bn
-                ? `নন-মাসকিং ওয়ান-ওয়ে শর্টকোড (${currentSenderId}) ব্যবহার হচ্ছে এবং ব্যক্তিগত ১১-ডিজিট নম্বর সম্পূর্ণ ব্লক। গ্রাহকের ফোনে রিপ্লাই বক্স পুরোপুরি লুকাতে চাইলে SMS Gateways-এ প্রোভাইডার-অনুমোদিত Alphanumeric Masking ("MarketBD.Net") চালু করুন।`
-                : `Using non-replyable route (${currentSenderId}); personal 11-digit numbers are strictly blocked. Enable approved Alphanumeric Masking ("MarketBD.Net") in SMS Gateways to hide the mobile SMS reply box completely.`}
+                ? `নন-মাসকিং নম্বর (${currentSenderId}) ব্যবহার হচ্ছে — মোবাইল অপারেটরের নিয়মে শুধু অনুমোদিত Alphanumeric Masking Sender ID (যেমন: "MarketBD.Net") থাকলেই ফোনের মেসেজ অ্যাপ রিপ্লাই বক্স পুরোপুরি লুকিয়ে দেয়। SMS Gateways-এ আপনার অনুমোদিত মাসকিং নাম চালু করুন।`
+                : `Using non-masking route (${currentSenderId}). Mobile carriers only hide the reply box ("Sender can't accept replies") when an approved Alphanumeric Masking Sender ID (e.g., "MarketBD.Net") is enabled in SMS Gateways.`}
             </p>
 
             {gatewayConfig && !gatewayConfig.hasApiKey && (

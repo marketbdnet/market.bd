@@ -97,15 +97,24 @@ describe('Mobile Hardware Back Handler Registry', () => {
 describe('Android & Web Security / UX Bindings', () => {
   const root = process.cwd();
 
-  it('MainActivity enforces global FLAG_SECURE, disables long-press, and delegates Back button to JS', () => {
+  it('MainActivity enforces global FLAG_SECURE, dark bottom-sheet exit dialog, disables long-press, and delegates Back button to JS', () => {
     const java = fs.readFileSync(
       path.join(root, 'android/app/src/main/java/com/marketbd/app/MainActivity.java'),
       'utf-8'
     );
-    expect(java).toContain('getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);');
-    expect(java).not.toContain('getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);');
+    expect(java).toContain('WindowManager.LayoutParams.FLAG_SECURE');
+    expect(java).toContain('setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)');
+    expect(java).not.toContain('clearFlags(WindowManager.LayoutParams.FLAG_SECURE)');
+    expect(java).toContain('Are you sure you wish to exit?');
+    expect(java).toContain('This will close the application');
     expect(java).toContain('webView.setLongClickable(false);');
     expect(java).toContain('window.__handleMarketBdBack');
+
+    const manifest = fs.readFileSync(
+      path.join(root, 'android/app/src/main/AndroidManifest.xml'),
+      'utf-8'
+    );
+    expect(manifest).toContain('android:enableOnBackInvokedCallback="false"');
   });
 
   it('index.css enforces global anti-copy with form input allowlist and print blocking', () => {
@@ -116,13 +125,29 @@ describe('Android & Web Security / UX Bindings', () => {
     expect(css).toContain('display: none !important;');
   });
 
-  it('ProductDetailModal opens ImageLightboxModal and App mounts guards & Back handler', () => {
+  it('ProductDetailModal & ImageLightboxModal provide 3D tilt + zoom and App mounts guards & Back handler', () => {
     const pdm = fs.readFileSync(
       path.join(root, 'src/components/Product/ProductDetailModal.tsx'),
       'utf-8'
     );
     expect(pdm).toContain('ImageLightboxModal');
+    expect(pdm).toContain('Tilt3DImageStage');
     expect(pdm).toContain('setIsLightboxOpen(true)');
+
+    const lb = fs.readFileSync(
+      path.join(root, 'src/components/Product/ImageLightboxModal.tsx'),
+      'utf-8'
+    );
+    expect(lb).toContain('is3DEnabled');
+    expect(lb).toContain('rotateX(');
+    expect(lb).toContain('pinchStartDist');
+
+    const chat = fs.readFileSync(
+      path.join(root, 'src/components/Chat/ChatDrawer.tsx'),
+      'utf-8'
+    );
+    expect(chat).toContain("Sender can't accept replies");
+    expect(chat).toContain('registerBackHandler');
 
     const app = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf-8');
     expect(app).toContain('ContentProtectionGuard');

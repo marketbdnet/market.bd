@@ -6,6 +6,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
@@ -25,6 +26,8 @@ import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
@@ -41,6 +44,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
 import android.webkit.CookieManager;
@@ -134,7 +138,7 @@ public class MainActivity extends AppCompatActivity {
     private String pendingRetrievedOtp = "";
     private long pendingRetrievedOtpAtMs = 0L;
     private static final long PENDING_OTP_TTL_MS = 3 * 60 * 1000L;
-    private AlertDialog exitConfirmDialog = null;
+    private Dialog exitConfirmDialog = null;
 
     private final BroadcastReceiver apkDownloadReceiver = new BroadcastReceiver() {
         @Override
@@ -395,7 +399,7 @@ public class MainActivity extends AppCompatActivity {
             mainHandler.post(() -> {
                 // Global FLAG_SECURE stays enabled across the entire MarketBD app to block screenshots & screen recording
                 isChatScreenProtected = true;
-                getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
             });
         }
     }
@@ -520,7 +524,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // Global anti-screenshot & screen-recording protection across the entire Android app
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         NotificationHelper.ensureChannel(this);
         pendingPushRoute = extractPushRouteFromIntent(getIntent());
 
@@ -1931,6 +1935,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Re-assert FLAG_SECURE every time the activity returns to foreground
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         if (webView != null) {
             webView.onResume();
             if (isLoadFailedState && !pageRenderedSuccessfully) {
@@ -1956,6 +1962,14 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    private int dpToPx(int dp) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                dp,
+                getResources().getDisplayMetrics()
+        ));
+    }
+
     private void showExitConfirmationDialog() {
         if (isFinishing() || isDestroyed()) {
             return;
@@ -1963,14 +1977,121 @@ public class MainActivity extends AppCompatActivity {
         if (exitConfirmDialog != null && exitConfirmDialog.isShowing()) {
             return;
         }
-        exitConfirmDialog = new AlertDialog.Builder(this)
-                .setTitle("MarketBD.Net")
-                .setMessage("Are you sure you want to exit?")
-                .setCancelable(true)
-                .setPositiveButton("Yes", (dialog, which) -> finish())
-                .setNegativeButton("No", (dialog, which) -> dialog.dismiss())
-                .create();
-        exitConfirmDialog.show();
+
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+
+        // Dark rounded bottom sheet matching reference design
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setGravity(Gravity.CENTER_HORIZONTAL);
+        sheet.setPadding(dpToPx(24), dpToPx(14), dpToPx(24), dpToPx(28));
+
+        GradientDrawable sheetBg = new GradientDrawable();
+        sheetBg.setColor(Color.parseColor("#1C1C1E"));
+        float topRadius = dpToPx(28);
+        sheetBg.setCornerRadii(new float[]{topRadius, topRadius, topRadius, topRadius, 0, 0, 0, 0});
+        sheet.setBackground(sheetBg);
+
+        // Top drag handle bar
+        View handle = new View(this);
+        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dpToPx(42), dpToPx(4));
+        handleLp.bottomMargin = dpToPx(26);
+        handle.setLayoutParams(handleLp);
+        GradientDrawable handleBg = new GradientDrawable();
+        handleBg.setColor(Color.parseColor("#A1A1AA"));
+        handleBg.setCornerRadius(dpToPx(999));
+        handle.setBackground(handleBg);
+        sheet.addView(handle);
+
+        // Title
+        TextView titleView = new TextView(this);
+        titleView.setText("Are you sure you wish to exit?");
+        titleView.setTextColor(Color.WHITE);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        titleLp.bottomMargin = dpToPx(10);
+        titleView.setLayoutParams(titleLp);
+        sheet.addView(titleView);
+
+        // Subtitle
+        TextView subtitleView = new TextView(this);
+        subtitleView.setText("This will close the application");
+        subtitleView.setTextColor(Color.parseColor("#D4D4D8"));
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        subtitleView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        subLp.bottomMargin = dpToPx(28);
+        subtitleView.setLayoutParams(subLp);
+        sheet.addView(subtitleView);
+
+        // Actions row: Cancel (left) + bright red pill Confirm (right)
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.CENTER_VERTICAL);
+        btnRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        TextView cancelBtn = new TextView(this);
+        cancelBtn.setText("Cancel");
+        cancelBtn.setTextColor(Color.parseColor("#E4E4E7"));
+        cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        cancelBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        cancelBtn.setGravity(Gravity.CENTER);
+        cancelBtn.setPadding(dpToPx(12), dpToPx(14), dpToPx(12), dpToPx(14));
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, dpToPx(52), 1f);
+        cancelLp.rightMargin = dpToPx(12);
+        cancelBtn.setLayoutParams(cancelLp);
+        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+        btnRow.addView(cancelBtn);
+
+        TextView confirmBtn = new TextView(this);
+        confirmBtn.setText("Confirm");
+        confirmBtn.setTextColor(Color.WHITE);
+        confirmBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        confirmBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        confirmBtn.setGravity(Gravity.CENTER);
+        GradientDrawable confirmBg = new GradientDrawable();
+        confirmBg.setColor(Color.parseColor("#FF0033"));
+        confirmBg.setCornerRadius(dpToPx(999));
+        confirmBtn.setBackground(confirmBg);
+        LinearLayout.LayoutParams confirmLp = new LinearLayout.LayoutParams(0, dpToPx(52), 1f);
+        confirmBtn.setLayoutParams(confirmLp);
+        confirmBtn.setOnClickListener(v -> {
+            dialog.dismiss();
+            finish();
+        });
+        btnRow.addView(confirmBtn);
+
+        sheet.addView(btnRow);
+        dialog.setContentView(sheet);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.BOTTOM);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.6f;
+            window.setAttributes(params);
+        }
+
+        exitConfirmDialog = dialog;
+        dialog.show();
     }
 
     @Override
