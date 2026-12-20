@@ -161,23 +161,6 @@ export function findSmartNotificationCandidates(
     }
   }
 
-  // 2) Secondary priority: real active offer / urgent / featured / discounted ads
-  for (const product of visibleProducts) {
-    if (!isOfferProduct(product)) continue;
-    const key = `offer:${product.id}`;
-    if (seenSet.has(key)) continue;
-
-    candidates.push({
-      dedupKey: key,
-      productId: product.id,
-      kind: 'offer',
-      category: 'admin_announcement',
-      title: language === 'bn' ? '🔥 বিশেষ অফার বিজ্ঞাপন' : '🔥 Featured Offer Ad',
-      body: `${String(product.title || '').slice(0, 90)}${formatPriceLabel(product.price, language)}`,
-      url: `/ad/${encodeURIComponent(product.id)}`,
-    });
-    if (candidates.length >= 3) break;
-  }
-
   return candidates;
 }
+

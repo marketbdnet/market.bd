@@ -287,9 +287,9 @@ export const ProductDetailModal: React.FC = () => {
     .join(', ');
 
   const sellerReviewsCount =
-    selectedProduct.seller?.totalReviews ||
-    (Array.isArray(selectedProduct.reviews) ? selectedProduct.reviews.length : 0) ||
-    12;
+    typeof selectedProduct.seller?.totalReviews === 'number' && selectedProduct.seller.totalReviews > 0
+      ? selectedProduct.seller.totalReviews
+      : (Array.isArray(selectedProduct.reviews) ? selectedProduct.reviews.length : 0);
 
   const isFeaturedOrDeal = Boolean(
     selectedProduct.isFeatured || selectedProduct.isFlashSale || selectedProduct.isUrgent
@@ -896,11 +896,19 @@ export const ProductDetailModal: React.FC = () => {
                     }}
                     className="font-bold text-[#1A1A1A] dark:text-white text-right inline-flex items-center gap-1 hover:underline cursor-pointer tabular-nums"
                   >
-                    <span>{isBn ? toBengaliDigits(selectedProduct.seller.rating || 4.8) : (selectedProduct.seller.rating || 4.8)}</span>
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span className="text-[#1A1A1A]/70 dark:text-slate-300">
-                      ({isBn ? `${toBengaliDigits(sellerReviewsCount)} রিভিউ` : `${sellerReviewsCount} reviews`})
-                    </span>
+                    {sellerReviewsCount > 0 && selectedProduct.seller.rating > 0 ? (
+                      <>
+                        <span>{isBn ? toBengaliDigits(selectedProduct.seller.rating) : selectedProduct.seller.rating}</span>
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <span className="text-[#1A1A1A]/70 dark:text-slate-300">
+                          ({isBn ? `${toBengaliDigits(sellerReviewsCount)} রিভিউ` : `${sellerReviewsCount} reviews`})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[#1A1A1A]/60 dark:text-slate-400 font-semibold">
+                        {isBn ? 'কোনো রিভিউ নেই' : 'No reviews yet'}
+                      </span>
+                    )}
                   </button>
                 </div>
 

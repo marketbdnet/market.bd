@@ -74,13 +74,17 @@ export function getProductSEO(product: Product): SEOData {
         'name': product.seller?.name || 'MarketBD.Net Seller'
       }
     },
-    'aggregateRating': {
-      '@type': 'AggregateRating',
-      'ratingValue': product.seller?.rating || 4.8,
-      'reviewCount': product.seller?.totalReviews || 12,
-      'bestRating': '5',
-      'worstRating': '1'
-    }
+    ...(product.seller?.totalReviews && product.seller.totalReviews > 0 && product.seller?.rating && product.seller.rating > 0
+      ? {
+          'aggregateRating': {
+            '@type': 'AggregateRating',
+            'ratingValue': product.seller.rating,
+            'reviewCount': product.seller.totalReviews,
+            'bestRating': '5',
+            'worstRating': '1'
+          }
+        }
+      : {})
   };
 
   // 2. BreadcrumbList Schema

@@ -5,24 +5,22 @@ import {
   findSmartNotificationCandidates,
   getSavedSearchEntries,
   getSeenSmartNotifIds,
-  LAST_SMART_NOTIF_AT_KEY,
   markSmartNotifSeen,
   recordUserSearchQuery,
 } from '../../utils/smartNotificationMatcher';
-import { storage } from '../../utils/storage';
-
-const MIN_INTERVAL_MS = 2 * 60 * 1000; // At most 1 smart notification per 2 minutes
 
 /**
- * Watches real user searches and live marketplace inventory to deliver timely online
- * in-app + browser notifications for real search-matched ads and genuine active offers.
+ * Watches real user searches and strictly notifies ONLY when a brand-new ad
+ * posted by another customer matches a product the user previously searched for.
+ * Zero periodic polling, zero promo/offer spam, zero startup repeat banners.
  */
 export const SmartNotificationWatcher: React.FC = () => {
-  const { products, filters, language, activeTab } = useMarket();
-  const productsRef = useRef(products);
-  productsRef.current = products;
+  const { products, filters, language, activeTab, currentUser } = useMarket();
+  const baselineIdsRef = useRef<Set<string> | null>(null);
   const languageRef = useRef(language);
   languageRef.current = language;
+  const currentUserIdRef = useRef(currentUser?.id || '');
+  currentUserIdRef.current = currentUser?.id || '';
 
   // Record real user searches (debounced so partial keystrokes are ignored)
   useEffect(() => {
@@ -34,58 +32,57 @@ export const SmartNotificationWatcher: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [filters?.searchQuery, filters?.category]);
 
-  // Periodically check for real search-matched ads & live offers when online
+  // Only fire when a genuinely NEW active ad arrives (never on initial load or polling)
   useEffect(() => {
     if (typeof window === 'undefined' || activeTab === 'admin') return;
+    if (!Array.isArray(products) || products.length === 0) return;
 
-    const tryEmitNotification = (ignoreCooldown = false) => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-      if (typeof document !== 'undefined' && document.hidden) return;
-      const list = productsRef.current;
-      if (!Array.isArray(list) || list.length === 0) return;
+    // First populated snapshot establishes the baseline so existing ads NEVER spam notifications
+    if (baselineIdsRef.current === null) {
+      baselineIdsRef.current = new Set(products.map(p => p?.id).filter(Boolean) as string[]);
+      return;
+    }
 
-      const lastRaw = storage.getItem(LAST_SMART_NOTIF_AT_KEY);
-      const lastAt = lastRaw ? Number(JSON.parse(lastRaw)) : 0;
-      if (!ignoreCooldown && Number.isFinite(lastAt) && Date.now() - lastAt < MIN_INTERVAL_MS) {
-        return;
-      }
+    const newlyAdded = products.filter(p => p && p.id && !baselineIdsRef.current!.has(p.id));
+    if (newlyAdded.length === 0) return;
 
-      const savedSearches = getSavedSearchEntries();
-      const seenIds = getSeenSmartNotifIds();
-      const candidates = findSmartNotificationCandidates(
-        list,
-        savedSearches,
-        seenIds,
-        languageRef.current === 'en' ? 'en' : 'bn'
-      );
-      const next = candidates[0];
-      if (!next) return;
+    // Record newly observed IDs immediately so they can never trigger twice
+    for (const ad of newlyAdded) {
+      baselineIdsRef.current.add(ad.id);
+    }
 
-      markSmartNotifSeen(next.dedupKey);
-      void sendLocalBrowserPushNotification({
-        title: next.title,
-        body: next.body,
-        url: next.url,
-        category: next.category,
-        entityId: next.productId,
-        dedupKey: next.dedupKey,
-      });
-    };
+    const savedSearches = getSavedSearchEntries();
+    if (savedSearches.length === 0) return;
 
-    const initialTimer = window.setTimeout(() => tryEmitNotification(false), 6000);
-    const intervalId = window.setInterval(() => tryEmitNotification(false), 90_000);
-    const onOnline = () => window.setTimeout(() => tryEmitNotification(false), 2500);
+    const myId = currentUserIdRef.current;
+    const fromOtherCustomers = newlyAdded.filter(ad => {
+      const sellerId = ad.seller?.id || (ad as any).sellerId || '';
+      return !myId || sellerId !== myId;
+    });
+    if (fromOtherCustomers.length === 0) return;
 
-    window.addEventListener('online', onOnline);
-    window.addEventListener('marketbd:app_resumed', onOnline);
+    const seenIds = getSeenSmartNotifIds();
+    const candidates = findSmartNotificationCandidates(
+      fromOtherCustomers,
+      savedSearches,
+      seenIds,
+      languageRef.current === 'en' ? 'en' : 'bn'
+    );
 
-    return () => {
-      window.clearTimeout(initialTimer);
-      window.clearInterval(intervalId);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('marketbd:app_resumed', onOnline);
-    };
-  }, [activeTab]);
+    const next = candidates[0];
+    if (!next) return;
+
+    markSmartNotifSeen(next.dedupKey);
+    void sendLocalBrowserPushNotification({
+      title: next.title,
+      body: next.body,
+      url: next.url,
+      category: next.category,
+      entityId: next.productId,
+      dedupKey: next.dedupKey,
+    });
+  }, [products, activeTab]);
 
   return null;
 };
+

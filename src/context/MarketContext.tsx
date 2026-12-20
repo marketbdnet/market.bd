@@ -3944,7 +3944,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     sendLocalBrowserPushNotification({
       title: titleText,
-      body: messageText
+      body: messageText,
+      category: 'ad_rejected',
+      dedupKey: `ad_removed_${productId}`
     });
 
     if (adminOk) {
@@ -4194,17 +4196,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               : 'Your MarketBD.Net account access has been restored.');
         const secDedup = `sec_block_${targetUser.id}_${isNowBlocked ? '1' : '0'}_${Math.floor(Date.now() / 60000)}`;
 
-        dispatchFreePushEvent({
-          category: 'account_security',
-          targetUserId: targetUser.id,
-          targetPhone: targetUser.phone,
-          targetEmail: targetUser.email,
-          title: secTitle,
-          body: secBody,
-          route: '#/dashboard/security',
-          entityId: targetUser.id,
-          dedupKey: secDedup
-        }).catch(() => {});
+        // Keep account block record in Firestore silently without nagging push popup
 
         if (canWriteNotificationToFirestore(secNotifId, targetUser.id, 'system')) {
           safeFirestoreSetDoc(
@@ -4324,17 +4316,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               : 'Your account verification badge has been revoked.');
         const verDedup = `sec_verify_${matchedUser.id}_${isVerifiedNow ? '1' : '0'}_${Math.floor(Date.now() / 60000)}`;
 
-        dispatchFreePushEvent({
-          category: 'account_security',
-          targetUserId: matchedUser.id,
-          targetPhone: matchedUser.phone,
-          targetEmail: matchedUser.email,
-          title: verTitle,
-          body: verBody,
-          route: '#/dashboard/security',
-          entityId: matchedUser.id,
-          dedupKey: verDedup
-        }).catch(() => {});
+        // Keep verification record in Firestore silently without nagging push popup
 
         if (canWriteNotificationToFirestore(verNotifId, matchedUser.id, 'system')) {
           safeFirestoreSetDoc(
@@ -5257,15 +5239,21 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ).catch(() => {});
       }
 
-      dispatchFreePushEvent({
-        category: 'new_message',
-        targetUserId: receiverId,
-        title: msgTitle,
-        body: displayMsg.slice(0, 140),
-        route: chatRoute,
-        entityId: threadId,
-        dedupKey
-      }).catch(() => {});
+      // Only send push notification for genuine price OFFERS (not ordinary chat messages)
+      if (offerAmount && offerAmount > 0) {
+        const offerTitle = language === 'bn'
+          ? `💰 ${senderLabel} একটি অফার দিয়েছেন`
+          : `💰 New offer from ${senderLabel}`;
+        dispatchFreePushEvent({
+          category: 'new_message',
+          targetUserId: receiverId,
+          title: offerTitle,
+          body: displayMsg.slice(0, 140),
+          route: chatRoute,
+          entityId: threadId,
+          dedupKey: `offer_${msgId}`
+        }).catch(() => {});
+      }
     }
   };
 
@@ -5556,12 +5544,12 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         memberSince: adData.seller?.memberSince || currentUser?.memberSince || '2026',
         location: adData.location || { division: 'dhaka', district: 'dhaka_d', thana: 'dhanmondi' },
         isVerified: true,
-        rating: 5.0,
-        totalReviews: 1,
+        rating: 0,
+        totalReviews: 0,
         badge: adData.seller?.badge || 'Verified Merchant'
       },
       postedAt: new Date().toISOString(),
-      views: 1,
+      views: 0,
       likes: 0,
       adType: adData.adType || 'regular',
       isDeliveryAvailable: adData.isDeliveryAvailable ?? true,
@@ -5658,13 +5646,7 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...prev
     ]);
 
-    sendLocalBrowserPushNotification({
-      title: newAdNotifTitle,
-      body: newAdNotifMsg,
-      url: `#/product/${newProduct.id}`,
-      category: 'ad_live',
-      dedupKey: newAdReviewId
-    });
+    // Keep pending review entry in dashboard list without firing a nagging push popup
 
     try {
       if (canWriteNotificationToFirestore(newAdReviewId, effectiveSellerId, 'approval')) {
@@ -5950,21 +5932,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           ...prev
         ]);
-        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_sold', dedupKey });
       }
 
       if (sellerId) {
-        dispatchFreePushEvent({
-          category: 'ad_sold',
-          targetUserId: sellerId,
-          targetPhone: existingTarget.seller?.phone,
-          targetEmail: existingTarget.seller?.email,
-          title,
-          body: message,
-          route,
-          entityId: id,
-          dedupKey
-        }).catch(() => {});
 
         if (canWriteNotificationToFirestore(soldNotifId, sellerId, 'system')) {
           safeFirestoreSetDoc(
@@ -6008,21 +5978,9 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           ...prev
         ]);
-        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_expired', dedupKey });
       }
 
       if (sellerId) {
-        dispatchFreePushEvent({
-          category: 'ad_expired',
-          targetUserId: sellerId,
-          targetPhone: existingTarget.seller?.phone,
-          targetEmail: existingTarget.seller?.email,
-          title,
-          body: message,
-          route,
-          entityId: id,
-          dedupKey
-        }).catch(() => {});
 
         if (canWriteNotificationToFirestore(expNotifId, sellerId, 'system')) {
           safeFirestoreSetDoc(
@@ -6064,7 +6022,6 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           },
           ...prev
         ]);
-        sendLocalBrowserPushNotification({ title, body: message, url: route, category: 'ad_live' });
       }
     }
   };
@@ -6146,11 +6103,6 @@ export const MarketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       },
       ...prev
     ]);
-
-    sendLocalBrowserPushNotification({
-      title: editTitle,
-      body: editMsg
-    });
 
     setEditingAd(null);
 

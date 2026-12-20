@@ -1218,8 +1218,8 @@ export const CategoryForms: React.FC = () => {
                 memberSince: currentUser.memberSince || '2026',
                 location: { division, district, thana },
                 isVerified: currentUser.isVerified ?? true,
-                rating: 5.0,
-                totalReviews: 1,
+                rating: 0,
+                totalReviews: 0,
                 badge: 'Verified Merchant',
               };
         return sanitizePublicSeller(baseSeller, {

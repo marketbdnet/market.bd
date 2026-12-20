@@ -55,15 +55,29 @@ describe('Smart Notification Matcher (Offers & Past Searches)', () => {
     expect(candidates.some(c => c.productId === 'ad-pending-hidden')).toBe(false);
   });
 
-  it('detects real offer ads and respects deduplication seenIds', () => {
+  it('detects offer flags without spamming unsolicited promo alerts and respects deduplication seenIds', () => {
     expect(isOfferProduct(sampleProducts[1])).toBe(true);
     expect(isOfferProduct(sampleProducts[0])).toBe(false);
 
-    const firstPass = findSmartNotificationCandidates(sampleProducts, [], [], 'en');
-    expect(firstPass.some(c => c.productId === 'ad-bike-offer' && c.kind === 'offer')).toBe(true);
+    // Without saved searches, zero unsolicited promo notifications are emitted
+    const noSearchPass = findSmartNotificationCandidates(sampleProducts, [], [], 'en');
+    expect(noSearchPass).toHaveLength(0);
 
-    const seen = firstPass.map(c => c.dedupKey);
-    const secondPass = findSmartNotificationCandidates(sampleProducts, [], seen, 'en');
+    const searchPass = findSmartNotificationCandidates(
+      sampleProducts,
+      [{ query: 'yamaha', savedAt: Date.now() }],
+      [],
+      'en'
+    );
+    expect(searchPass.some(c => c.productId === 'ad-bike-offer' && c.kind === 'search_match')).toBe(true);
+
+    const seen = searchPass.map(c => c.dedupKey);
+    const secondPass = findSmartNotificationCandidates(
+      sampleProducts,
+      [{ query: 'yamaha', savedAt: Date.now() }],
+      seen,
+      'en'
+    );
     expect(secondPass).toHaveLength(0);
   });
 });
