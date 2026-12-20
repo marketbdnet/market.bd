@@ -108,7 +108,7 @@ export const SEOAdminPanel: React.FC = () => {
           </div>
           <p className="text-xs text-slate-400 mt-1">
             {language === 'bn'
-              ? 'বিক্রয় ডট কমের মতো প্রতিটি বিজ্ঞাপন ও ক্যাটাগরি গুগল, ফেসবুক ও হোয়াটসঅ্যাপে শেয়ারিএবল ও ইনডেক্সেবল।'
+              ? 'MarketBD.Net-এর প্রতিটি বিজ্ঞাপন ও ক্যাটাগরি গুগল, ফেসবুক ও হোয়াটসঅ্যাপে সহজেই শেয়ারিএবল ও ইনডেক্সেবল।'
               : 'Enterprise SEO with automatic dynamic sitemaps, OpenGraph previews, and Google Product Schemas.'}
           </p>
         </div>

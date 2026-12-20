@@ -2,21 +2,25 @@ import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useMarket } from '../../context/MarketContext';
 import { DEFAULT_FALLBACK_IMAGE, getOptimizedImageUrl, getProductThumbnailCandidates } from '../../utils/imageUtils';
-import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
+import {
+  formatBanglaDateOnly,
+  formatTimeWithRelative,
+  formatCountLocalized
+} from '../../utils/dateUtils';
 import { ShareModal } from './ShareModal';
 import { WatermarkedImage } from './WatermarkedImage';
 import {
   Heart,
   GitCompare,
-  MapPin,
   CheckCircle2,
-  Clock,
   Zap,
   Star,
   Eye,
   Truck,
   MessageSquare,
-  Share2
+  Share2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 interface ProductCardProps {
@@ -41,6 +45,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
   } = useMarket();
 
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [showCommenters, setShowCommenters] = useState(false);
+  const [commenters, setCommenters] = useState<string[] | null>(null);
+  const [loadingCommenters, setLoadingCommenters] = useState(false);
 
   if (!product) return null;
 
@@ -55,9 +62,46 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
     ? product.price.toLocaleString()
     : (product.price ? String(product.price) : '0');
 
+  const numericPrice = typeof product.price === 'number' ? product.price : Number(product.price || 0);
+  const numericOriginalPrice = typeof product.originalPrice === 'number' ? product.originalPrice : Number(product.originalPrice || 0);
+  const discountPercent = numericOriginalPrice > numericPrice && numericPrice > 0
+    ? Math.round(((numericOriginalPrice - numericPrice) / numericOriginalPrice) * 100)
+    : 0;
+
   const locationText = typeof product.location === 'string'
     ? product.location
     : (product.location?.thana || product.location?.district || product.location?.division || 'বাংলাদেশ');
+
+  const productDisplayName = language === 'bn' && product.titleBn ? product.titleBn : (product.title || 'Untitled');
+  const dateOnlyText = formatBanglaDateOnly(product.postedAt, language);
+  const timeWithRelativeText = formatTimeWithRelative(product.postedAt, language);
+  const viewsFormatted = `${formatCountLocalized(product.views, language, true)} ${language === 'bn' ? 'জন' : 'views'}`;
+  const commentsFormatted = `${formatCountLocalized(product.commentsCount, language, true)} ${language === 'bn' ? 'টি' : 'comments'}`;
+
+  const handleToggleCommenters = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextOpen = !showCommenters;
+    setShowCommenters(nextOpen);
+    if (nextOpen && commenters === null && !loadingCommenters) {
+      setLoadingCommenters(true);
+      try {
+        const res = await fetch(`/api/products/${encodeURIComponent(product.id)}/comments`);
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data?.commenters)
+            ? data.commenters.filter((name: unknown): name is string => typeof name === 'string' && name.trim().length > 0)
+            : [];
+          setCommenters(list);
+        } else {
+          setCommenters([]);
+        }
+      } catch {
+        setCommenters([]);
+      } finally {
+        setLoadingCommenters(false);
+      }
+    }
+  };
 
   const getConditionLabel = (cond: string) => {
     switch (cond) {
@@ -166,79 +210,133 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
               </div>
             </div>
 
-            {/* Vertical Aligned Key-Value Details */}
+            {/* Vertical Aligned Key-Value Details (exact requested 7-row order) */}
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 space-y-2 border border-slate-200/80 dark:border-slate-700/60 text-xs">
-              {/* 1. Product Name */}
+              {/* 1. পণ্যের নামঃ */}
               <div className="grid grid-cols-[90px_1fr] items-center gap-2 border-b border-slate-200/60 dark:border-slate-700/50 pb-1.5">
-                <span className="text-sky-600 dark:text-sky-400 font-black text-xs">
-                  {language === 'bn' ? 'Product Name:' : 'Product Name:'}
+                <span className="text-sky-600 dark:text-sky-400 font-black text-xs whitespace-nowrap">
+                  {language === 'bn' ? 'পণ্যের নামঃ' : 'Product Name:'}
                 </span>
-                <span className="text-amber-600 dark:text-amber-400 font-black text-left line-clamp-1 text-xs">
-                  {language === 'bn' && product.titleBn ? product.titleBn : (product.title || 'Untitled')}
+                <span className="text-amber-600 dark:text-amber-400 font-black text-left truncate text-xs">
+                  {productDisplayName}
                 </span>
               </div>
 
-              {/* 2. Price */}
+              {/* 2. দামঃ */}
               <div className="grid grid-cols-[90px_1fr] items-center gap-2 border-b border-slate-200/60 dark:border-slate-700/50 pb-1.5">
-                <span className="text-sky-600 dark:text-sky-400 font-black text-xs">
-                  {language === 'bn' ? 'Price:' : 'Price:'}
+                <span className="text-sky-600 dark:text-sky-400 font-black text-xs whitespace-nowrap">
+                  {language === 'bn' ? 'দামঃ' : 'Price:'}
                 </span>
-                <span className="text-amber-600 dark:text-amber-400 font-black text-left text-xs">
-                  ৳{displayPrice} {product.isNegotiable ? (language === 'bn' ? '(Negotiable)' : '(Negotiable)') : ''}
+                <span className="text-amber-600 dark:text-amber-400 font-black text-left text-xs truncate">
+                  ৳{displayPrice}
+                  {discountPercent > 0 ? ` (${formatCountLocalized(discountPercent, language)}% ${language === 'bn' ? 'ডিসকাউন্ট' : 'off'})` : ''}
+                  {product.isNegotiable ? (language === 'bn' ? ' (আলোচনা সাপেক্ষে)' : ' (Negotiable)') : ''}
                 </span>
               </div>
 
-              {/* 3. Post Date & Time */}
+              {/* 3. স্থানঃ */}
               <div className="grid grid-cols-[90px_1fr] items-center gap-2 border-b border-slate-200/60 dark:border-slate-700/50 pb-1.5">
-                <span className="text-emerald-600 dark:text-emerald-400 font-black text-xs flex items-center gap-1">
-                  <Clock className="w-3 h-3 shrink-0" />
-                  <span>{language === 'bn' ? 'পোস্ট:' : 'Posted:'}</span>
-                </span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-bold text-left text-[11px] sm:text-xs">
-                  {formatPostDateTime(product.postedAt, language)}
-                </span>
-              </div>
-
-              {/* 4. Location */}
-              <div className="grid grid-cols-[90px_1fr] items-center gap-2">
-                <span className="text-sky-600 dark:text-sky-400 font-black text-xs">
-                  {language === 'bn' ? 'Location:' : 'Location:'}
+                <span className="text-sky-600 dark:text-sky-400 font-black text-xs whitespace-nowrap">
+                  {language === 'bn' ? 'স্থানঃ' : 'Location:'}
                 </span>
                 <span className="text-amber-600 dark:text-amber-400 font-black text-left text-xs truncate">
                   {locationText}
                 </span>
               </div>
+
+              {/* 4. তারিখঃ */}
+              <div className="grid grid-cols-[90px_1fr] items-center gap-2 border-b border-slate-200/60 dark:border-slate-700/50 pb-1.5">
+                <span className="text-emerald-600 dark:text-emerald-400 font-black text-xs whitespace-nowrap">
+                  {language === 'bn' ? 'তারিখঃ' : 'Date:'}
+                </span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold text-left text-[11px] sm:text-xs truncate">
+                  {dateOnlyText}
+                </span>
+              </div>
+
+              {/* 5. সময়ঃ */}
+              <div className="grid grid-cols-[90px_1fr] items-center gap-2 border-b border-slate-200/60 dark:border-slate-700/50 pb-1.5">
+                <span className="text-emerald-600 dark:text-emerald-400 font-black text-xs whitespace-nowrap">
+                  {language === 'bn' ? 'সময়ঃ' : 'Time:'}
+                </span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-bold text-left text-[11px] sm:text-xs truncate">
+                  {timeWithRelativeText}
+                </span>
+              </div>
+
+              {/* 6. ভিউঃ */}
+              <div className="grid grid-cols-[90px_1fr] items-center gap-2 border-b border-slate-200/60 dark:border-slate-700/50 pb-1.5">
+                <span className="text-pink-600 dark:text-pink-400 font-black text-xs whitespace-nowrap">
+                  {language === 'bn' ? 'ভিউঃ' : 'Views:'}
+                </span>
+                <span className="text-pink-600 dark:text-pink-400 font-bold text-left text-xs tabular-nums">
+                  {viewsFormatted}
+                </span>
+              </div>
+
+              {/* 7. কমেন্টঃ (arrow reveals commenter names ONLY — never comment text) */}
+              <div>
+                <div className="grid grid-cols-[90px_1fr] items-center gap-2">
+                  <span className="text-sky-600 dark:text-sky-400 font-black text-xs whitespace-nowrap">
+                    {language === 'bn' ? 'কমেন্টঃ' : 'Comments:'}
+                  </span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-sky-700 dark:text-sky-300 font-bold text-xs tabular-nums">
+                      {commentsFormatted}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleToggleCommenters}
+                      aria-expanded={showCommenters}
+                      aria-label={language === 'bn' ? 'কারা কমেন্ট করেছেন দেখুন' : 'View who commented'}
+                      className="p-0.5 rounded-full hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-600 dark:text-sky-400 transition cursor-pointer shrink-0"
+                    >
+                      {showCommenters ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+                {showCommenters && (
+                  <div
+                    onClick={e => e.stopPropagation()}
+                    className="mt-1.5 rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-[11px]"
+                  >
+                    <p className="font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      {language === 'bn' ? 'কমেন্টকারীদের তালিকা:' : 'Commenters:'}
+                    </p>
+                    {loadingCommenters ? (
+                      <p className="text-slate-400">{language === 'bn' ? 'লোড হচ্ছে...' : 'Loading...'}</p>
+                    ) : commenters && commenters.length > 0 ? (
+                      <ul className="space-y-0.5 max-h-24 overflow-y-auto">
+                        {commenters.map((name, i) => (
+                          <li key={`${name}-${i}`} className="text-slate-700 dark:text-slate-200 font-semibold truncate">
+                            • {name}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-slate-400">{language === 'bn' ? 'এখনো কেউ কমেন্ট করেনি' : 'No comments yet'}</p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="mt-3 pt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="flex items-center gap-1 text-pink-600 dark:text-pink-400 font-bold bg-pink-50 dark:bg-pink-950/60 px-2.5 py-1 rounded-full text-xs">
-                <Eye className="w-3.5 h-3.5" />
-                {(product.views || 0).toLocaleString()} {language === 'bn' ? 'ভিউ' : 'views'}
-              </span>
-              <span className="flex items-center gap-1 text-sky-700 dark:text-sky-300 font-bold bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-full text-xs">
-                <MessageSquare className="w-3.5 h-3.5" />
-                {(product.commentsCount || 0).toLocaleString()} {language === 'bn' ? 'মন্তব্য' : 'comments'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => openChatForProduct(product)}
-                className="bg-pink-50 dark:bg-pink-950/80 text-pink-700 dark:text-pink-300 hover:bg-pink-100 dark:hover:bg-pink-900 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 cursor-pointer"
-              >
-                <MessageSquare className="w-4 h-4" />
-                {language === 'bn' ? 'চ্যাট' : 'Chat'}
-              </button>
-              <button
-                onClick={handleCardClick}
-                className="bg-pink-600 hover:bg-pink-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>{language === 'bn' ? 'বিস্তারিত দেখুন' : 'View Details'}</span>
-              </button>
-            </div>
+          <div className="mt-3 pt-2.5 flex flex-wrap items-center justify-end gap-2">
+            <button
+              onClick={() => openChatForProduct(product)}
+              className="bg-pink-50 dark:bg-pink-950/80 text-pink-700 dark:text-pink-300 hover:bg-pink-100 dark:hover:bg-pink-900 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 cursor-pointer"
+            >
+              <MessageSquare className="w-4 h-4" />
+              {language === 'bn' ? 'চ্যাট' : 'Chat'}
+            </button>
+            <button
+              onClick={handleCardClick}
+              className="bg-pink-600 hover:bg-pink-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{language === 'bn' ? 'বিস্তারিত দেখুন' : 'View Details'}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -323,61 +421,111 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, layout, layou
       {/* Structured Vertical Key-Value Align Details */}
       <div className="flex-1 flex flex-col justify-between">
         <div className="bg-slate-50 dark:bg-slate-800/60 rounded-lg sm:rounded-xl p-1.5 sm:p-2 space-y-1 border border-slate-200/80 dark:border-slate-700/60 text-[10px] sm:text-xs font-medium">
-          {/* 1. Product Name */}
-          <div className="grid grid-cols-[44px_1fr] sm:grid-cols-[54px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
-            <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px]">
-              {language === 'bn' ? 'নাম' : 'Name'}
+          {/* 1. পণ্যের নামঃ */}
+          <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
+            <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+              {language === 'bn' ? 'পণ্যের নামঃ' : 'Name:'}
             </span>
             <span className="text-amber-600 dark:text-amber-400 font-black text-left truncate text-[10px] sm:text-xs">
-              {language === 'bn' && product.titleBn ? product.titleBn : (product.title || 'Untitled')}
+              {productDisplayName}
             </span>
           </div>
 
-          {/* 2. Price */}
-          <div className="grid grid-cols-[44px_1fr] sm:grid-cols-[54px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
-            <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px]">
-              {language === 'bn' ? 'দাম' : 'Price'}
+          {/* 2. দামঃ */}
+          <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
+            <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+              {language === 'bn' ? 'দামঃ' : 'Price:'}
             </span>
             <span className="text-amber-600 dark:text-amber-400 font-black text-left truncate text-[10px] sm:text-xs">
               ৳{displayPrice}
+              {discountPercent > 0 ? ` (${formatCountLocalized(discountPercent, language)}% ${language === 'bn' ? 'ডিসকাউন্ট' : 'off'})` : ''}
             </span>
           </div>
 
-          {/* 3. Post Date & Time */}
-          <div className="grid grid-cols-[44px_1fr] sm:grid-cols-[54px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
-            <span className="text-emerald-600 dark:text-emerald-400 font-black text-[9.5px] sm:text-[10.5px] flex items-center gap-0.5">
-              <Clock className="w-2.5 h-2.5 shrink-0" />
-              <span>{language === 'bn' ? 'পোস্ট' : 'Date'}</span>
-            </span>
-            <span className="text-emerald-700 dark:text-emerald-400 font-bold text-left text-[9px] sm:text-[10px] truncate">
-              {formatPostDateTime(product.postedAt, language)}
-            </span>
-          </div>
-
-          {/* 4. Location */}
-          <div className="grid grid-cols-[44px_1fr] sm:grid-cols-[54px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
-            <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px]">
-              {language === 'bn' ? 'স্থান' : 'Place'}
+          {/* 3. স্থানঃ */}
+          <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
+            <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+              {language === 'bn' ? 'স্থানঃ' : 'Place:'}
             </span>
             <span className="text-amber-600 dark:text-amber-400 font-black text-left text-[9.5px] sm:text-[10.5px] truncate">
               {locationText}
             </span>
           </div>
 
-          {/* 5. Views & Comment Count Summary */}
-          <div className="flex items-center justify-between gap-1.5 pt-0.5 text-[9.5px] sm:text-[10.5px] font-bold">
-            <span className="inline-flex items-center gap-1 text-pink-600 dark:text-pink-400 tabular-nums">
-              <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-              <span>
-                {(product.views || 0).toLocaleString()} {language === 'bn' ? 'ভিউ' : 'views'}
-              </span>
+          {/* 4. তারিখঃ */}
+          <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
+            <span className="text-emerald-600 dark:text-emerald-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+              {language === 'bn' ? 'তারিখঃ' : 'Date:'}
             </span>
-            <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 tabular-nums">
-              <MessageSquare className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-              <span>
-                {(product.commentsCount || 0).toLocaleString()} {language === 'bn' ? 'মন্তব্য' : 'comments'}
-              </span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold text-left text-[9px] sm:text-[10px] truncate">
+              {dateOnlyText}
             </span>
+          </div>
+
+          {/* 5. সময়ঃ */}
+          <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
+            <span className="text-emerald-600 dark:text-emerald-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+              {language === 'bn' ? 'সময়ঃ' : 'Time:'}
+            </span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold text-left text-[9px] sm:text-[10px] truncate">
+              {timeWithRelativeText}
+            </span>
+          </div>
+
+          {/* 6. ভিউঃ */}
+          <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 border-b border-slate-200/60 dark:border-slate-700/50 pb-0.5">
+            <span className="text-pink-600 dark:text-pink-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+              {language === 'bn' ? 'ভিউঃ' : 'Views:'}
+            </span>
+            <span className="text-pink-600 dark:text-pink-400 font-bold text-left text-[9.5px] sm:text-[10.5px] tabular-nums truncate">
+              {viewsFormatted}
+            </span>
+          </div>
+
+          {/* 7. কমেন্টঃ (arrow reveals commenter names ONLY — never comment text) */}
+          <div>
+            <div className="grid grid-cols-[66px_1fr] sm:grid-cols-[74px_1fr] items-center gap-1 sm:gap-1.5 pt-0.5">
+              <span className="text-sky-600 dark:text-sky-400 font-black text-[9.5px] sm:text-[10.5px] whitespace-nowrap">
+                {language === 'bn' ? 'কমেন্টঃ' : 'Comments:'}
+              </span>
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-sky-600 dark:text-sky-400 font-bold text-[9.5px] sm:text-[10.5px] tabular-nums truncate">
+                  {commentsFormatted}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleToggleCommenters}
+                  aria-expanded={showCommenters}
+                  aria-label={language === 'bn' ? 'কারা কমেন্ট করেছেন দেখুন' : 'View who commented'}
+                  className="p-0.5 rounded-full hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-600 dark:text-sky-400 transition cursor-pointer shrink-0"
+                >
+                  {showCommenters ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+            {showCommenters && (
+              <div
+                onClick={e => e.stopPropagation()}
+                className="mt-1 rounded-md bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-[9.5px] sm:text-[10px]"
+              >
+                <p className="font-bold text-slate-600 dark:text-slate-300 mb-0.5">
+                  {language === 'bn' ? 'কমেন্টকারীদের তালিকা:' : 'Commenters:'}
+                </p>
+                {loadingCommenters ? (
+                  <p className="text-slate-400">{language === 'bn' ? 'লোড হচ্ছে...' : 'Loading...'}</p>
+                ) : commenters && commenters.length > 0 ? (
+                  <ul className="space-y-0.5 max-h-20 overflow-y-auto">
+                    {commenters.map((name, i) => (
+                      <li key={`${name}-${i}`} className="text-slate-700 dark:text-slate-200 font-semibold truncate">
+                        • {name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-slate-400">{language === 'bn' ? 'এখনো কেউ কমেন্ট করেনি' : 'No comments yet'}</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

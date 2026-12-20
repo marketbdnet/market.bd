@@ -1398,6 +1398,58 @@ Respond in friendly, natural Bengali (বাংলা) or English as requested. 
     }
   });
 
+  // Public privacy-safe list of who commented on an ad (names ONLY — NEVER comment text, phone, email, or userId)
+  app.get('/api/products/:id/comments', (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const deletedIdSet = new Set<string>(Array.isArray(sharedSyncState.deletedProductIds) ? sharedSyncState.deletedProductIds : []);
+      if (!id || deletedIdSet.has(id)) {
+        return res.status(404).json({ success: false, message: 'Product not found' });
+      }
+
+      const currentList: any[] = Array.isArray(sharedSyncState.marketplace_products)
+        ? sharedSyncState.marketplace_products
+        : Array.isArray(sharedSyncState.products)
+        ? sharedSyncState.products
+        : [];
+      let found = currentList.find(p => p && (p.id === id || p.slug === id));
+      if (!found) {
+        const merged = mergeAndDeduplicateProducts({
+          canonicalProducts: INITIAL_PRODUCTS,
+          supplementalProducts: LIVE_SYNCED_ADS,
+          syncProducts: currentList,
+          deletedIds: deletedIdSet,
+          junkIds: KNOWN_JUNK_PRODUCT_IDS,
+        });
+        found = merged.find(p => p.id === id || p.slug === id);
+      }
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'Product not found' });
+      }
+
+      const allComments: any[] = Array.isArray(sharedSyncState.adComments) ? sharedSyncState.adComments : [];
+      const matching = allComments.filter((c: any) => c && c.productId === found.id);
+      const seen = new Set<string>();
+      const commenters: string[] = [];
+      for (const c of matching) {
+        const name = String(c.authorName || 'Verified Customer').trim().slice(0, 100);
+        if (name && !seen.has(name.toLowerCase())) {
+          seen.add(name.toLowerCase());
+          commenters.push(name);
+        }
+      }
+
+      return res.json({
+        success: true,
+        productId: found.id,
+        commentsCount: Math.max(Number(found.commentsCount || 0), matching.length),
+        commenters,
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'Failed to load commenters' });
+    }
+  });
+
   // Customer submits a private comment on an ad (visible ONLY to Admin; public only gets total commentsCount)
   app.post('/api/products/:id/comments', (req, res) => {
     try {

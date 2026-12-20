@@ -5,34 +5,37 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-01",
     "slug": "imou-ranger-2-pro-ip-camera-dhaka",
-    "title": "IMOU Ranger 2 Pro Smart Wi-Fi IP Camera",
+    "title": "IMOU Ranger 2 Pro",
     "category": "electronics",
     "subCategory": "cctv_security",
-    "brand": "IMOU",
+    "brand": "Imou",
     "model": "Ranger 2 Pro",
     "price": 2500,
-    "originalPrice": 2950,
     "condition": "brand_new",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Indoor smart Wi-Fi pan-tilt IP camera with smart sensing, one-touch call, and full-color night vision. Brand new condition. Contact via MarketBD chat.",
+    "description": "IMOU Ranger 2 Pro – Wi-Fi Indoor Smart Camera\nKeep a close eye on your home or workspace with the IMOU Ranger 2 Pro Wi-Fi Indoor Smart Camera. Designed for clear indoor monitoring and effortless everyday convenience, it pairs crisp video detail with smart connectivity.\nKey Highlights (from packaging)\n* 2K / 3MP Resolution: Captures clear indoor footage for reliable visibility.\n* IMOU SENSE: Equipped with IMOU's smart sensing technology.\n* One-Touch Call: Offers instant connection right at your fingertips.\n* Smart Full-Color Night Vision: Automatically switches to full-color mode when motion is triggered at night.",
     "features": [
       "2K / 3MP Resolution",
-      "Smart Pan & Tilt",
+      "IMOU SENSE Smart Sensing",
       "One-Touch Call",
-      "Full-Color Night Vision"
+      "Smart Full-Color Night Vision"
     ],
     "specifications": {
+      "Brand": "Imou",
       "Type": "IP Camera",
-      "Connectivity": "Wi-Fi",
+      "Condition": "Brand New",
+      "Connectivity": "Wired/Wireless",
       "Usage": "Indoor",
-      "Brand": "IMOU"
+      "Camera Form Factor": "Other",
+      "Video Resolution": "2 MP"
     },
     "images": [
-      "/assets/catalog/mbd_ip_camera.jpg"
+      "/assets/catalog/mbd_ip_camera.jpg",
+      "/assets/catalog/sub_combo_cctv_security.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -63,7 +66,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 25,
+    "views": 259,
     "likes": 4,
     "adType": "featured",
     "isActive": true,
@@ -72,34 +75,36 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-02",
     "slug": "acer-travelmate-b3-spin-8gb-128gb-ssd",
-    "title": "Acer TravelMate B3 Spin 8GB Intel Pentium SSD 128GB",
+    "title": "Laptop Acer TravelMate B3 Spin 8GB Intel Pentium SSD 128GB",
     "category": "computers",
     "subCategory": "laptops",
     "brand": "Acer",
     "model": "TravelMate B3 Spin",
     "price": 19750,
-    "originalPrice": 24000,
     "condition": "used_good",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Used convertible touchscreen Acer TravelMate B3 Spin laptop with Intel Pentium processor, 8GB RAM, and 128GB SSD. Message via MarketBD chat.",
+    "description": "Laptop Acer TravelMate B3 Spin 8GB Intel Pentium SSD 128GB. Used condition. Delivery available.",
     "features": [
       "8GB RAM",
       "128GB SSD",
-      "Convertible Touchscreen",
-      "Compact Durable Build"
+      "Intel Pentium"
     ],
     "specifications": {
       "Brand": "Acer",
+      "Type": "Laptop",
+      "Condition": "Used",
+      "Model": "TravelMate B3 Spin",
+      "Subtype": "Traditional Laptops",
       "RAM": "8GB",
-      "Storage": "128GB SSD",
-      "Condition": "Used"
+      "Storage": "128GB SSD"
     },
     "images": [
-      "/assets/catalog/sub_combo_laptops.jpg"
+      "/assets/catalog/sub_combo_laptops.jpg",
+      "/assets/catalog/cat_laptop_isolated_1785510910798.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -130,7 +135,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 32,
+    "views": 31,
     "likes": 5,
     "adType": "featured",
     "isActive": true,
@@ -139,39 +144,41 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-03",
     "slug": "hp-laserjet-color-mfp-m775-m750-printer",
-    "title": "HP LaserJet Color MFP M775 / M750 Printer",
+    "title": "HP LaserJet Color MFP M775 -M750 Printer for Sale",
     "category": "computers",
     "subCategory": "printers_peripherals",
     "brand": "HP",
-    "model": "LaserJet Color MFP M775",
+    "model": "MFP M775-M750",
     "price": 45000,
-    "originalPrice": 55000,
     "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Imported commercial color multifunction laser printer supporting A3+ and A4 printing, scanning, and photocopying. Price negotiable. Message via MarketBD chat.",
+    "description": "HP LaserJet Color MFP M775 -M750 model printers.\nBrand: HP (Hewlett-Packard)\nModel: LaserJet Color MFP M775-M750\nCategory: Color Multifunction Printer\nCondition: (Used)\nPrint: Color and Black & White\nPhotocopy and Scan facilities\nSuitable for offices, businesses, and printing.\nThe printer is imported, so you can check for errors before buying.\nPrice: Negotiable.\nInbox for instructions or contact.",
     "features": [
-      "Color & B/W Print",
-      "Photocopy & Scan",
-      "A3+ / A4 Support",
-      "Office Heavy Duty"
+      "Color and Black & White Print",
+      "Photocopy and Scan",
+      "A3+ / A4 Support"
     ],
     "specifications": {
       "Brand": "HP",
-      "Type": "Laser Multifunction",
-      "Paper Size": "A3+ / A4",
-      "Condition": "Used"
+      "Type": "Laser Printer",
+      "Condition": "Used",
+      "Model": "MFP M775-M750",
+      "Supported Paper Size": "A3+ (329 x 423 mm), A4 (210 x 297 mm)",
+      "Compatible Paper Types": "Matte",
+      "Colours": "Color"
     },
     "images": [
-      "/assets/catalog/mbd_laser_printer.jpg"
+      "/assets/catalog/mbd_laser_printer.jpg",
+      "/assets/catalog/sub_combo_printers_peripherals.jpg"
     ],
     "location": {
       "division": "Dhaka",
       "district": "Dhaka",
-      "thana": "Mohakhali"
+      "thana": "Mohakhali DOHS"
     },
     "seller": {
       "id": "seller-marketbd-catalog",
@@ -192,12 +199,12 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "location": {
         "division": "Dhaka",
         "district": "Dhaka",
-        "thana": "Mohakhali"
+        "thana": "Mohakhali DOHS"
       }
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 39,
+    "views": 107,
     "likes": 6,
     "adType": "featured",
     "isActive": true,
@@ -210,30 +217,34 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "category": "electronics",
     "subCategory": "televisions",
     "brand": "Haier",
-    "model": "P7 Pro 55\"",
+    "model": "P7 Pro",
     "price": 63000,
-    "originalPrice": 66100,
     "condition": "brand_new",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Brand new 55-inch 4K HQLED Google TV featuring 120Hz refresh rate, Dolby Vision, HDR10+, and Dolby Atmos audio. Message via MarketBD chat.",
+    "description": "This Haier P7 Pro Series is a 55\" H-QLED Google TV that is built with AIPQ (AI Picture Quality) real-time optimization. This TV also features Dolby Vision and HDR10+ for enhanced picture quality, and a powerful 50W 2.1-channel speaker system with Dolby Atmos. Running on Google TV with AI, that offers smart content recommendations, hands-free voice control, and access to a wide range of streaming apps, which makes it ideal for movies, gaming, and everyday entertainment. H-QLED Display: The Haier P7 Pro TV's H-QLED is an advanced quantum dot LED TV screen technology used by Haier TVs to deliver enhanced brightness control, wider color volumes, and sharper 4K clarity. 4K Ultra HD Resolution: Produces sharp and lifelike images with a resolution of 3840 x 2160 pixels.",
     "features": [
-      "55\" 4K HQLED",
-      "120Hz Refresh Rate",
-      "Dolby Vision & Atmos",
-      "Google TV OS"
+      "55\" H-QLED 4K",
+      "120 Hz Refresh Rate",
+      "Dolby Vision & HDR10+",
+      "50W 2.1 Dolby Atmos",
+      "Google TV"
     ],
     "specifications": {
       "Brand": "Haier",
+      "Type": "TVs",
+      "Condition": "Brand New",
+      "Model": "P7 Pro",
       "Screen Size": "55 inches",
-      "Display": "HQLED 4K",
-      "Condition": "Brand New"
+      "Display Technology": "QLED",
+      "Refresh Rate": "120 Hz"
     },
     "images": [
-      "/assets/catalog/cat_tv_isolated_1785510949732.jpg"
+      "/assets/catalog/cat_tv_isolated_1785510949732.jpg",
+      "/assets/catalog/cat_combo_electronics_1795795292375.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -264,7 +275,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 46,
+    "views": 72,
     "likes": 7,
     "adType": "featured",
     "isActive": true,
@@ -273,34 +284,34 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-05",
     "slug": "walton-43-inch-led-smart-tv-gazipur",
-    "title": "Walton 43-inch LED Smart TV (WD4-TS43)",
+    "title": "Walton TV for sale",
     "category": "electronics",
     "subCategory": "televisions",
     "brand": "Walton",
     "model": "WD4-TS43-KS210",
     "price": 10000,
-    "originalPrice": 22000,
     "condition": "used_good",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Used 43-inch Walton smart LED TV in working condition (small screen spot noted, priced accordingly). Contact via MarketBD chat.",
+    "description": "This Walton TV of ours runs very well. We are selling this TV at a much lower price due to a spot on the TV and there will be a one-year guarantee for the spot, if the spot increases or gets bigger then we will take it back.",
     "features": [
-      "43-inch Display",
-      "Smart Apps Support",
-      "HDMI & USB Inputs",
-      "Budget Price"
+      "43 inches LED",
+      "One-year guarantee on spot"
     ],
     "specifications": {
       "Brand": "Walton",
+      "Type": "TVs",
+      "Condition": "Used",
+      "Model": "WD4-TS43-KS210",
       "Screen Size": "43 inches",
-      "Display": "LED",
-      "Condition": "Used"
+      "Display Technology": "LED"
     },
     "images": [
-      "/assets/catalog/sub_combo_televisions.jpg"
+      "/assets/catalog/sub_combo_televisions.jpg",
+      "/assets/catalog/cat_tv_isolated_1785510949732.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -331,7 +342,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 53,
+    "views": 465,
     "likes": 8,
     "adType": "featured",
     "isActive": true,
@@ -340,39 +351,42 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-06",
     "slug": "corsair-hs35-v2-gaming-headset-dhaka",
-    "title": "Corsair HS35 v2 Multiplatform Gaming Headset",
+    "title": "Brand New Headphone | Feel the Beat",
     "category": "mobiles",
     "subCategory": "earbuds_headphones",
     "brand": "Corsair",
-    "model": "HS35 v2",
+    "model": "HS35 V2",
     "price": 2400,
-    "originalPrice": 2900,
     "condition": "brand_new",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Brand new Corsair HS35 v2 over-ear multiplatform gaming headset compatible with PC, Mac, console, and mobile. Message via MarketBD chat.",
+    "description": "Brand New Corsair HS35 V2 Gaming Headset\nOriginal Corsair HS35 V2 – Multiplatform Gaming Headset\nBring home the Corsair HS35 V2 Gaming Headset to enhance your gaming experience.\nProduct Specifications:\n- Brand: Corsair\n- Model: HS35 V2\n- Condition: 100% Brand New\n- Multiplatform Gaming Headset\n- PC, Mac & Mobile Compatible",
     "features": [
-      "Brand New Sealed",
-      "Over-Ear Comfort",
-      "Multiplatform Support",
-      "Clear Mic"
+      "100% Brand New",
+      "Multiplatform Gaming Headset",
+      "PC, Mac & Mobile Compatible"
     ],
     "specifications": {
       "Brand": "Corsair",
-      "Model": "HS35 v2",
       "Type": "Over-Ear",
+      "Condition": "Brand New",
+      "Model": "HS35 V2",
+      "Form Factor": "Headband",
+      "Connectivity": "Wireless",
+      "Connecting Interface": "Bluetooth",
       "Color": "Black"
     },
     "images": [
-      "/assets/catalog/mbd_gaming_headset.jpg"
+      "/assets/catalog/mbd_gaming_headset.jpg",
+      "/assets/catalog/sub_combo_audio_sound.jpg"
     ],
     "location": {
       "division": "Dhaka",
       "district": "Dhaka",
-      "thana": "New Market"
+      "thana": "Multiplan Center"
     },
     "seller": {
       "id": "seller-marketbd-catalog",
@@ -393,12 +407,12 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
       "location": {
         "division": "Dhaka",
         "district": "Dhaka",
-        "thana": "New Market"
+        "thana": "Multiplan Center"
       }
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 60,
+    "views": 165,
     "likes": 9,
     "adType": "featured",
     "isActive": true,
@@ -407,34 +421,40 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-07",
     "slug": "microsoft-surface-laptop-3-i5-8gb-256gb",
-    "title": "Microsoft Surface Laptop 3 8GB Core i5 SSD 256GB",
+    "title": "Laptop Microsoft Surface Laptop 3 8GB Intel Core i5 SSD 256GB",
     "category": "computers",
     "subCategory": "laptops",
     "brand": "Microsoft",
     "model": "Surface Laptop 3",
     "price": 40000,
-    "originalPrice": 48000,
-    "condition": "used_like_new",
-    "isNegotiable": true,
+    "condition": "used_good",
+    "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Slim aluminum Microsoft Surface Laptop 3 with 13.5-inch display, Intel Core i5 10th Gen, 8GB RAM, and 256GB SSD. Contact via MarketBD chat.",
+    "description": "Microsoft Surface Laptop 3 with premium design and amazing performance is now available.\nSpecifications:\n- Brand: Microsoft\n- Model: Surface Laptop 3\n- Processor: Intel Core i5 10th Gen\n- Display: 13.5 inch\n- Design: Premium slim and elegant design\n- Build Quality: Premium Aluminium Body\nSpecial Benefits:\n- Beautiful and premium look\n- Fast performance\n- Suitable for office, business and study\n- Easy to carry and lightweight\n- Excellent for watching videos and daily tasks",
     "features": [
-      "Core i5 10th Gen",
-      "8GB RAM / 256GB SSD",
-      "13.5\" Display",
-      "Aluminum Body"
+      "Intel Core i5 10th Gen",
+      "8GB RAM",
+      "256GB SSD",
+      "13.5 inch Display",
+      "Premium Aluminium Body"
     ],
     "specifications": {
       "Brand": "Microsoft",
-      "Processor": "Core i5",
+      "Type": "Laptop",
+      "Condition": "Used",
+      "Model": "Surface Laptop 3",
+      "Subtype": "Traditional Laptops",
       "RAM": "8GB",
-      "Storage": "256GB SSD"
+      "Processor": "Intel Core i5 10th Gen",
+      "Display": "13.5 inch",
+      "Build Quality": "Premium Aluminium Body"
     },
     "images": [
-      "/assets/catalog/asus_vivobook_i3_1797342205653.jpg"
+      "/assets/catalog/asus_vivobook_i3_1797342205653.jpg",
+      "/assets/catalog/cat_laptop_isolated_1785510910798.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -465,7 +485,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 67,
+    "views": 923,
     "likes": 10,
     "adType": "featured",
     "isActive": true,
@@ -474,34 +494,37 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-08",
     "slug": "razer-blackshark-v2-pro-wireless-headset",
-    "title": "Razer BlackShark V2 Pro Wireless Gaming Headset",
+    "title": "Razer Blackshark V2 Pro",
     "category": "mobiles",
     "subCategory": "earbuds_headphones",
     "brand": "Razer",
-    "model": "BlackShark V2 Pro",
+    "model": "blackshark v2 pro",
     "price": 15000,
-    "originalPrice": 28000,
-    "condition": "used_like_new",
-    "isNegotiable": true,
+    "condition": "used_good",
+    "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": true,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Used Razer BlackShark V2 Pro wireless over-ear gaming headset with detachable microphone and box. Contact via MarketBD chat.",
+    "description": "Detachable Microphone\nBrand new price-28k\nSelling reason-Need cash",
     "features": [
-      "Detachable Mic",
-      "Wired & Wireless",
-      "Over-Ear Fit",
-      "Clean Condition"
+      "Detachable Microphone",
+      "Wired/Wireless Connectivity",
+      "Over-ear Headband"
     ],
     "specifications": {
       "Brand": "Razer",
-      "Model": "BlackShark V2 Pro",
-      "Connectivity": "Wireless",
-      "Color": "Black"
+      "Type": "Over-ear",
+      "Condition": "Used",
+      "Model": "blackshark v2 pro",
+      "Form Factor": "Headband",
+      "Connectivity": "Wired/Wireless",
+      "Color": "Black",
+      "Feature": "Detachable Microphone"
     },
     "images": [
-      "/assets/catalog/sub_combo_earbuds_headphones.jpg"
+      "/assets/catalog/sub_combo_earbuds_headphones.jpg",
+      "/assets/catalog/mbd_gaming_headset.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -532,7 +555,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 74,
+    "views": 142,
     "likes": 11,
     "adType": "featured",
     "isActive": true,
@@ -541,33 +564,33 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-09",
     "slug": "home-ips-backup-fan-bulb-sylhet",
-    "title": "Digital Home IPS System (Fan & Bulb Backup)",
+    "title": "1 Ceiling Fan 2 Bulb 2 Hours Backup IPS",
     "category": "electronics",
     "subCategory": "air_conditioners",
-    "brand": "Eurotech",
-    "model": "Digital Home IPS",
+    "brand": "European",
+    "model": "Eurotech",
     "price": 13500,
-    "originalPrice": 15500,
     "condition": "brand_new",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Brand new digital home IPS package providing 2–3 hours backup for ceiling fan and LED bulbs. Message via MarketBD chat.",
+    "description": "One ceiling fan and two bulbs will provide 2 to 3 hours of backup.\nIPS - European Group International, has been by your side for the last 20 years and will continue to be.\nPlease call before coming. Thank you.",
     "features": [
-      "2–3 Hours Backup",
-      "Fan & Bulb Load",
-      "Brand New Unit",
-      "Home Ready"
+      "1 Ceiling Fan & 2 Bulbs",
+      "2 to 3 Hours Backup"
     ],
     "specifications": {
-      "Type": "Digital IPS",
+      "Brand": "European",
+      "Type": "Other",
       "Condition": "Brand New",
-      "Usage": "Home Backup"
+      "Model": "Eurotech",
+      "Exchange Possible": "No"
     },
     "images": [
-      "/assets/catalog/flagship_solar_ips_1796574667289.jpg"
+      "/assets/catalog/flagship_solar_ips_1796574667289.jpg",
+      "/assets/catalog/cat_combo_electronics_1795795292375.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -598,7 +621,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 81,
+    "views": 594,
     "likes": 3,
     "adType": "regular",
     "isActive": true,
@@ -607,34 +630,41 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-10",
     "slug": "tx200-pro-4k-uhd-android-tv-box",
-    "title": "TX200 Pro 4K UHD Android TV Box",
+    "title": "Tx200 Pro 40k UHD Android TV Box With 16GB Ram",
     "category": "electronics",
     "subCategory": "televisions",
-    "brand": "TX Pro",
-    "model": "TX200 Pro",
+    "brand": "Other",
+    "model": "T6 Box 200",
     "price": 2500,
-    "originalPrice": 3200,
     "condition": "brand_new",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Brand new 4K UHD Android streaming TV box with dual-band Wi-Fi, Bluetooth, Ethernet LAN, and voice remote control. Message via MarketBD chat.",
+    "description": "Key Features:\nModel: TX200 Pro Android TV Box\nRAM: 16GB\nStorage: 256GB\nProcessor: Quad Core 4X Cortex 1.30 GHz\nResolution: 40K UHD\nAudio: Dolby Digital and DTS\nGraphics: ARM Mali-G31\nSlot: USB & TF Card\nConnectivity: Wi-Fi 2.4G/5G Bluetooth\nEthernet: LAN\nChromecast: Built-in\nVoice Assistant: OK Google\nAssistant: Google Play Assistant\nOperating System: Real Android TV 24.0\nSupports: Toffee, YouTube & Netflix\nCash On Delivery Anywhere in Bangladesh",
     "features": [
-      "4K UHD Output",
-      "Dual-Band Wi-Fi",
-      "Voice Remote",
-      "Plug & Play HDMI"
+      "Dolby Digital and DTS",
+      "ARM Mali-G31 Graphics",
+      "Chromecast Built-in",
+      "OK Google Voice Assistant",
+      "Toffee, YouTube & Netflix"
     ],
     "specifications": {
-      "Model": "TX200 Pro",
-      "Resolution": "4K UHD",
-      "Connectivity": "Wi-Fi & LAN",
-      "Condition": "Brand New"
+      "Brand": "Other",
+      "Type": "Other",
+      "Condition": "Brand New",
+      "Model": "T6 Box 200",
+      "RAM": "16GB",
+      "Storage": "256GB",
+      "Processor": "Quad Core 4X Cortex 1.30 GHz",
+      "Resolution": "40K UHD",
+      "Connectivity": "Wi-Fi 2.4G/5G, Bluetooth, Ethernet LAN",
+      "OS": "Real Android TV 24.0"
     },
     "images": [
-      "/assets/catalog/mbd_tv_box.jpg"
+      "/assets/catalog/mbd_tv_box.jpg",
+      "/assets/catalog/sub_combo_televisions.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -665,7 +695,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 88,
+    "views": 100,
     "likes": 4,
     "adType": "regular",
     "isActive": true,
@@ -677,31 +707,37 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "title": "Desktop Computer 4GB Intel Core i5 SSD 60GB",
     "category": "computers",
     "subCategory": "desktop_computers",
-    "brand": "Intel",
-    "model": "Core i5 H61",
+    "brand": "Other",
+    "model": "Other",
     "price": 6500,
-    "originalPrice": 9500,
     "condition": "used_good",
-    "isNegotiable": true,
+    "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Used desktop PC featuring H61 motherboard, Intel Core i5 (2nd Gen), 4GB DDR3 RAM, and 60GB SATA SSD in ATX casing. Message via MarketBD chat.",
+    "description": "Motherboard: H61\nProcessor: Intel Core i5 (2nd Gen)\nRAM: 4GB DDR-3\nFAN: Intel Heavy Cooler Fan\nSSD: 60GB SATA\nCasing: ATX Black Casing\nCables, Driver Disk, Etc\nUsed - Only PC",
     "features": [
-      "Core i5 2nd Gen",
-      "4GB DDR3 RAM",
-      "60GB SATA SSD",
-      "Windows 10 Ready"
+      "H61 Motherboard",
+      "Intel Heavy Cooler Fan",
+      "ATX Black Casing"
     ],
     "specifications": {
-      "Processor": "Intel Core i5",
+      "Brand": "Other",
+      "Type": "Desktop Computer",
+      "Condition": "Used",
+      "Model": "Other",
+      "Subtype": "All-in-One",
+      "Processor": "Intel Core i5 (2nd Gen)",
       "RAM": "4GB",
-      "Storage": "60GB SSD",
-      "OS": "Windows 10"
+      "Storage Capacity": "60GB",
+      "Storage Type": "SSD",
+      "Operating System": "Windows 10",
+      "Color": "Other"
     },
     "images": [
-      "/assets/catalog/sub_combo_desktop_computers.jpg"
+      "/assets/catalog/sub_combo_desktop_computers.jpg",
+      "/assets/catalog/sub_combo_monitors.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -732,7 +768,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 95,
+    "views": 6,
     "likes": 5,
     "adType": "regular",
     "isActive": true,
@@ -741,34 +777,43 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-12",
     "slug": "realme-15x-128gb-red-narayanganj",
-    "title": "Realme 15x 128GB Red",
+    "title": "Realme 15x 128 GB Red",
     "category": "mobiles",
     "subCategory": "smartphones",
     "brand": "Realme",
     "model": "15x",
     "price": 26000,
-    "originalPrice": 30000,
-    "condition": "used_like_new",
+    "condition": "used_good",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Used Realme 15x 128GB Red smartphone with 144Hz display, 60W fast charging, and side fingerprint sensor. No cracks. Contact via MarketBD chat.",
+    "description": "Realme 15x\nStorage: 128GB | Colour: Red\n144Hz Display, 60W Charging, Bluetooth 5.3, Fingerprint (side-mounted), IP68/IP69 dust/water resistant, MIL-STD-810H Standard, USB Type-C 2.0.",
     "features": [
-      "128GB Storage",
       "144Hz Display",
-      "60W Fast Charging",
-      "No Cracks"
+      "60W Charging",
+      "IP68/IP69 Resistant",
+      "MIL-STD-810H Standard"
     ],
     "specifications": {
       "Brand": "Realme",
-      "Storage": "128GB",
-      "Color": "Red",
-      "Condition": "Used"
+      "Condition": "Used",
+      "Model": "15x",
+      "Physical Condition": "No cracks",
+      "Internal Storage": "128 GB",
+      "Card Slot": "microSDXC",
+      "Display": "144Hz Display",
+      "Charging": "60W Charging",
+      "Protection": "IP68/IP69 dust/water resistant",
+      "Standard": "MIL-STD-810H Standard",
+      "Bluetooth": "5.3",
+      "Fingerprint": "Side-mounted",
+      "USB": "USB Type-C 2.0"
     },
     "images": [
-      "/assets/catalog/studio_android_emerald.jpg"
+      "/assets/catalog/studio_android_emerald.jpg",
+      "/assets/catalog/studio_android_blue.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -799,7 +844,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 102,
+    "views": 295,
     "likes": 6,
     "adType": "regular",
     "isActive": true,
@@ -808,34 +853,38 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-13",
     "slug": "hyundai-accent-2021-red-sylhet",
-    "title": "Hyundai Accent 2021 Red Sedan",
+    "title": "Hyundai Accent 2021 Red",
     "category": "vehicles",
     "subCategory": "cars",
     "brand": "Hyundai",
-    "model": "Accent 2021",
+    "model": "Accent",
     "price": 2200000,
-    "originalPrice": 2400000,
-    "condition": "used_like_new",
+    "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Local used 2021 Hyundai Accent automatic sedan in red with ~49,000 km driven. Negotiable price. Contact via MarketBD chat.",
+    "description": "Brand new car! First party used, 49000+ km",
     "features": [
-      "2021 Model",
-      "Automatic Transmission",
-      "49,000 km Driven",
-      "First Party Used"
+      "Local Used",
+      "Automatic",
+      "49000 km"
     ],
     "specifications": {
+      "Brand": "Hyundai",
       "Make": "Hyundai",
       "Model": "Accent",
-      "Year": "2021",
-      "Color": "Red"
+      "Condition": "Local Used",
+      "Year of Manufacture": "2021",
+      "Color": "Red",
+      "Transmission": "Automatic",
+      "Mileage": "49000 km",
+      "Registered Car": "Yes"
     },
     "images": [
-      "/assets/catalog/mbd_red_sedan.jpg"
+      "/assets/catalog/mbd_red_sedan.jpg",
+      "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
       "division": "Sylhet",
@@ -866,7 +915,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 109,
+    "views": 495,
     "likes": 7,
     "adType": "regular",
     "isActive": true,
@@ -879,30 +928,37 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "category": "vehicles",
     "subCategory": "cars",
     "brand": "Toyota",
-    "model": "Axio 2021",
+    "model": "Axio",
     "price": 3025000,
-    "originalPrice": 3200000,
-    "condition": "used_like_new",
+    "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "2021 Toyota Axio non-hybrid silver sedan with low mileage (~6,964 km), alloy rims, reverse camera, and CarPlay. Contact via MarketBD chat.",
+    "description": "Toyota Axio 2021 Non Hybrid\nAuction Grade- 5\nMileage- 6964 km\nBrand New\nUnregistered\nFeatures:\n1. 4x Brand new Japan Tire & Alloy rims\n2. TV, Navigation, Back Camera from Japan",
     "features": [
-      "2021 Model",
-      "Automatic",
+      "Alloy Wheels",
       "Reverse Camera",
-      "CarPlay & Alloy Wheels"
+      "CarPlay",
+      "Auction Grade 5"
     ],
     "specifications": {
+      "Brand": "Toyota",
       "Make": "Toyota",
       "Model": "Axio",
-      "Year": "2021",
-      "Color": "Silver"
+      "Condition": "No faults",
+      "Year of Manufacture": "2021",
+      "Color": "Silver",
+      "Interior Color": "Gray",
+      "Transmission": "Automatic",
+      "Mileage": "6964 km",
+      "Registered Car": "No",
+      "Exchange Possible": "No"
     },
     "images": [
-      "/assets/catalog/sub_combo_cars.jpg"
+      "/assets/catalog/mbd_silver_axio.jpg",
+      "/assets/catalog/cat_combo_vehicles_1795795289666.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -933,7 +989,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 116,
+    "views": 292,
     "likes": 8,
     "adType": "regular",
     "isActive": true,
@@ -946,29 +1002,36 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "category": "vehicles",
     "subCategory": "cars",
     "brand": "Toyota",
-    "model": "Allion 2014",
+    "model": "Allion",
     "price": 2400000,
-    "originalPrice": 2600000,
     "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Well-maintained 2014 Toyota Allion silver CVT sedan with AC, airbags, LED headlights, and LPG option. Contact via MarketBD chat.",
+    "description": "Banker-owned and personally self-driven since day one. Well-maintained and in fresh condition.\nManufacturing Year: 2014 | Registration: 2019 | LPG Option Available.\nSelling only to purchase a new vehicle.\nGenuine buyers only.",
     "features": [
-      "CVT Automatic",
-      "Airbags & AC",
-      "LED Headlights",
-      "LPG Option"
+      "Air Conditioning",
+      "Airbags",
+      "Electric Windows",
+      "LED Headlights"
     ],
     "specifications": {
+      "Brand": "Toyota",
       "Make": "Toyota",
       "Model": "Allion",
-      "Year": "2014",
-      "Color": "Silver"
+      "Condition": "First owner, First registration, No faults",
+      "Year of Manufacture": "2014",
+      "Color": "Silver",
+      "Interior Color": "Black",
+      "Transmission": "CVT",
+      "Mileage": "108000 km",
+      "Registered Car": "Yes",
+      "Exchange Possible": "No"
     },
     "images": [
+      "/assets/catalog/mbd_silver_allion.jpg",
       "/assets/catalog/sub_combo_cars.jpg"
     ],
     "location": {
@@ -1000,7 +1063,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 123,
+    "views": 451,
     "likes": 9,
     "adType": "regular",
     "isActive": true,
@@ -1009,34 +1072,37 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-16",
     "slug": "tata-cover-van-8ft-2025-blue",
-    "title": "Tata 8 Feet Covered Van (2025)",
+    "title": "Cover Van 8 Feet",
     "category": "vehicles",
     "subCategory": "trucks_heavy_vehicles",
     "brand": "Tata",
-    "model": "Cover Van 8ft",
+    "model": "Mini Truck",
     "price": 850000,
-    "originalPrice": 950000,
-    "condition": "used_like_new",
-    "isNegotiable": true,
+    "condition": "used_good",
+    "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "2025 Tata 8-feet diesel manual mini covered van with heavy-duty sheet body in fresh condition. Contact via MarketBD chat.",
+    "description": "Like new, body made with thick sheet.",
     "features": [
-      "2025 Model",
-      "8 Feet Body",
-      "Manual Diesel",
-      "Fresh Condition"
+      "Thick sheet body",
+      "Diesel",
+      "Manual Transmission"
     ],
     "specifications": {
+      "Brand": "Tata",
       "Make": "Tata",
-      "Fuel": "Diesel",
+      "Type": "Mini Truck",
+      "Condition": "Used",
+      "Year of Manufacture": "2025",
+      "Color": "Blue",
       "Transmission": "Manual",
-      "Year": "2025"
+      "Fuel": "Diesel"
     },
     "images": [
-      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
+      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg",
+      "/assets/catalog/cat_combo_vehicles_1795795289666.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1067,7 +1133,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 130,
+    "views": 1074,
     "likes": 10,
     "adType": "regular",
     "isActive": true,
@@ -1076,34 +1142,46 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-17",
     "slug": "honda-dio-2019-green-scooter",
-    "title": "Honda Dio 2019 Green Scooter (110cc)",
+    "title": "Honda Dio 2019 Green",
     "category": "vehicles",
     "subCategory": "motorcycles_scooters",
     "brand": "Honda",
-    "model": "Dio 2019",
+    "model": "Dio",
     "price": 110000,
-    "originalPrice": 122000,
     "condition": "used_good",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Local used 2019 Honda Dio 110cc automatic scooter in green, ~31,000 km driven, smooth ride with 40–42 km/L mileage. Contact via MarketBD chat.",
+    "description": "Makers country: India\nColour: Army Olive\nSingle owner\nTyre size: 90/100 (New)\nBreak: Drum (Both)\nFuel: Octane/Petrol\nOwnership Transfer: 16/11/25\nTax token: 26/06/27\nName transfer: Ekuna BRTA\n40-42 km/ltr\nThere is no noise in the scooter, it runs smoothly. Tip-top condition, driven inside Dhaka.",
     "features": [
-      "110cc Automatic",
-      "40–42 km/L Mileage",
-      "Single Owner",
-      "Updated Docs"
+      "Makers country: India",
+      "Single owner",
+      "New 90/100 tyre",
+      "40-42 km/ltr"
     ],
     "specifications": {
+      "Brand": "Honda",
       "Make": "Honda",
-      "Engine": "110cc",
-      "Year": "2019",
-      "Color": "Green"
+      "Model": "Dio",
+      "Type": "Scooter",
+      "Condition": "Local Used",
+      "Year of Manufacture": "2019",
+      "Powertrain": "Internal Combustion",
+      "Transmission": "Automatic",
+      "Mileage": "31000 km",
+      "Engine Capacity": "110 cc",
+      "Top Speed": "85 km/h",
+      "Horsepower": "7 hp",
+      "Number of Cylinders": "1",
+      "Fuel Capacity": "5 L",
+      "Color": "Green",
+      "Exchange Possible": "No"
     },
     "images": [
-      "/assets/catalog/studio_modern_scooter_1797173417939.jpg"
+      "/assets/catalog/studio_modern_scooter_1797173417939.jpg",
+      "/assets/catalog/cat_scooter_isolated_1785510882941.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1134,7 +1212,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 137,
+    "views": 2579,
     "likes": 11,
     "adType": "regular",
     "isActive": true,
@@ -1150,28 +1228,41 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "brand": "Suzuki",
     "model": "Gixxer SF 250",
     "price": 380000,
-    "originalPrice": 415000,
-    "condition": "used_like_new",
+    "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "2025 Suzuki Gixxer SF 250cc sport motorcycle in metallic blue with low mileage (~2,953 km) and spotless fairing. Contact via MarketBD chat.",
+    "description": "Suzuki Gixxer SF 250cc - 2025 Model Colour: Metallic Blue\nMy personal cherished motorcycle is for sale.\nModel: 2025 Engine: 250cc Mileage Driven: Only 2,953 KM Colour: Metallic Blue Condition: Excellent No scratches or spots. The bike has been used with extreme care. Engine and body condition are very good. On Test.\nAsking Price: 3,80,000 BDT",
     "features": [
+      "Metallic Blue",
       "250cc Engine",
-      "6-Speed Manual",
-      "Low Mileage",
-      "Metallic Blue"
+      "Only 2,953 KM Driven",
+      "On Test"
     ],
     "specifications": {
+      "Brand": "Suzuki",
       "Make": "Suzuki",
-      "Engine": "250cc",
-      "Year": "2025",
-      "Color": "Blue"
+      "Model": "Gixxer SF 250",
+      "Type": "Sport Bike",
+      "Condition": "Local Used",
+      "Year of Manufacture": "2025",
+      "Powertrain": "Internal Combustion",
+      "Transmission": "Manual",
+      "Mileage": "30 km",
+      "Engine Capacity": "250 cc",
+      "Top Speed": "150 km/h",
+      "Horsepower": "26.5 hp",
+      "Number of Cylinders": "1",
+      "Number of Gears": "6",
+      "Fuel Capacity": "12 L",
+      "Color": "Blue",
+      "Exchange Possible": "No"
     },
     "images": [
-      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg"
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg",
+      "/assets/catalog/studio_commuter_bike_silver.jpg"
     ],
     "location": {
       "division": "Mymensingh",
@@ -1202,7 +1293,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 144,
+    "views": 276,
     "likes": 3,
     "adType": "regular",
     "isActive": true,
@@ -1211,34 +1302,41 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-19",
     "slug": "suzuki-gixxer-sf-2021-black",
-    "title": "Suzuki Gixxer SF 2021 Black (150cc)",
+    "title": "Suzuki Gixxer SF 2021 Black",
     "category": "vehicles",
     "subCategory": "motorcycles_scooters",
     "brand": "Suzuki",
-    "model": "Gixxer SF 2021",
+    "model": "Gixxer SF",
     "price": 235000,
-    "originalPrice": 265000,
     "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "2021 Suzuki Gixxer SF FI ABS 150cc sport bike in black, well-maintained and regularly serviced. Contact via MarketBD chat.",
+    "description": "URGENT SALE — Suzuki Gixxer SF Fi ABS (2021 Model)\nSelling my Suzuki Gixxer SF Fi ABS, 2021 model. I am the first owner of the bike. It has been well-maintained, regularly serviced, and kept in great condition.",
     "features": [
-      "150cc FI ABS",
-      "Sport Fairing",
+      "Fi ABS",
       "First Owner",
-      "Fresh Engine"
+      "Regularly Serviced"
     ],
     "specifications": {
+      "Brand": "Suzuki",
       "Make": "Suzuki",
-      "Engine": "150cc",
-      "Year": "2021",
+      "Model": "Gixxer SF",
+      "Type": "Sport Bike",
+      "Condition": "Local Used",
+      "Year of Manufacture": "2021",
+      "Powertrain": "Internal Combustion",
+      "Transmission": "Manual",
+      "Engine Capacity": "150 cc",
+      "Number of Cylinders": "1",
+      "Fuel Capacity": "12 L",
       "Color": "Black"
     },
     "images": [
-      "/assets/catalog/studio_commuter_bike_silver.jpg"
+      "/assets/catalog/studio_commuter_bike_silver.jpg",
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1269,7 +1367,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 151,
+    "views": 527,
     "likes": 4,
     "adType": "regular",
     "isActive": true,
@@ -1278,34 +1376,45 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-20",
     "slug": "hero-xtreme-sports-2016-red",
-    "title": "Hero Xtreme Sports 2016 Red (150cc)",
+    "title": "Hero Xtreme Sports 2016 Red",
     "category": "vehicles",
     "subCategory": "motorcycles_scooters",
     "brand": "Hero",
     "model": "Xtreme Sports",
     "price": 71000,
-    "originalPrice": 88000,
     "condition": "used_good",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Used 2016 Hero Xtreme Sports 150cc motorcycle in red/black in running condition with digital documents ready. Contact via MarketBD chat.",
+    "description": "I am the first owner. Name transferable any working day. 98777 km runs. Old but 100% ok. Need emergency money that's why selling only 71k. Digital number plate Dhaka Metro LA-2497. Papers updated March 2031.",
     "features": [
-      "150cc Engine",
-      "Name Transferable",
-      "Running Condition",
-      "Budget Sport Bike"
+      "First Owner",
+      "Digital Number Plate",
+      "Papers updated March 2031"
     ],
     "specifications": {
+      "Brand": "Hero",
       "Make": "Hero",
-      "Engine": "150cc",
-      "Year": "2016",
-      "Color": "Red"
+      "Model": "Xtreme Sports",
+      "Type": "Sport Bike",
+      "Condition": "Local Used",
+      "Year of Manufacture": "2016",
+      "Powertrain": "Internal Combustion",
+      "Transmission": "Automatic",
+      "Mileage": "40 km",
+      "Engine Capacity": "150 cc",
+      "Top Speed": "136 km/h",
+      "Number of Cylinders": "1",
+      "Number of Gears": "5",
+      "Fuel Capacity": "12 L",
+      "Color": "Red",
+      "Exchange Possible": "No"
     },
     "images": [
-      "/assets/catalog/studio_commuter_bike_red.jpg"
+      "/assets/catalog/studio_commuter_bike_red.jpg",
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1336,7 +1445,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 158,
+    "views": 64,
     "likes": 5,
     "adType": "regular",
     "isActive": true,
@@ -1345,34 +1454,44 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-21",
     "slug": "hero-thriller-160r-2021-red",
-    "title": "Hero Thriller 160R 2021 Red (160cc)",
+    "title": "Hero Thriller 160R 2021 Red",
     "category": "vehicles",
     "subCategory": "motorcycles_scooters",
     "brand": "Hero",
     "model": "Thriller 160R",
     "price": 115000,
-    "originalPrice": 126000,
     "condition": "used_good",
     "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "2021 Hero Thriller 160R double-disc single-channel ABS FI bike in red with two new tires and ~40 km/L mileage. Contact via MarketBD chat.",
+    "description": "Hero Thriller 160R -160cc- Double Disc -Single Channel ABS Fi Engine\nVehicle registration number-Dhaka Metro-La-40-7481.\nThere are no problems with the bike, just buy and ride, I have ridden it single-handedly, you will get a mileage of 40 kilometers, two new tires.",
     "features": [
-      "160cc FI Engine",
-      "Single-Channel ABS",
       "Double Disc",
-      "Two New Tires"
+      "Single Channel ABS Fi Engine",
+      "Two New Tires",
+      "40 km mileage"
     ],
     "specifications": {
+      "Brand": "Hero",
       "Make": "Hero",
-      "Engine": "160cc",
-      "Year": "2021",
+      "Model": "Thriller 160R",
+      "Type": "Sport Bike",
+      "Condition": "Local Used",
+      "Year of Manufacture": "2021",
+      "Powertrain": "Internal Combustion",
+      "Transmission": "Manual",
+      "Engine Capacity": "160 cc",
+      "Top Speed": "125 km/h",
+      "Number of Cylinders": "1",
+      "Number of Gears": "5",
+      "Fuel Capacity": "10 L",
       "Color": "Red"
     },
     "images": [
-      "/assets/catalog/studio_commuter_bike_1797173181862.jpg"
+      "/assets/catalog/studio_commuter_bike_1797173181862.jpg",
+      "/assets/catalog/studio_commuter_bike_red.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1403,7 +1522,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 165,
+    "views": 105,
     "likes": 6,
     "adType": "regular",
     "isActive": true,
@@ -1418,28 +1537,34 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     "brand": "KTM",
     "model": "Duke 125",
     "price": 235000,
-    "originalPrice": 265000,
-    "condition": "used_like_new",
-    "isNegotiable": true,
+    "condition": "used_good",
+    "isNegotiable": false,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Personally used 2022 KTM Duke 125cc naked street motorcycle in orange with ~8,000+ km driven and updated documents. Contact via MarketBD chat.",
+    "description": "KTM DUKE 125 — FOR SALE\nMy personally used KTM Duke 125 bike is for sale.\nBike details:\n* Model: KTM Duke 125\n* Model Year: 2022\n* Running: 8,000+ KM\n* Registration: Done\n* Tax Token: Updated\n* Tax Token Validity: Until 08 October 2028\nAsking Price: 2,35,000 Taka",
     "features": [
-      "125cc Street Naked",
-      "8,000+ km Driven",
-      "Updated Tax Token",
-      "Clean Condition"
+      "Running 8,000+ KM",
+      "Registration Done",
+      "Tax Token valid until 08 October 2028"
     ],
     "specifications": {
+      "Brand": "KTM",
       "Make": "KTM",
-      "Engine": "125cc",
-      "Year": "2022",
+      "Model": "Duke 125",
+      "Type": "Standard (naked)",
+      "Condition": "Local Used",
+      "Year of Manufacture": "2022",
+      "Powertrain": "Internal Combustion",
+      "Transmission": "Manual",
+      "Engine Capacity": "125 cc",
+      "Number of Cylinders": "1",
       "Color": "Orange"
     },
     "images": [
-      "/assets/catalog/mbd_orange_street_bike.jpg"
+      "/assets/catalog/mbd_orange_street_bike.jpg",
+      "/assets/catalog/motorbike_blue_bg_1785263017780.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1470,7 +1595,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 172,
+    "views": 455,
     "likes": 7,
     "adType": "regular",
     "isActive": true,
@@ -1479,34 +1604,59 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-23",
     "slug": "toyota-noah-hybrid-2021-silver-7-seater",
-    "title": "Toyota Noah 1.8 FWD Hybrid 2021 Silver (7-Seater)",
+    "title": "Toyota Noah 1.8 FWD Hybrid (7 seater) 2021 Silver",
     "category": "vehicles",
     "subCategory": "buses_microbuses",
     "brand": "Toyota",
-    "model": "Noah Hybrid 2021",
+    "model": "Noah",
     "price": 3450000,
-    "originalPrice": 3650000,
-    "condition": "used_like_new",
+    "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "Foreign-used 2021 Toyota Noah 1.8L FWD Hybrid 7-seater silver MPV with LED headlights, reverse camera, CarPlay, and Android Auto. Contact via MarketBD chat.",
+    "description": "Dhaka Ready Unit please contact for more information.",
     "features": [
-      "1.8L Hybrid",
-      "7-Seater MPV",
-      "CarPlay & Android Auto",
-      "Reverse Camera"
+      "Air Conditioning",
+      "Airbags",
+      "Alloy Wheels",
+      "Electric Windows",
+      "LED Headlights",
+      "Reverse Camera",
+      "Anti-Lock Brakes",
+      "Android Auto",
+      "Armrests",
+      "Electric Mirrors",
+      "AM/FM Radio",
+      "CarPlay",
+      "Traction Control",
+      "Parking Sensors",
+      "Front Fog Lamps"
     ],
     "specifications": {
+      "Brand": "Toyota",
       "Make": "Toyota",
-      "Year": "2021",
+      "Model": "Noah",
+      "Trim": "1.8 FWD Hybrid (7 seater)",
+      "Body": "Minivan",
+      "Condition": "Foreign Used",
+      "Year of Manufacture": "2021",
+      "Powertrain": "Hybrid",
+      "Drivetrain": "Front Wheel",
+      "Transmission": "Automatic",
+      "Engine Size": "1800 cc",
+      "Horsepower": "99 hp",
+      "Number of Cylinders": "4",
+      "Color": "Silver",
+      "Interior Color": "Gray",
       "Seats": "7",
-      "Fuel": "Hybrid"
+      "Registered Car": "No",
+      "Exchange Possible": "No"
     },
     "images": [
-      "/assets/catalog/mbd_silver_mpv.jpg"
+      "/assets/catalog/mbd_silver_mpv.jpg",
+      "/assets/catalog/sub_combo_buses_microbuses.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1537,7 +1687,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 179,
+    "views": 45,
     "likes": 8,
     "adType": "regular",
     "isActive": true,
@@ -1546,34 +1696,41 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
   {
     "id": "prod-mbd-clean-24",
     "slug": "mitsubishi-freezer-van-660cc-white",
-    "title": "Mitsubishi Freezer Van 660cc White",
+    "title": "Mitsubishi Freezer Van",
     "category": "vehicles",
     "subCategory": "trucks_heavy_vehicles",
     "brand": "Mitsubishi",
-    "model": "Freezer Van 660cc",
+    "model": "Freezer Van",
     "price": 760000,
-    "originalPrice": 850000,
     "condition": "used_good",
     "isNegotiable": true,
     "isDeliveryAvailable": true,
     "isFeatured": false,
     "status": "active",
     "moderationStatus": "approved",
-    "description": "2013 Mitsubishi 660cc white refrigerated commercial freezer van with working AC freezer compartment. Contact via MarketBD chat.",
+    "description": "Fresh condition\nAll AC freezer complete\nCC 660\nModel 2013\nRegistration 2018\nOctane drive",
     "features": [
-      "AC Freezer Box",
-      "660cc Petrol",
-      "Manual Gear",
-      "Ready for Delivery"
+      "All AC freezer complete",
+      "660 cc",
+      "Registration 2018",
+      "Octane drive"
     ],
     "specifications": {
+      "Brand": "Mitsubishi",
       "Make": "Mitsubishi",
-      "Engine": "660cc",
-      "Year": "2013",
-      "Color": "White"
+      "Type": "Mini Truck",
+      "Condition": "Used",
+      "Year of Manufacture": "2013",
+      "Color": "White",
+      "Mileage": "150000 km",
+      "Transmission": "Manual",
+      "Fuel": "Petrol",
+      "Engine Size": "660 cc",
+      "Number of Cylinders": "3"
     },
     "images": [
-      "/assets/catalog/mbd_freezer_van.jpg"
+      "/assets/catalog/mbd_freezer_van.jpg",
+      "/assets/catalog/sub_combo_trucks_heavy_vehicles.jpg"
     ],
     "location": {
       "division": "Dhaka",
@@ -1604,7 +1761,7 @@ export const CANONICAL_400_PRODUCTS: Product[] = [
     },
     "sellerId": "seller-marketbd-catalog",
     "postedAt": "2026-12-19T06:00:00.000Z",
-    "views": 186,
+    "views": 1113,
     "likes": 9,
     "adType": "regular",
     "isActive": true,

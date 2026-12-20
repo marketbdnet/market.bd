@@ -51,6 +51,29 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       return res.status(200).json({ success: true, id: found.id, views: nextViews });
     }
 
+    if (req.method === 'GET' && isCommentsPath) {
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'Product not found' });
+      }
+      const existingComments = loadAdCommentsStore();
+      const matching = existingComments.filter((c: any) => c && c.productId === found.id);
+      const seen = new Set<string>();
+      const commenters: string[] = [];
+      for (const c of matching) {
+        const name = String(c.authorName || 'Verified Customer').trim().slice(0, 100);
+        if (name && !seen.has(name.toLowerCase())) {
+          seen.add(name.toLowerCase());
+          commenters.push(name);
+        }
+      }
+      return res.status(200).json({
+        success: true,
+        productId: found.id,
+        commentsCount: Math.max(Number(found.commentsCount || 0), matching.length),
+        commenters,
+      });
+    }
+
     if (req.method === 'POST' && isCommentsPath) {
       if (!isAdmin && !caller.userId && !caller.email && !caller.phone) {
         return res.status(401).json({ success: false, message: 'Please sign in to submit a comment.' });

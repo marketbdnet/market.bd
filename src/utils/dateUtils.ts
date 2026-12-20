@@ -156,3 +156,105 @@ function formatExactDateAndTime(dateObj: Date, language: 'bn' | 'en'): string {
   return `${day} ${monthsEn[monthIdx]} ${year}, ${formattedHours}:${minutes} ${ampm}`;
 }
 
+function parsePostedDate(postedAt: string | number | Date | undefined): Date | null {
+  if (!postedAt) return null;
+  let dateObj: Date;
+  if (typeof postedAt === 'number') {
+    dateObj = new Date(postedAt);
+  } else if (postedAt instanceof Date) {
+    dateObj = postedAt;
+  } else {
+    const cleaned = String(postedAt)
+      .replace(/\(Bikroy Live\)/gi, '')
+      .replace(/Bikroy Live/gi, '')
+      .trim();
+    dateObj = new Date(cleaned);
+  }
+  return isNaN(dateObj.getTime()) ? null : dateObj;
+}
+
+/**
+ * Formats only the full date (e.g. "২০ ডিসেম্বর ২০২৬" / "20 December 2026").
+ */
+export function formatBanglaDateOnly(
+  postedAt: string | number | Date | undefined,
+  language: 'bn' | 'en' = 'bn'
+): string {
+  const dateObj = parsePostedDate(postedAt) || new Date();
+  const monthsEn = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  const monthsBn = [
+    'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+    'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+  ];
+  const day = dateObj.getDate();
+  const monthIdx = dateObj.getMonth();
+  const year = dateObj.getFullYear();
+
+  if (language === 'bn') {
+    return `${toBengaliNumber(day)} ${monthsBn[monthIdx]} ${toBengaliNumber(year)}`;
+  }
+  return `${day} ${monthsEn[monthIdx]} ${year}`;
+}
+
+/**
+ * Formats the exact time plus relative elapsed time
+ * (e.g. "১২:৫৫ ঘটিকা (৩৪ মিনিট আগে)" / "12:55 (34 mins ago)").
+ */
+export function formatTimeWithRelative(
+  postedAt: string | number | Date | undefined,
+  language: 'bn' | 'en' = 'bn'
+): string {
+  const dateObj = parsePostedDate(postedAt) || new Date();
+  const hh = dateObj.getHours().toString().padStart(2, '0');
+  const mm = dateObj.getMinutes().toString().padStart(2, '0');
+
+  const now = new Date();
+  const diffMs = now.getTime() - dateObj.getTime();
+  const diffSecs = Math.max(0, Math.floor(diffMs / 1000));
+  const diffMins = Math.floor(diffSecs / 60);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  let rel = '';
+  if (diffSecs < 60) {
+    rel = language === 'bn' ? 'এইমাত্র' : 'just now';
+  } else if (diffMins < 60) {
+    rel = language === 'bn'
+      ? `${toBengaliNumber(diffMins)} মিনিট আগে`
+      : `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+  } else if (diffHours < 24) {
+    rel = language === 'bn'
+      ? `${toBengaliNumber(diffHours)} ঘণ্টা আগে`
+      : `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  } else if (diffDays < 30) {
+    rel = language === 'bn'
+      ? `${toBengaliNumber(diffDays)} দিন আগে`
+      : `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+  } else {
+    const diffMonths = Math.max(1, Math.floor(diffDays / 30));
+    rel = language === 'bn'
+      ? `${toBengaliNumber(diffMonths)} মাস আগে`
+      : `${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
+  }
+
+  if (language === 'bn') {
+    return `${toBengaliNumber(hh)}:${toBengaliNumber(mm)} ঘটিকা (${rel})`;
+  }
+  return `${hh}:${mm} (${rel})`;
+}
+
+/**
+ * Formats integer counts with optional 2-digit zero padding (e.g. 9 -> "০৯").
+ */
+export function formatCountLocalized(
+  value: number | undefined,
+  language: 'bn' | 'en' = 'bn',
+  padTwoDigits = false
+): string {
+  const n = Math.max(0, Math.floor(Number(value || 0)));
+  const raw = padTwoDigits && n < 10 ? String(n).padStart(2, '0') : String(n);
+  return language === 'bn' ? toBengaliNumber(raw) : raw;
+}
