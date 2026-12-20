@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Outer sculpted gold diamond shell -->
+    <path
+        android:pathData="M56.2,8.2 Q60,4.5 63.8,8.2 L111.8,56.2 Q115.5,60 111.8,63.8 L63.8,111.8 Q60,115.5 56.2,111.8 L8.2,63.8 Q4.5,60 8.2,56.2 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#6D4107">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="18"
+                android:startY="12"
+                android:endX="102"
+                android:endY="108">
+                <item android:offset="0.0" android:color="#FFF2B8" />
+                <item android:offset="0.24" android:color="#F0C75E" />
+                <item android:offset="0.54" android:color="#C98E23" />
+                <item android:offset="0.80" android:color="#F4CF68" />
+                <item android:offset="1.0" android:color="#8A550A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D bevel ridge planes -->
+    <path
+        android:fillColor="#FFF0AE"
+        android:fillAlpha="0.65"
+        android:pathData="M60,8 L60,25 L25,60 L8,60 Z" />
+    <path
+        android:fillColor="#A66D13"
+        android:fillAlpha="0.68"
+        android:pathData="M60,112 L60,95 L95,60 L112,60 Z" />
+
+    <!-- Recessed frame accent channels -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M52,21 L21,52 L14.5,58.5 M68,21 L99,52 L105.5,58.5 M52,99 L21,68 L14.5,61.5 M68,99 L99,68 L105.5,61.5"
+        android:strokeWidth="2.0"
+        android:strokeColor="#7A4909"
+        android:strokeLineCap="round" />
+
+    <!-- Cardinal gold crown ridges -->
+    <path android:fillColor="#F5CF6B" android:strokeWidth="0.9" android:strokeColor="#7A4909" android:pathData="M60,10 L54,17 L54,27 L60,24 L66,27 L66,17 Z" />
+    <path android:fillColor="#C98E23" android:strokeWidth="0.9" android:strokeColor="#683D06" android:pathData="M60,110 L54,103 L54,93 L60,96 L66,93 L66,103 Z" />
+    <path android:fillColor="#F5CF6B" android:strokeWidth="0.9" android:strokeColor="#7A4909" android:pathData="M10,60 L17,54 L27,54 L24,60 L27,66 L17,66 Z" />
+    <path android:fillColor="#C98E23" android:strokeWidth="0.9" android:strokeColor="#683D06" android:pathData="M110,60 L103,54 L93,54 L96,60 L93,66 L103,66 Z" />
+
+    <!-- Recessed seat -->
+    <path
+        android:fillColor="#5E3304"
+        android:strokeWidth="1.2"
+        android:strokeColor="#F8DA80"
+        android:pathData="M60,24.5 L95.5,60 L60,95.5 L24.5,60 Z" />
+
+    <!-- Champagne-amber faceted diamond gemstone core -->
+    <path
+        android:pathData="M60,27 L93,60 L60,93 L27,60 Z"
+        android:strokeWidth="1.0"
+        android:strokeColor="#6F3905">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="58"
+                android:centerY="56"
+                android:gradientRadius="36">
+                <item android:offset="0.0" android:color="#FFFCE4" />
+                <item android:offset="0.32" android:color="#F8D68D" />
+                <item android:offset="0.72" android:color="#C97F22" />
+                <item android:offset="1.0" android:color="#783A06" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Primary facets -->
+    <path android:fillColor="#FFF4CA" android:pathData="M60,27 L72,41 L60,46 Z" />
+    <path android:fillColor="#E9AB48" android:pathData="M60,27 L60,46 L48,41 Z" />
+    <path android:fillColor="#FFF3C2" android:pathData="M93,60 L79,48 L74,60 Z" />
+    <path android:fillColor="#A1560F" android:pathData="M93,60 L74,60 L79,72 Z" />
+    <path android:fillColor="#E8A944" android:pathData="M60,93 L72,79 L60,74 Z" />
+    <path android:fillColor="#8D4908" android:pathData="M60,93 L60,74 L48,79 Z" />
+    <path android:fillColor="#D98E2C" android:pathData="M27,60 L41,72 L46,60 Z" />
+    <path android:fillColor="#FFF7D8" android:pathData="M27,60 L46,60 L41,48 Z" />
+
+    <!-- Center star facets -->
+    <path android:fillColor="#FFF9DA" android:pathData="M60,46 L65,55 L60,60 Z" />
+    <path android:fillColor="#D98D2A" android:pathData="M60,46 L60,60 L55,55 Z" />
+    <path android:fillColor="#C9791D" android:pathData="M74,60 L65,55 L60,60 Z" />
+    <path android:fillColor="#FFF0BA" android:pathData="M74,60 L60,60 L65,65 Z" />
+    <path android:fillColor="#B86B15" android:pathData="M60,74 L65,65 L60,60 Z" />
+    <path android:fillColor="#FAD988" android:pathData="M60,74 L60,60 L55,65 Z" />
+    <path android:fillColor="#FBE6A4" android:pathData="M46,60 L55,65 L60,60 Z" />
+    <path android:fillColor="#CE8122" android:pathData="M46,60 L60,60 L55,55 Z" />
+
+    <!-- Top corner specular spark -->
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.9" android:pathData="M60,11 L61,15 L65,16 L61,17 L60,21 L59,17 L55,16 L59,15 Z" />
+</vector>

@@ -63,6 +63,7 @@ const CustomerCareChat = resilientLazy(() => import('./components/Chat/CustomerC
 const AdDeleteModal = resilientLazy(() => import('./components/Forms/AdDeleteModal'), 'AdDeleteModal');
 const InstallAppModal = resilientLazy(() => import('./components/InstallApp/InstallAppModal'), 'InstallAppModal');
 const AppUpdateModal = resilientLazy(() => import('./components/AppUpdate/AppUpdateModal'), 'AppUpdateModal');
+const BadgePreviewShowcase = resilientLazy(() => import('./components/Badges/BadgePreviewShowcase'), 'BadgePreviewShowcase');
 
 const MainContent: React.FC = () => {
   const {
@@ -348,6 +349,8 @@ const MainContent: React.FC = () => {
         return language === 'bn' ? 'প্রাইভেসি পলিসি' : 'Privacy Policy';
       case 'terms':
         return language === 'bn' ? 'ব্যবহারের শর্তাবলী' : 'Terms of Service';
+      case 'badges':
+        return language === 'bn' ? 'ব্যাজ আইকন প্রিভিউ' : 'Badge Icon Preview';
       default:
         return language === 'bn' ? 'হোম' : 'Home';
     }
@@ -417,6 +420,8 @@ const MainContent: React.FC = () => {
         return <PrivacyPolicyPage />;
       case 'terms':
         return <TermsOfServicePage />;
+      case 'badges':
+        return <BadgePreviewShowcase />;
       default:
         return <HomePage />;
     }

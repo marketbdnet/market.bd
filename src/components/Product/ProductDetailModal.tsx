@@ -20,6 +20,11 @@ import { isEffectiveLoggedIn, isEffectiveAdmin, isAdOwner } from '../../utils/au
 import { getSimilarProducts } from '../../utils/similarProducts';
 import { sanitizeProductSellerForPublic } from '../../utils/sellerSanitizer';
 import {
+  MarketBdBadge,
+  resolveListingBadges,
+  resolveSellerTrusted,
+} from '../Badges/MarketBdBadges';
+import {
   Phone,
   PhoneCall,
   MessageSquare,
@@ -292,9 +297,11 @@ export const ProductDetailModal: React.FC = () => {
       ? selectedProduct.seller.totalReviews
       : (Array.isArray(selectedProduct.reviews) ? selectedProduct.reviews.length : 0);
 
-  const isFeaturedOrDeal = Boolean(
-    selectedProduct.isFeatured || selectedProduct.isFlashSale || selectedProduct.isUrgent
-  );
+  const listingBadges = resolveListingBadges(selectedProduct);
+  const isSellerTrusted = resolveSellerTrusted(selectedProduct.seller);
+  const sellerBadgeText = (selectedProduct.seller?.badge || '').trim();
+  const isSellerBadgeRedundantWithTrusted =
+    isSellerTrusted && /^(verified(\s+merchant|\s+seller|\s+employer)?|trusted(\s+seller)?)$/i.test(sellerBadgeText);
 
   const quickChatChips: Array<{ id: string; label: string; action?: 'offer'; message?: string }> = [
     {
@@ -718,10 +725,21 @@ export const ProductDetailModal: React.FC = () => {
                 <span>{isBn ? 'গ্রাহকের প্রদেয় নাম ও মূল্য' : 'Listing Title & Price'}</span>
               </h2>
 
-              {isFeaturedOrDeal && (
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-[#FFD000]/90 via-amber-400/90 to-amber-500/85 text-[#1A1A1A] shadow-sm border border-white/40 whitespace-nowrap">
-                  {isBn ? 'বিশেষ বিজ্ঞাপন • সুপার ডিল' : 'Featured • Super Deal'}
-                </span>
+              {listingBadges.length > 0 && (
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  data-testid="product-detail-badges"
+                >
+                  {listingBadges.map(badgeType => (
+                    <MarketBdBadge
+                      key={badgeType}
+                      type={badgeType}
+                      size="sm"
+                      language={language}
+                      variant="soft"
+                    />
+                  ))}
+                </div>
               )}
             </div>
 
@@ -835,22 +853,31 @@ export const ProductDetailModal: React.FC = () => {
                     <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
                     <span>{isBn ? 'বিক্রেতা:' : 'Seller:'}</span>
                   </span>
-                  <span className="font-bold text-[#1A1A1A] dark:text-white text-right inline-flex items-center gap-1 truncate">
+                  <span className="font-bold text-[#1A1A1A] dark:text-white text-right inline-flex items-center gap-1.5 truncate">
                     <span className="truncate">{selectedProduct.seller.name}</span>
-                    {selectedProduct.seller.isVerified && (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0" aria-label="Verified Seller" />
-                    )}
                   </span>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-3 py-1 text-xs sm:text-[13px]">
+                <div className="flex items-center justify-between gap-3 py-1 text-xs sm:text-[13px]">
                   <span className="flex items-center gap-2 text-[#1A1A1A]/75 dark:text-slate-300 shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
-                    <span>{isBn ? 'ধরন:' : 'Badge:'}</span>
+                    <span>{isBn ? 'ব্যাজ:' : 'Badge:'}</span>
                   </span>
-                  <span className="font-bold text-[#1A1A1A] dark:text-white text-right">
-                    {selectedProduct.seller.badge || (isBn ? 'সাধারণ বিক্রেতা' : 'Seller')}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {isSellerTrusted && (
+                      <MarketBdBadge
+                        type="trusted"
+                        size="sm"
+                        language={language}
+                        variant="soft"
+                      />
+                    )}
+                    {(!isSellerTrusted || (sellerBadgeText && !isSellerBadgeRedundantWithTrusted)) && (
+                      <span className="font-bold text-[#1A1A1A] dark:text-white text-right">
+                        {sellerBadgeText || (isBn ? 'সাধারণ বিক্রেতা' : 'Seller')}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-3 py-1 text-xs sm:text-[13px]">

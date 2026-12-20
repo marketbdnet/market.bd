@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="TOP RANK Emerald Medal Badge">
+  <defs>
+    <!-- Emerald Scalloped Rim -->
+    <linearGradient id="rank-emerald-outer" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="30%" stop-color="#059669"/>
+      <stop offset="72%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+    <linearGradient id="rank-gold-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="48%" stop-color="#D4AF5A"/>
+      <stop offset="100%" stop-color="#8C6A22"/>
+    </linearGradient>
+    <linearGradient id="rank-silver-ring" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <radialGradient id="rank-core" cx="44%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="52%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#023A29"/>
+    </radialGradient>
+    <linearGradient id="rank-arrow-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="rank-arrow-r" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <filter id="rank-shadow" x="-12%" y="-12%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#022C22" flood-opacity="0.34"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#rank-shadow)">
+    <!-- Ornate 16-lobe scalloped emerald outer edge -->
+    <g fill="url(#rank-emerald-outer)" stroke="#022C22" stroke-width="1">
+      <circle cx="60" cy="18" r="10.5"/>
+      <circle cx="76.1" cy="21.2" r="10.5"/>
+      <circle cx="89.7" cy="30.3" r="10.5"/>
+      <circle cx="98.8" cy="43.9" r="10.5"/>
+      <circle cx="102" cy="60" r="10.5"/>
+      <circle cx="98.8" cy="76.1" r="10.5"/>
+      <circle cx="89.7" cy="89.7" r="10.5"/>
+      <circle cx="76.1" cy="98.8" r="10.5"/>
+      <circle cx="60" cy="102" r="10.5"/>
+      <circle cx="43.9" cy="98.8" r="10.5"/>
+      <circle cx="30.3" cy="89.7" r="10.5"/>
+      <circle cx="21.2" cy="76.1" r="10.5"/>
+      <circle cx="18" cy="60" r="10.5"/>
+      <circle cx="21.2" cy="43.9" r="10.5"/>
+      <circle cx="30.3" cy="30.3" r="10.5"/>
+      <circle cx="43.9" cy="21.2" r="10.5"/>
+    </g>
+
+    <!-- Solid inner scalloped medallion fill to merge lobes seamlessly -->
+    <circle cx="60" cy="60" r="46.5" fill="url(#rank-emerald-outer)"/>
+
+    <!-- Alternating champagne-gold scalloped trim dots around rim -->
+    <g fill="url(#rank-gold-accent)" stroke="#064E3B" stroke-width="0.6">
+      <circle cx="60" cy="16" r="5.4"/>
+      <circle cx="91.1" cy="28.9" r="5.4"/>
+      <circle cx="104" cy="60" r="5.4"/>
+      <circle cx="91.1" cy="91.1" r="5.4"/>
+      <circle cx="60" cy="104" r="5.4"/>
+      <circle cx="28.9" cy="91.1" r="5.4"/>
+      <circle cx="16" cy="60" r="5.4"/>
+      <circle cx="28.9" cy="28.9" r="5.4"/>
+      <!-- Cardinal gold notch bars -->
+      <rect x="57.6" y="9.5" width="4.8" height="9" rx="1"/>
+      <rect x="57.6" y="101.5" width="4.8" height="9" rx="1"/>
+      <rect x="9.5" y="57.6" width="9" height="4.8" rx="1"/>
+      <rect x="101.5" y="57.6" width="9" height="4.8" rx="1"/>
+    </g>
+
+    <!-- Double metallic silver-emerald inner rings -->
+    <circle cx="60" cy="60" r="39.5" fill="url(#rank-silver-ring)" stroke="#064E3B" stroke-width="1.2"/>
+    <circle cx="60" cy="60" r="36.2" fill="#065F46"/>
+    <circle cx="60" cy="60" r="34.2" fill="url(#rank-silver-ring)" opacity="0.9"/>
+
+    <!-- Deep emerald inner face -->
+    <circle cx="60" cy="60" r="32" fill="url(#rank-core)" stroke="#022C22" stroke-width="0.9"/>
+
+    <!-- Subtle inner geometric frame + cardinal emerald diamond pips -->
+    <path d="M60 32 L68 38 L82 38 L82 52 L88 60 L82 68 L82 82 L68 82 L60 88 L52 82 L38 82 L38 68 L32 60 L38 52 L38 38 L52 38 Z"
+          fill="none" stroke="#6EE7B7" stroke-width="0.9" stroke-opacity="0.55"/>
+    <polygon points="60,86.2 63,89.2 60,92.2 57,89.2" fill="#A7F3D0" stroke="#064E3B" stroke-width="0.5"/>
+    <polygon points="29.5,60 32.5,57 35.5,60 32.5,63" fill="#A7F3D0" stroke="#064E3B" stroke-width="0.5"/>
+    <polygon points="84.5,60 87.5,57 90.5,60 87.5,63" fill="#A7F3D0" stroke="#064E3B" stroke-width="0.5"/>
+
+    <!-- Bold sculpted 3D upward-pointing ranking arrow with notched banner tail -->
+    <g>
+      <!-- Outer dark-emerald shadow edge -->
+      <path d="M60 35.5 L81 60.5 L68.5 60.5 L68.5 84.5 L60 79 L51.5 84.5 L51.5 60.5 L39 60.5 Z"
+            fill="#022C22" transform="translate(0, 1.5)" opacity="0.6"/>
+      <!-- Outer silver bevel frame -->
+      <path d="M60 35.5 L81 60.5 L68.5 60.5 L68.5 84.5 L60 79 L51.5 84.5 L51.5 60.5 L39 60.5 Z"
+            fill="#FFFFFF" stroke="#064E3B" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- Left bright half facet -->
+      <path d="M60 39 L60 75.5 L53.8 79.8 L53.8 58 L44 58 Z" fill="url(#rank-arrow-l)"/>
+      <!-- Right cool shaded half facet -->
+      <path d="M60 39 L76 58 L66.2 58 L66.2 79.8 L60 75.5 Z" fill="url(#rank-arrow-r)"/>
+      <!-- Crisp center vertical ridge highlight -->
+      <line x1="60" y1="39" x2="60" y2="75.5" stroke="#FFFFFF" stroke-width="0.8" opacity="0.9"/>
+    </g>
+
+    <!-- Upper gloss rim arc -->
+    <path d="M35 39 A34 34 0 0 1 85 39" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+  </g>
+</svg>

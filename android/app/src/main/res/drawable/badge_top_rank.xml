@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Scalloped emerald outer edge lobes -->
+    <path android:fillColor="#047857" android:strokeWidth="1.0" android:strokeColor="#022C22" android:pathData="M60,7.5 A10.5,10.5 0 1,1 59.99,7.5 Z M76.1,10.7 A10.5,10.5 0 1,1 76.09,10.7 Z M89.7,19.8 A10.5,10.5 0 1,1 89.69,19.8 Z M98.8,33.4 A10.5,10.5 0 1,1 98.79,33.4 Z M102,49.5 A10.5,10.5 0 1,1 101.99,49.5 Z M98.8,65.6 A10.5,10.5 0 1,1 98.79,65.6 Z M89.7,79.2 A10.5,10.5 0 1,1 89.69,79.2 Z M76.1,88.3 A10.5,10.5 0 1,1 76.09,88.3 Z M60,91.5 A10.5,10.5 0 1,1 59.99,91.5 Z M43.9,88.3 A10.5,10.5 0 1,1 43.89,88.3 Z M30.3,79.2 A10.5,10.5 0 1,1 30.29,79.2 Z M21.2,65.6 A10.5,10.5 0 1,1 21.19,65.6 Z M18,49.5 A10.5,10.5 0 1,1 17.99,49.5 Z M21.2,33.4 A10.5,10.5 0 1,1 21.19,33.4 Z M30.3,19.8 A10.5,10.5 0 1,1 30.29,19.8 Z M43.9,10.7 A10.5,10.5 0 1,1 43.89,10.7 Z" />
+
+    <!-- Merged scalloped medallion body -->
+    <path android:pathData="M60,13.5 A46.5,46.5 0 1,1 59.99,13.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="16"
+                android:startY="14"
+                android:endX="104"
+                android:endY="106">
+                <item android:offset="0.0" android:color="#34D399" />
+                <item android:offset="0.32" android:color="#059669" />
+                <item android:offset="0.72" android:color="#065F46" />
+                <item android:offset="1.0" android:color="#022C22" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Champagne-gold ornamental dots & cardinal bars -->
+    <path android:fillColor="#E5C878" android:strokeWidth="0.6" android:strokeColor="#064E3B" android:pathData="M57.6,9.5 L62.4,9.5 L62.4,18.5 L57.6,18.5 Z M57.6,101.5 L62.4,101.5 L62.4,110.5 L57.6,110.5 Z M9.5,57.6 L18.5,57.6 L18.5,62.4 L9.5,62.4 Z M101.5,57.6 L110.5,57.6 L110.5,62.4 L101.5,62.4 Z" />
+    <path android:fillColor="#E5C878" android:pathData="M91.1,23.5 A5.4,5.4 0 1,1 91.09,23.5 Z M91.1,85.7 A5.4,5.4 0 1,1 91.09,85.7 Z M28.9,85.7 A5.4,5.4 0 1,1 28.89,85.7 Z M28.9,23.5 A5.4,5.4 0 1,1 28.89,23.5 Z" />
+
+    <!-- Inner silver metallic rim & emerald ring -->
+    <path android:fillColor="#E2E8F0" android:strokeWidth="1.2" android:strokeColor="#064E3B" android:pathData="M60,20.5 A39.5,39.5 0 1,1 59.99,20.5 Z" />
+    <path android:fillColor="#065F46" android:pathData="M60,23.8 A36.2,36.2 0 1,1 59.99,23.8 Z" />
+    <path android:fillColor="#CBD5E1" android:pathData="M60,25.8 A34.2,34.2 0 1,1 59.99,25.8 Z" />
+
+    <!-- Deep emerald inner core -->
+    <path android:pathData="M60,28 A32,32 0 1,1 59.99,28 Z" android:strokeWidth="0.9" android:strokeColor="#022C22">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="55"
+                android:centerY="48"
+                android:gradientRadius="34">
+                <item android:offset="0.0" android:color="#10B981" />
+                <item android:offset="0.54" android:color="#047857" />
+                <item android:offset="1.0" android:color="#023A29" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Upward-pointing 3D silver-white ranking arrow -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeWidth="1.2"
+        android:strokeColor="#064E3B"
+        android:strokeLineJoin="round"
+        android:pathData="M60,35.5 L81,60.5 L68.5,60.5 L68.5,84.5 L60,79 L51.5,84.5 L51.5,60.5 L39,60.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M60,39 L60,75.5 L53.8,79.8 L53.8,58 L44,58 Z" />
+    <path android:fillColor="#CBD5E1" android:pathData="M60,39 L76,58 L66.2,58 L66.2,79.8 L60,75.5 Z" />
+</vector>

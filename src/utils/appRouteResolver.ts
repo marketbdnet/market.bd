@@ -12,7 +12,8 @@ export type AppRouteTab =
   | 'help'
   | 'about'
   | 'privacy'
-  | 'terms';
+  | 'terms'
+  | 'badges';
 
 export interface ParsedAppRoute {
   tab: AppRouteTab;
@@ -75,6 +76,10 @@ export function parseAppRoute(
 
   if (pathLower === '/help') {
     return { tab: 'help' };
+  }
+
+  if (pathLower === '/badges' || pathLower === '/badge-preview') {
+    return { tab: 'badges' };
   }
 
   if (pathLower === '/post-ad' || pathLower === '/post') {
