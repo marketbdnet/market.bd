@@ -7,7 +7,7 @@ import {
   getProductThumbnailCandidates,
   getRenderableProductImages,
 } from '../../utils/imageUtils';
-import { formatPostedAt, formatPostDateTime } from '../../utils/dateUtils';
+import { formatPostDateTime } from '../../utils/dateUtils';
 import { EMPTY_REACTION } from '../../utils/reactionUtils';
 import { ShareModal } from './ShareModal';
 import { CallOptionsModal } from './CallOptionsModal';
@@ -240,6 +240,7 @@ export const ProductDetailModal: React.FC = () => {
   const allSpecEntries = Object.entries(selectedProduct.specifications || {});
   const brandSectionKeys = new Set([
     'brand', 'ব্র্যান্ড',
+    'make', 'মেক',
     'model', 'মডেল',
     'type', 'টাইপ',
     'condition', 'কন্ডিশন', 'অবস্থা'
@@ -717,13 +718,9 @@ export const ProductDetailModal: React.FC = () => {
                 <span>{isBn ? 'গ্রাহকের প্রদেয় নাম ও মূল্য' : 'Listing Title & Price'}</span>
               </h2>
 
-              {isFeaturedOrDeal ? (
+              {isFeaturedOrDeal && (
                 <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-[#FFD000]/90 via-amber-400/90 to-amber-500/85 text-[#1A1A1A] shadow-sm border border-white/40 whitespace-nowrap">
                   {isBn ? 'বিশেষ বিজ্ঞাপন • সুপার ডিল' : 'Featured • Super Deal'}
-                </span>
-              ) : (
-                <span className="mbd-glass-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize">
-                  {typeLabel}
                 </span>
               )}
             </div>
@@ -738,7 +735,7 @@ export const ProductDetailModal: React.FC = () => {
             >
               {locationSummary && <span>{locationSummary}</span>}
               {locationSummary && <span aria-hidden="true">•</span>}
-              <span>{formatPostedAt(selectedProduct.postedAt, language)}</span>
+              <span className="tabular-nums">{formatPostDateTime(selectedProduct.postedAt, language)}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
@@ -777,17 +774,6 @@ export const ProductDetailModal: React.FC = () => {
                     {isBn ? 'জন দেখেছেন' : 'views'}
                   </span>
                 </span>
-
-                <span
-                  data-testid="product-comments-count-badge"
-                  className="mbd-glass-subcard inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-sky-700 dark:text-sky-300 tabular-nums"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {formatNumberLocale(selectedProduct.commentsCount || 0, language)}
-                    {isBn ? 'টি মন্তব্য' : ' comments'}
-                  </span>
-                </span>
               </div>
 
               <button
@@ -818,9 +804,6 @@ export const ProductDetailModal: React.FC = () => {
                           ? `ছাড়ের পরিমাণ: ৳ ${formatNumberLocale(selectedProduct.originalPrice! - selectedProduct.price, language)} (${formatNumberLocale(discountPercent, language)}%)`
                           : `Savings: ৳ ${selectedProduct.originalPrice! - selectedProduct.price} (${discountPercent}%)`)
                       : (isBn ? 'তালিকাভুক্ত প্রাথমিক মূল্য' : 'Initial listed price')}
-                  </span>
-                  <span className="tabular-nums">
-                    {formatPostDateTime(selectedProduct.postedAt, language)} · {selectedProduct.views || 0} {isBn ? 'ভিউ' : 'views'}
                   </span>
                 </div>
               </div>
@@ -910,16 +893,6 @@ export const ProductDetailModal: React.FC = () => {
                       </span>
                     )}
                   </button>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-3 py-1 last:pb-0 text-xs sm:text-[13px]">
-                  <span className="flex items-center gap-2 text-[#1A1A1A]/75 dark:text-slate-300 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
-                    <span>{isBn ? 'অবস্থান:' : 'Location:'}</span>
-                  </span>
-                  <span className="font-bold text-[#1A1A1A] dark:text-white text-right">
-                    {locationSummary || (isBn ? 'বাংলাদেশ' : 'Bangladesh')}
-                  </span>
                 </div>
               </div>
             </div>
@@ -1265,7 +1238,7 @@ export const ProductDetailModal: React.FC = () => {
               </div>
 
               {selectedProduct.warranty && (
-                <div className="flex items-baseline justify-between gap-3 py-1.5 text-xs sm:text-[13px]">
+                <div className="flex items-baseline justify-between gap-3 py-1.5 last:pb-0 text-xs sm:text-[13px]">
                   <span className="flex items-center gap-2 text-[#1A1A1A]/75 dark:text-slate-300 shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
                     <span>{isBn ? 'ওয়ারেন্টি:' : 'Warranty:'}</span>
@@ -1275,35 +1248,9 @@ export const ProductDetailModal: React.FC = () => {
                   </span>
                 </div>
               )}
-
-              <div className="flex items-baseline justify-between gap-3 py-1.5 text-xs sm:text-[13px]">
-                <span className="flex items-center gap-2 text-[#1A1A1A]/75 dark:text-slate-300 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
-                  <span>{isBn ? 'মূল্য ধরন:' : 'Pricing:'}</span>
-                </span>
-                <span className="font-bold text-[#1A1A1A] dark:text-white text-right">
-                  {selectedProduct.isNegotiable
-                    ? (isBn ? 'দরদাম করা যাবে' : 'Negotiable')
-                    : (isBn ? 'স্থির মূল্য' : 'Fixed price')}
-                </span>
-              </div>
-
-              <div className="flex items-baseline justify-between gap-3 py-1.5 last:pb-0 text-xs sm:text-[13px]">
-                <span className="flex items-center gap-2 text-[#1A1A1A]/75 dark:text-slate-300 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E60000] dark:bg-sky-400 shrink-0" />
-                  <span>{isBn ? 'পোস্টের তারিখ ও সময়:' : 'Posted:'}</span>
-                </span>
-                <span className="font-bold text-[#1A1A1A] dark:text-white text-right tabular-nums">
-                  {formatPostDateTime(selectedProduct.postedAt, language)}
-                </span>
-              </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-900/10 dark:border-white/10 text-xs text-[#1A1A1A]/70 dark:text-slate-300">
-              <span className="tabular-nums">
-                {formatNumberLocale(selectedProduct.views || 0, language)} {isBn ? 'বার দেখা হয়েছে' : 'views'}
-              </span>
-
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2.5 border-t border-slate-900/10 dark:border-white/10 text-xs text-[#1A1A1A]/70 dark:text-slate-300">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1355,12 +1302,6 @@ export const ProductDetailModal: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="mbd-glass-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-pink-700 dark:text-pink-300 tabular-nums">
-                  <Eye className="w-3 h-3" />
-                  <span>
-                    {formatNumberLocale(selectedProduct.views || 0, language)} {isBn ? 'ভিউ' : 'views'}
-                  </span>
-                </span>
                 <span className="mbd-glass-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-sky-700 dark:text-sky-300 tabular-nums">
                   <MessageSquare className="w-3 h-3" />
                   <span>
