@@ -40,6 +40,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.MetricAffectingSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -165,7 +169,7 @@ public class MainActivity extends AppCompatActivity {
                         if (downloadedUri != null) {
                             Toast.makeText(
                                     MainActivity.this,
-                                    "Download \u09ab\u09cb\u09b2\u09cd\u09a1\u09be\u09b0\u09c7 APK \u09b8\u09c7\u09ad \u09b9\u09df\u09c7\u099b\u09c7! \u0987\u09a8\u09b8\u09cd\u099f\u09b2\u09be\u09b0 \u099a\u09be\u09b2\u09c1 \u09b9\u099a\u09cd\u099b\u09c7...",
+                                    "Download \u09ab\u09cb\u09b2\u09cd\u09a1\u09be\u09b0\u09c7 APK \u09b8\u09c7\u09ad \u09b9\u09af\u09bc\u09c7\u099b\u09c7! \u0987\u09a8\u09b8\u09cd\u099f\u09b2\u09be\u09b0 \u099a\u09be\u09b2\u09c1 \u09b9\u099a\u09cd\u099b\u09c7...",
                                     Toast.LENGTH_LONG
                             ).show();
                             Intent installIntent = new Intent(Intent.ACTION_VIEW);
@@ -179,7 +183,7 @@ public class MainActivity extends AppCompatActivity {
                     } else {
                         Toast.makeText(
                                 MainActivity.this,
-                                "APK \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8 \u09b9\u09df\u09a8\u09bf\u0964 \u09aa\u09c1\u09a8\u09b0\u09be\u09df \u099a\u09c7\u09b7\u09cd\u099f\u09be \u0995\u09b0\u09c1\u09a8\u0964",
+                                "APK \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8 \u09b9\u09af\u09bc\u09a8\u09bf\u0964 \u09aa\u09c1\u09a8\u09b0\u09be\u09af\u09bc \u099a\u09c7\u09b7\u09cd\u099f\u09be \u0995\u09b0\u09c1\u09a8\u0964",
                                 Toast.LENGTH_LONG
                         ).show();
                     }
@@ -461,7 +465,7 @@ public class MainActivity extends AppCompatActivity {
                     } else {
                         Toast.makeText(
                                 MainActivity.this,
-                                "\u0995\u09cd\u09af\u09be\u09ae\u09c7\u09b0\u09be \u09a6\u09bf\u09df\u09c7 \u099b\u09ac\u09bf \u09a4\u09c1\u09b2\u09a4\u09c7 \u0995\u09cd\u09af\u09be\u09ae\u09c7\u09b0\u09be \u09aa\u09be\u09b0\u09ae\u09bf\u09b6\u09a8 \u09aa\u09cd\u09b0\u09df\u09cb\u099c\u09a8\u0964 \u0997\u09cd\u09af\u09be\u09b2\u09be\u09b0\u09bf \u09a5\u09c7\u0995\u09c7\u0993 \u099b\u09ac\u09bf \u09a6\u09bf\u09a4\u09c7 \u09aa\u09be\u09b0\u09ac\u09c7\u09a8\u0964",
+                                "\u0995\u09cd\u09af\u09be\u09ae\u09c7\u09b0\u09be \u09a6\u09bf\u09af\u09bc\u09c7 \u099b\u09ac\u09bf \u09a4\u09c1\u09b2\u09a4\u09c7 \u0995\u09cd\u09af\u09be\u09ae\u09c7\u09b0\u09be \u09aa\u09be\u09b0\u09ae\u09bf\u09b6\u09a8 \u09aa\u09cd\u09b0\u09af\u09bc\u09cb\u099c\u09a8\u0964 \u0997\u09cd\u09af\u09be\u09b2\u09be\u09b0\u09bf \u09a5\u09c7\u0995\u09c7\u0993 \u099b\u09ac\u09bf \u09a6\u09bf\u09a4\u09c7 \u09aa\u09be\u09b0\u09ac\u09c7\u09a8\u0964",
                                 Toast.LENGTH_LONG
                         ).show();
                         launchCameraOrChooser(params, false);
@@ -952,14 +956,20 @@ public class MainActivity extends AppCompatActivity {
         loadingStatusText.setText("");
         loadingStatusText.setTextColor(Color.parseColor("#94A3B8"));
         loadingStatusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        loadingStatusText.setIncludeFontPadding(true);
+        loadingStatusText.setTextLocale(Locale.forLanguageTag("bn-BD"));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            loadingStatusText.setLetterSpacing(0f);
+        }
         loadingStatusText.setGravity(Gravity.CENTER);
         loadingStatusText.setVisibility(View.GONE);
 
         retryButton = new Button(this);
-        retryButton.setText("\u09aa\u09c1\u09a8\u09b0\u09be\u09df \u099a\u09c7\u09b7\u09cd\u099f\u09be \u0995\u09b0\u09c1\u09a8 (Retry)");
         retryButton.setVisibility(View.GONE);
         retryButton.setBackgroundColor(Color.WHITE);
         retryButton.setTextColor(Color.BLACK);
+        retryButton.setPadding(dpToPx(20), dpToPx(10), dpToPx(20), dpToPx(10));
+        applyBengaliText(retryButton, "\u09aa\u09c1\u09a8\u09b0\u09be\u09af\u09bc \u099a\u09c7\u09b7\u09cd\u099f\u09be \u0995\u09b0\u09c1\u09a8 (Retry)", true);
         LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -969,12 +979,12 @@ public class MainActivity extends AppCompatActivity {
         retryButton.setOnClickListener(v -> loadPage(TARGET_URL, true));
 
         skipIntroButton = new Button(this);
-        skipIntroButton.setText("\u09aa\u09cd\u09b0\u09ac\u09c7\u09b6 \u0995\u09b0\u09c1\u09a8 \u2192");
-        skipIntroButton.setAllCaps(false);
         skipIntroButton.setBackgroundColor(Color.TRANSPARENT);
         skipIntroButton.setTextColor(Color.parseColor("#9CA3AF"));
-        skipIntroButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        skipIntroButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        skipIntroButton.setPadding(dpToPx(18), dpToPx(8), dpToPx(18), dpToPx(8));
         skipIntroButton.setMinimumHeight(dpToPx(44));
+        applyBengaliText(skipIntroButton, "\u09aa\u09cd\u09b0\u09ac\u09c7\u09b6 \u0995\u09b0\u09c1\u09a8 \u2192", false);
         skipIntroButton.setOnClickListener(v -> {
             nativeSplashCompleted = true;
             if (nativeSplashView != null) {
@@ -1003,6 +1013,86 @@ public class MainActivity extends AppCompatActivity {
                 showLoadingState();
             }
         });
+    }
+
+    private Typeface bengaliRegularTypeface;
+    private Typeface bengaliBoldTypeface;
+
+    private Typeface getBengaliTypeface(boolean bold) {
+        if (bold && bengaliBoldTypeface != null) return bengaliBoldTypeface;
+        if (!bold && bengaliRegularTypeface != null) return bengaliRegularTypeface;
+        try {
+            String assetPath = bold ? "fonts/NotoSansBengali-Bold.ttf" : "fonts/NotoSansBengali-Regular.ttf";
+            Typeface loaded = Typeface.createFromAsset(getAssets(), assetPath);
+            if (bold) {
+                bengaliBoldTypeface = loaded;
+            } else {
+                bengaliRegularTypeface = loaded;
+            }
+            return loaded;
+        } catch (Exception ignored) {
+            return bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+        }
+    }
+
+    private static boolean isBengaliChar(char c) {
+        return (c >= '\u0980' && c <= '\u09FF') || c == '\u0964' || c == '\u0965';
+    }
+
+    private static final class BengaliTypefaceSpan extends MetricAffectingSpan {
+        private final Typeface typeface;
+
+        BengaliTypefaceSpan(Typeface typeface) {
+            this.typeface = typeface;
+        }
+
+        private void apply(TextPaint paint) {
+            if (typeface != null) {
+                paint.setTypeface(typeface);
+            }
+        }
+
+        @Override
+        public void updateDrawState(TextPaint tp) {
+            apply(tp);
+        }
+
+        @Override
+        public void updateMeasureState(TextPaint tp) {
+            apply(tp);
+        }
+    }
+
+    private void applyBengaliText(TextView view, String text, boolean bold) {
+        if (view == null) return;
+        view.setAllCaps(false);
+        view.setTransformationMethod(null);
+        view.setIncludeFontPadding(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            view.setLetterSpacing(0f);
+        }
+        view.setTextLocale(Locale.forLanguageTag("bn-BD"));
+        Typeface bnTf = getBengaliTypeface(bold);
+        view.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        if (text == null || text.isEmpty()) {
+            view.setText("");
+            return;
+        }
+        SpannableString spannable = new SpannableString(text);
+        int i = 0;
+        int len = text.length();
+        while (i < len) {
+            if (isBengaliChar(text.charAt(i))) {
+                int start = i;
+                while (i < len && isBengaliChar(text.charAt(i))) {
+                    i++;
+                }
+                spannable.setSpan(new BengaliTypefaceSpan(bnTf), start, i, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            } else {
+                i++;
+            }
+        }
+        view.setText(spannable, TextView.BufferType.SPANNABLE);
     }
 
     private int dpToPx(int dp) {
@@ -1785,7 +1875,7 @@ public class MainActivity extends AppCompatActivity {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1002);
             Toast.makeText(
                     this,
-                    "\u09ab\u09be\u0987\u09b2 \u09b8\u09c7\u09ad \u0995\u09b0\u09a4\u09c7 \u09b8\u09cd\u099f\u09cb\u09b0\u09c7\u099c \u09aa\u09be\u09b0\u09ae\u09bf\u09b6\u09a8 \u09a6\u09bf\u09a8 \u098f\u09ac\u0982 \u09aa\u09c1\u09a8\u09b0\u09be\u09df \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u099a\u09be\u09aa\u09c1\u09a8\u0964",
+                    "\u09ab\u09be\u0987\u09b2 \u09b8\u09c7\u09ad \u0995\u09b0\u09a4\u09c7 \u09b8\u09cd\u099f\u09cb\u09b0\u09c7\u099c \u09aa\u09be\u09b0\u09ae\u09bf\u09b6\u09a8 \u09a6\u09bf\u09a8 \u098f\u09ac\u0982 \u09aa\u09c1\u09a8\u09b0\u09be\u09af\u09bc \u09a1\u09be\u0989\u09a8\u09b2\u09cb\u09a1 \u099a\u09be\u09aa\u09c1\u09a8\u0964",
                     Toast.LENGTH_LONG
             ).show();
             return;
